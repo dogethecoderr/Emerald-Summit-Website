@@ -112,7 +112,7 @@ export default function WelcomePage() {
   const touch = useIsTouchScreen();
 
   usePageMeta({
-    title: 'Emerald Summit 2027: Free Student STEAM Conference, Dublin CA, Jan 23',
+    title: 'Emerald Summit: Free Student STEAM Conference, Jan 23, 2027',
     description: `${SUMMIT_ABOUT} ${SUMMIT_DATE_LABEL}, ${SUMMIT_HOURS}, ${VENUE}. Free to attend.`,
     path: '/',
   });
