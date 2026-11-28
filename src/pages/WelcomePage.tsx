@@ -112,7 +112,7 @@ export default function WelcomePage() {
   const touch = useIsTouchScreen();
 
   usePageMeta({
-    title: "Emerald Summit: The Tri-Valley's Student STEAM Conference",
+    title: 'Emerald Summit',
     description: `${SUMMIT_ABOUT} ${SUMMIT_DATE_LABEL}, ${SUMMIT_HOURS}, ${VENUE}. Free to attend.`,
     path: '/',
   });
