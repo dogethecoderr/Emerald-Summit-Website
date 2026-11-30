@@ -328,6 +328,7 @@ export const TEAM_MEMBERS: readonly TeamMember[] = [
   {
     "id": "karthik-singamsetty",
     "name": "Karthik Singamsetty",
+    "photo": "/team/karthik-singamsetty.jpg",
     "role": "ImagineX Co-Discipline Lead; Music Performance Track Lead",
     "section": "ambassadors",
     "bio": "I'm leading the Music Performance track and co-leading ImagineX as a whole. I play in the school Jazz Band and Marching Band, and I've been playing music for almost a decade. I am in 11th grade, and I also enjoy writing and playing video games.",
