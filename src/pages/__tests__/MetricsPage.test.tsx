@@ -54,6 +54,12 @@ describe('Organizer metrics', () => {
     expect(within(list).queryByText('Idle Ida')).toBeNull();
     expect(within(list).queryByText('Eve Expert')).toBeNull();
 
+    // Everyone is from one school, so the school grids would repeat the bar lists.
+    expect(screen.getByRole('heading', { name: 'Interest by discipline' })).toBeInTheDocument();
+    expect(screen.getAllByText(/add up to more than the 2 people signed up/)).toHaveLength(2);
+    expect(screen.queryByRole('heading', { name: 'Disciplines by school' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Grades by school' })).toBeNull();
+
     // Opening a name shows their schedule, both tracks, with how they joined each.
     await userEvent.click(within(list).getByRole('button', { name: /Ana Ito/ }));
     const day = within(list).getByRole('list', { name: "Ana Ito's schedule" });

@@ -109,6 +109,10 @@ function Attendees({ data }: { data: SummitMetrics }) {
   const titles = new Map(MOCK_SESSIONS.map((s) => [s.id, s.title]));
   const noun = NOUN[who];
   const none = `No ${noun} have signed up for a track yet.`;
+  // With one school, a school-by-X grid is the same numbers as the bar list
+  // below it, so it only shows once a second school has signed up.
+  const manySchools = new Set(people.map((p) => p.school)).size > 1;
+  const headCount = `${people.length} ${people.length === 1 ? 'person' : noun}`;
 
   return (
     <div className="space-y-8">
@@ -140,14 +144,16 @@ function Attendees({ data }: { data: SummitMetrics }) {
       </MetricsSection>
 
       <MetricsSection title="Most popular tracks">
-        <p className="-mt-2 text-xs text-muted-foreground">People signed up for each track.</p>
+        <p className="-mt-2 text-xs text-muted-foreground">
+          People in each track. Someone in three tracks counts under all three, so these add up to more than the {headCount} signed up. Percentages are out of those {headCount}.
+        </p>
         <BarList
           rows={countBy(regs.map((r) => [titles.get(r.sessionId) ?? 'A track that was removed', r.userId]))}
           total={people.length}
           emptyText={none}
         />
       </MetricsSection>
-      <MetricsSection title="Sign-ups by school">
+      <MetricsSection title="People by school">
         <p className="-mt-2 text-xs text-muted-foreground">People in at least one track, by the school they picked.</p>
         <PieChart
           rows={countBy(people.map((p) => [p.school, p.id]), { last: NO_SCHOOL_LABEL })}
@@ -156,25 +162,31 @@ function Attendees({ data }: { data: SummitMetrics }) {
           mutedLabel={NO_SCHOOL_LABEL}
         />
       </MetricsSection>
-      <MetricsSection title="Disciplines by school">
-        <p className="-mt-2 text-xs text-muted-foreground">
-          People from each school in at least one track in a discipline. Someone in two Tech tracks counts once under Tech, so a row total can be less than its cells added up.
-        </p>
-        <HeatTable
-          table={crossTab(regs.map((r) => [byId.get(r.userId)?.school ?? NO_SCHOOL_LABEL, r.disciplineName, r.userId]), USER_DISCIPLINES.map((d) => d.label), NO_SCHOOL_LABEL)}
-          cornerLabel="School"
-          emptyText={none}
-        />
-      </MetricsSection>
       <MetricsSection title="Interest by discipline">
-        <p className="-mt-2 text-xs text-muted-foreground">People in at least one track in each.</p>
+        <p className="-mt-2 text-xs text-muted-foreground">
+          People in at least one track in each discipline. Someone in two TechVerse tracks counts once under TechVerse, but someone in a TechVerse track and a BioSphere track counts under both, so these can add up to more than the {headCount} signed up. Percentages are out of those {headCount}.
+        </p>
         <BarList rows={countBy(regs.map((r) => [r.disciplineName, r.userId]))} total={people.length} emptyText={none} />
       </MetricsSection>
-      <MetricsSection title="Grades by school">
-        <p className="-mt-2 text-xs text-muted-foreground">People in at least one track, by school and grade.</p>
-        <HeatTable table={crossTab(people.map((p) => [p.school, p.grade, p.id]), grades, NO_SCHOOL_LABEL)} cornerLabel="School" emptyText={none} />
-      </MetricsSection>
-      <MetricsSection title="Sign-ups by grade">
+      {manySchools && (
+        <MetricsSection title="Disciplines by school">
+          <p className="-mt-2 text-xs text-muted-foreground">
+            The same counts split by school. A row total counts each person once, so it can be less than its cells added up.
+          </p>
+          <HeatTable
+            table={crossTab(regs.map((r) => [byId.get(r.userId)?.school ?? NO_SCHOOL_LABEL, r.disciplineName, r.userId]), USER_DISCIPLINES.map((d) => d.label), NO_SCHOOL_LABEL)}
+            cornerLabel="School"
+            emptyText={none}
+          />
+        </MetricsSection>
+      )}
+      {manySchools && (
+        <MetricsSection title="Grades by school">
+          <p className="-mt-2 text-xs text-muted-foreground">People in at least one track, by school and grade.</p>
+          <HeatTable table={crossTab(people.map((p) => [p.school, p.grade, p.id]), grades, NO_SCHOOL_LABEL)} cornerLabel="School" emptyText={none} />
+        </MetricsSection>
+      )}
+      <MetricsSection title="People by grade">
         <p className="-mt-2 text-xs text-muted-foreground">People in at least one track, by grade.</p>
         <BarList rows={countBy(people.map((p) => [p.grade, p.id]), { compare: compareGrades })} total={people.length} emptyText={none} />
       </MetricsSection>
