@@ -222,6 +222,19 @@ export interface SessionExpert {
 const textOrNull = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
 
 /**
+ * An expert's photo, only when it is in the Summit's own expert_photos bucket.
+ * The profile's photo_url is writable by its owner, and these cards show on
+ * public pages, so any other address (an outside image, a tracking pixel) is
+ * dropped and the card shows the placeholder instead.
+ */
+export function expertPhotoUrl(v: unknown): string | null {
+  const url = textOrNull(v);
+  const base = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+  if (!url || !base) return null;
+  return url.startsWith(`${base.replace(/\/$/, '')}/storage/v1/object/public/expert_photos/`) ? url : null;
+}
+
+/**
  * The approved experts signed up for a track, with what their card and full
  * profile show. Falls back to names alone (session_experts) if the database
  * doesn't have session_expert_profiles yet.
@@ -238,7 +251,7 @@ export async function fetchSessionExpertProfiles(sessionId: string): Promise<Ses
   return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
     id: String(r.id),
     name: String(r.name ?? '').trim(),
-    photoUrl: textOrNull(r.photo_url),
+    photoUrl: expertPhotoUrl(r.photo_url),
     title: textOrNull(r.title),
     company: textOrNull(r.company),
     expertise: textOrNull(r.expertise),

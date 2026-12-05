@@ -201,7 +201,10 @@ async function loadProfile(user: User): Promise<Profile> {
   if (requested && !GOOGLE_SIGN_IN_ROLES.includes(requested)) throw refused(requested);
   const client = requireSupabase();
   const { data, error } = await client.from('profiles').select('*').eq('id', user.id).maybeSingle();
-  if (error || !data) throw new SignInRefusedError(LOAD_FAILED_MESSAGE);
+  // A failed request (weak Wi-Fi) is a plain Error, so AuthContext keeps an
+  // account that is already loaded; only a missing row is a refusal.
+  if (error) throw new Error(`${LOAD_FAILED_MESSAGE} (${error.message})`);
+  if (!data) throw new SignInRefusedError(LOAD_FAILED_MESSAGE);
   let row = data;
 
   if (testAccount && !row.onboarded) {
@@ -376,7 +379,10 @@ export function takeOAuthError(): string | null {
   if (/already (linked|exists)/i.test(reason)) {
     return 'That LinkedIn account is already used by another Summit account. Sign in with LinkedIn to reach that account instead.';
   }
-  return `Sign-in didn't finish (${reason}). Try again, or use your email.`;
+  // The reason comes from the address bar, which anyone can write in a link, so it is
+  // logged for debugging but never shown inside the site's own message.
+  console.warn('Sign-in error from the provider:', reason.slice(0, 300));
+  return "Sign-in didn't finish. Try again, or use your email.";
 }
 
 /** Thrown by sendSignInCode when Sign in is used with an email that has no account. */

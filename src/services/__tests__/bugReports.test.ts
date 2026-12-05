@@ -67,7 +67,9 @@ describe('submitReport', () => {
 
   test('a refused submit removes the uploaded screenshots and throws', async () => {
     sb.rpc.mockResolvedValue({ data: null, error: { message: 'too_many_reports' } });
-    await expect(submitReport({ kind: 'bug', name: 'A', description: 'B', screenshots: [png()], emailCopy: false })).rejects.toBeTruthy();
+    const failed = await submitReport({ kind: 'bug', name: 'A', description: 'B', screenshots: [png()], emailCopy: false }).then(() => null, (e: unknown) => e);
+    // The refusal reaches the form as its friendly message, not just "some error".
+    expect(reportErrorMessage(failed)).toBe("You've sent a lot of reports in the last hour. Please try again later.");
     expect(sb.remove).toHaveBeenCalledWith(['user-1/11111111-2222-3333-4444-555555555555/1.png']);
     expect(sb.invoke).not.toHaveBeenCalled();
   });

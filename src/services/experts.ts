@@ -4,7 +4,7 @@
 // itself: an expert shows up once they sign up to serve in a track.
 import { supabase } from '../lib/supabase';
 import { normalizeLinkedInUrl } from '../models/expertLinkedIn';
-import { parseExpertTracks, type ExpertTrack, type SessionExpert } from './sessionRegistration';
+import { expertPhotoUrl, parseExpertTracks, type ExpertTrack, type SessionExpert } from './sessionRegistration';
 
 export type { ExpertTrack };
 
@@ -13,6 +13,7 @@ export type PublicExpert = SessionExpert;
 
 const textOrNull = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
 
+
 export async function fetchPublicExperts(): Promise<PublicExpert[]> {
   if (!supabase) return [];
   const { data, error } = await supabase.rpc('public_experts');
@@ -20,7 +21,7 @@ export async function fetchPublicExperts(): Promise<PublicExpert[]> {
   return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
     id: String(r.id),
     name: String(r.name ?? '').trim(),
-    photoUrl: textOrNull(r.photo_url),
+    photoUrl: expertPhotoUrl(r.photo_url),
     title: textOrNull(r.title),
     company: textOrNull(r.company),
     expertise: textOrNull(r.expertise),

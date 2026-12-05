@@ -238,7 +238,8 @@ export default function HomePage() {
 
   const isSignedIn = session != null;
 
-  if (isSignedIn && loadingProfile) {
+  // Not only when signed in: while a saved session is being restored it is still null.
+  if (loadingProfile) {
     return <FunFactLoader label="Loading your account" />;
   }
 
@@ -419,10 +420,12 @@ export default function HomePage() {
                     Up next
                   </div>
                   <div className="mt-2.5 font-display text-[22px] font-bold leading-snug sm:text-[24px]">
-                    {ownKind === 'volunteering' ? 'No shifts yet' : 'Nothing on your day yet'}
+                    {agenda.length > 0 ? 'That was your last track' : ownKind === 'volunteering' ? 'No shifts yet' : 'Nothing on your day yet'}
                   </div>
                   <div className="mt-1 text-[13.5px] text-white/80">
-                    {ownKind === 'volunteering' ? 'An organizer will assign your tracks.' : 'Browse the disciplines to add a track.'}
+                    {agenda.length > 0
+                      ? 'Every track on your day has started. Thanks for coming to the Summit.'
+                      : ownKind === 'volunteering' ? 'An organizer will assign your tracks.' : 'Browse the disciplines to add a track.'}
                   </div>
                 </>
               )}

@@ -187,6 +187,9 @@ export function AnnouncementsProvider({ children }: { children: ReactNode }) {
       return;
     }
     const ids = announcements.map((a) => a.id).filter((id) => !readIds.has(id));
+    // Nothing new: a fresh Set here changed markAllRead, which re-ran the
+    // Announcements page's effect, which called this again, forever.
+    if (ids.length === 0) return;
     setReadIds((prev) => {
       const next = new Set(prev);
       ids.forEach((id) => next.add(id));
@@ -224,14 +227,19 @@ export function AnnouncementsProvider({ children }: { children: ReactNode }) {
     [announcements, readIds, seenIds, sharedState],
   );
 
+  // React Router gives a new navigate function on every route change. Kept in a
+  // ref, it no longer rebuilds refresh/applyChange, which used to empty and
+  // reload the whole feed and reopen its live channel on every page change.
+  const navigateRef = useRef(navigate);
+  navigateRef.current = navigate;
   const showBanner = useCallback((added: Announcement[]) => {
     const banner = bannerFor(added, bannerContext.current);
     if (!banner) return;
     toast(banner.title, {
       description: banner.body.length > 140 ? `${banner.body.slice(0, 139).trimEnd()}…` : banner.body,
-      action: { label: 'Open', onClick: () => navigate(banner.to) },
+      action: { label: 'Open', onClick: () => navigateRef.current(banner.to) },
     });
-  }, [navigate]);
+  }, []);
 
   const refresh = useCallback(async () => {
     try {
@@ -247,7 +255,8 @@ export function AnnouncementsProvider({ children }: { children: ReactNode }) {
         }
       }
       setFeedUserId(userId);
-      setAnnouncements(sortAnnouncements(result.announcements));
+      // A failed reload keeps the posts already on screen and only reports the error.
+      if (!result.error) setAnnouncements(sortAnnouncements(result.announcements));
       setError(result.error ?? null);
       // Live means a post will actually reach other people: the feed is
       // served remotely and this admin has real credentials behind it.

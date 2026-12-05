@@ -20,11 +20,13 @@ export function useRequireProfile(options: { allowPendingExpert?: boolean } = {}
   const { session, profile, loadingProfile } = useAuth();
   const roleName = (profile?.role as string | undefined) ?? 'participant';
 
-  if (session == null) {
-    return { ready: false, redirect: '/home', roleName };
-  }
+  // Loading first: on a cold load the session is still null while it is being
+  // restored, and redirecting then lost every deep link (a bookmarked /schedule).
   if (loadingProfile) {
     return { ready: false, redirect: null, roleName };
+  }
+  if (session == null) {
+    return { ready: false, redirect: '/home', roleName };
   }
   // The app's auth gate: finish sign-up, then a volunteer or admin with no
   // number, or a student volunteer or ambassador with no grade, adds it, and

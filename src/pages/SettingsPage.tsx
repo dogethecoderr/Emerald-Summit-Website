@@ -82,7 +82,13 @@ function ProfileSettings({ profile, onSaved }: { profile: Profile; onSaved: () =
   const askPhoto = profile.role === 'expert' && tracksBeamentor(profile);
   const askLinkedIn = profile.role === 'expert';
 
+  // The profile is re-read when the tab comes back into focus. Reset the form only
+  // for another account or when nothing was changed, so switching to LinkedIn to
+  // copy a link no longer throws away what was typed.
+  const formFor = useRef(profile.id);
   useEffect(() => {
+    if (formFor.current === profile.id && isDirtyRef.current) return;
+    formFor.current = profile.id;
     setName(profile.name ?? '');
     setAnswers(detailsOf(profile));
   }, [profile]);

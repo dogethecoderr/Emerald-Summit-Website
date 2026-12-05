@@ -40,7 +40,11 @@ export default function SessionPage() {
       verse={session.track === 'keynote' ? null : session.track}
       label={session.title}
       origin={state?.origin}
-      onBack={() => navigate(-1)}
+      // Opened from an email or a search result there is no page of ours to go back to
+      // (React Router marks that first entry "default"), so Back goes to Explore instead of leaving the site.
+      onBack={() => (location.key === 'default'
+        ? navigate(session.track === 'keynote' ? '/disciplines' : `/disciplines?verse=${session.track}`)
+        : navigate(-1))}
     >
       <SessionView
         id={session.id}

@@ -102,7 +102,12 @@ describe('shared mobile profiles', () => {
     await expect(auth.getCurrentProfile(user)).rejects.toMatchObject({ name: 'SignInRefusedError', message: expect.stringContaining("couldn't load") });
     db.profiles = [sharedProfile()];
     db.readError = true;
-    await expect(auth.getCurrentProfile(user)).rejects.toMatchObject({ name: 'SignInRefusedError' });
+    // A failed request still fails closed, but as a plain error, not a refusal:
+    // AuthContext then keeps an account that was already loaded (weak venue Wi-Fi).
+    const failed = await auth.getCurrentProfile(user).catch((e: unknown) => e);
+    expect(failed).toBeInstanceOf(Error);
+    expect(failed).not.toBeInstanceOf(auth.SignInRefusedError);
+    expect((failed as Error).message).toContain("couldn't load");
     expect(db.updates).toEqual([]);
   });
 

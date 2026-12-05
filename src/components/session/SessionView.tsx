@@ -2,7 +2,7 @@
 // Everyone gets the Session tab with "Add to my day"; admins, the session's
 // managers and its editors also get Participants, Experts, Volunteers and
 // Metrics. Every write goes through the same RPCs as the app.
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -138,6 +138,8 @@ export default function SessionView({
   const canSeeRoster = signedIn && (canMarkAttendance || canEdit);
 
   const [busy, setBusy] = useState(false);
+  // `busy` is the last render's value; the ref blocks a fast double click from sending two requests.
+  const busyRef = useRef(false);
   const [experts, setExperts] = useState<SessionExpert[]>([]);
   const [project, setProject] = useState<MyProject | null>(null);
   const [projectLoaded, setProjectLoaded] = useState(false);
@@ -156,24 +158,35 @@ export default function SessionView({
   const [photoSet, setPhotoSet] = useState<{ sessionId: string; photos: SessionPhoto[] } | null>(null);
 
   const sessionId = session?.id;
+  // Loads can finish out of order (participant, then removed, then participant again);
+  // only the newest one may set the project.
+  const projectSeq = useRef(0);
   const loadProject = useCallback(async () => {
+    const seq = ++projectSeq.current;
     if (!sessionId || registeredType !== 'participant') {
       setProject(null);
       setProjectLoaded(false);
       return;
     }
+    let next: MyProject | null = null;
     try {
-      setProject(await fetchMyProject(sessionId));
+      next = await fetchMyProject(sessionId);
     } catch {
-      setProject(null);
+      next = null;
     }
+    if (seq !== projectSeq.current) return;
+    setProject(next);
     setProjectLoaded(true);
   }, [sessionId, registeredType]);
   useEffect(() => { void loadProject(); }, [loadProject]);
 
+  const expertSeq = useRef(0);
   const loadExperts = useCallback(() => {
     if (!sessionId) return;
-    fetchSessionExpertProfiles(sessionId).then(setExperts).catch(() => setExperts([]));
+    const seq = ++expertSeq.current;
+    fetchSessionExpertProfiles(sessionId)
+      .catch(() => [])
+      .then((list) => { if (seq === expertSeq.current) setExperts(list); });
   }, [sessionId]);
   useEffect(loadExperts, [loadExperts]);
 
@@ -235,7 +248,8 @@ export default function SessionView({
     : [];
 
   const guarded = async <T,>(call: () => Promise<T>): Promise<T | null> => {
-    if (busy) return null;
+    if (busyRef.current) return null;
+    busyRef.current = true;
     setBusy(true);
     try {
       return await call();
@@ -243,6 +257,7 @@ export default function SessionView({
       toast.error("Couldn't update your day. Check your connection and try again.");
       return null;
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   };

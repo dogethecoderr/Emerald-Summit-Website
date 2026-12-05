@@ -131,10 +131,28 @@ describe('shared mobile catalog contract', () => {
   test('a failed real catalog read never substitutes sample sessions', async () => {
     backend.errors.sessions_with_counts = { message: 'Offline' };
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    MOCK_SESSIONS.splice(0); // nothing real loaded yet
     await content.loadSummitContent();
     expect(MOCK_SESSIONS).toEqual([]);
     expect(TRACKS).toEqual([]);
     warn.mockRestore();
+  });
+
+  test('a failed reload keeps the real tracks already on screen instead of wiping them', async () => {
+    await content.loadSummitContent();
+    expect(MOCK_SESSIONS.map((s) => s.id)).toEqual(['mobile-session']);
+    backend.errors.sessions_with_counts = { message: 'Offline' };
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await content.loadSummitContent();
+    expect(MOCK_SESSIONS.map((s) => s.id)).toEqual(['mobile-session']);
+    expect(TRACKS[0]).toMatchObject({ name: 'Robotics workshop' });
+    warn.mockRestore();
+  });
+
+  test('a track with no start or end time shows no time instead of NaN', async () => {
+    backend.rows.sessions_with_counts = [{ ...session, start_time: null, end_time: null }];
+    await content.loadSummitContent();
+    expect(MOCK_SESSIONS[0]).toMatchObject({ time: '', start: '', end: '', duration: '0 min' });
   });
 });
 
@@ -173,6 +191,12 @@ describe('shared announcement contract', () => {
 });
 
 describe('shared registrations and volunteer assignments', () => {
+  test('a team owner removing a track gets the words My Day checks for, not a raw code', async () => {
+    const { projectProblemMessage } = await import('../../models/registration');
+    backend.rpcResult = { outcome: 'choose_new_owner' };
+    await expect(reservations.release('a')).rejects.toThrow(projectProblemMessage('choose_new_owner')!);
+  });
+
   test('reads registrations and admin-assigned volunteer sessions from shared tables', async () => {
     backend.rows.registrations = [{ session_id: 'a', participation_type: 'participant' }, { session_id: 'b', participation_type: 'expert' }];
     backend.rows.session_volunteers = [{ session_id: 'c' }];

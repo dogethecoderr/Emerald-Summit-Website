@@ -102,11 +102,26 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-/** The switches, read once per page load and shared by every caller. */
+/** Re-read when the tab comes back after this long, so an open tab sees registration open. */
+const STALE_MS = 2 * 60 * 1000;
+let readAt = 0;
+let watching = false;
+
+function read() {
+  readAt = Date.now();
+  pending = fetchSiteSwitches().then(publish);
+}
+
+/** The switches, shared by every caller: read on first use, and again when a tab left open comes back. */
 export function useSiteSwitches(): SiteSwitches {
   const value = useSyncExternalStore(subscribe, () => current);
   useEffect(() => {
-    pending ??= fetchSiteSwitches().then(publish);
+    if (!pending) read();
+    if (watching || typeof document === 'undefined') return;
+    watching = true;
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && pending && Date.now() - readAt > STALE_MS) read();
+    });
   }, []);
   return value;
 }

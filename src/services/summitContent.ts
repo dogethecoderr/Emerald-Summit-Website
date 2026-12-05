@@ -102,8 +102,8 @@ export function usesSharedBackend(): boolean {
   return supabase !== null;
 }
 
-export function toMinutes(time: string): number {
-  const match = /^(\d{1,2}):(\d{2})(?:[:.]\d+)?(?:\s*([AP]M))?$/i.exec(time.trim());
+export function toMinutes(time: string | null | undefined): number {
+  const match = /^(\d{1,2}):(\d{2})(?:[:.]\d+)?(?:\s*([AP]M))?$/i.exec((time ?? '').trim());
   if (!match) return NaN;
   let hour = Number(match[1]);
   const minute = Number(match[2]);
@@ -113,11 +113,14 @@ export function toMinutes(time: string): number {
 }
 
 function clockTime(minutes: number): string {
+  if (!Number.isFinite(minutes)) return '';
   return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 }
 
 function displayTime(time: string): string {
   const minutes = toMinutes(time);
+  // A track with no time yet shows as TBD (the lists' empty-time fallback), never "NaN:NaN AM".
+  if (!Number.isFinite(minutes)) return '';
   const hour = Math.floor(minutes / 60);
   return `${hour % 12 || 12}:${String(minutes % 60).padStart(2, '0')} ${hour >= 12 ? 'PM' : 'AM'}`;
 }
@@ -131,7 +134,7 @@ const sessionFromRow = (r: SessionRow): Session => ({
   // experts who registered (session_experts) instead.
   speaker: '',
   time: displayTime(r.start_time),
-  duration: `${Math.max(0, toMinutes(r.end_time) - toMinutes(r.start_time))} min`,
+  duration: `${Math.max(0, toMinutes(r.end_time) - toMinutes(r.start_time)) || 0} min`,
   // Lists show "Room TBD" and the session page hides it while rooms are locked.
   location: r.room ?? '',
   room: r.room ?? '',
@@ -161,8 +164,11 @@ const sessionFromRow = (r: SessionRow): Session => ({
 });
 
 /** Read the same disciplines and session view as the mobile app. */
+let loadSeq = 0;
+
 export async function loadSummitContent(): Promise<void> {
   if (!supabase) return;
+  const seq = ++loadSeq;
   if (source === 'bundle') {
     replaceTracks([]);
     replaceSessions([]);
@@ -173,9 +179,13 @@ export async function loadSummitContent(): Promise<void> {
     supabase.from('disciplines').select('*').order('sort_order', { ascending: true }),
     supabase.from('sessions_with_counts').select('*').order('start_time', { ascending: true }),
   ]);
+  if (seq !== loadSeq) return; // a newer load started; its answer wins
   if (disciplines.error || sessions.error) {
     console.warn('Could not load Summit tracks.', disciplines.error ?? sessions.error);
-    // A configured shared backend must never present sample seats as live data.
+    // A failed reload keeps the tracks already loaded from the database: wiping
+    // them left a track page as a skeleton forever after one network blip.
+    // A configured shared backend still never presents sample seats as live data.
+    if (MOCK_SESSIONS.length > 0) return;
     replaceTracks([]);
     replaceSessions([]);
     source = 'database';

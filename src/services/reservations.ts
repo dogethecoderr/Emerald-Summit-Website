@@ -1,6 +1,6 @@
 // The website uses the same registrations and assignment RPCs as the mobile app.
 import { supabase } from '../lib/supabase';
-import { GRADE_BLOCK_MESSAGE, gradeBlockFromError, isParticipationLimitReached, participationLimitMessage } from '../models/registration';
+import { GRADE_BLOCK_MESSAGE, gradeBlockFromError, isParticipationLimitReached, participationLimitMessage, projectProblemMessage } from '../models/registration';
 
 export type ReservationKind = 'competing' | 'spectating' | 'judging' | 'volunteering';
 
@@ -59,7 +59,10 @@ function checkOutcome(data: { outcome?: string; conflicting_title?: string } | n
     team_wrong_session: 'That team is for a different track.',
     removed_from_team: 'The team owner removed you from this team.',
   };
-  throw new Error(messages[outcome ?? ''] ?? `Could not update registration (${outcome ?? 'no result'}).`);
+  // Team outcomes such as choose_new_owner use the same words as the session page, which
+  // is what My Day checks for to send an owner there.
+  throw new Error(messages[outcome ?? ''] ?? projectProblemMessage(outcome ?? '')
+    ?? `Could not update registration (${outcome ?? 'no result'}).`);
 }
 
 /** Writes use the mobile RPC so capacity, the participation cap and time conflicts stay server-enforced. */

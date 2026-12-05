@@ -1,7 +1,6 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import GoogleSignInButton from '../GoogleSignInButton';
-import { makeNonce } from '../../lib/googleIdentity';
 
 // Google's button hands back an ID token; the page gives it to Supabase with
 // the raw nonce, the same check the app's native Google sign-in uses.
@@ -82,5 +81,4 @@ test('the nonce Google gets is the SHA-256 of the one Supabase gets', async () =
   expect(raw.length).toBeGreaterThan(20);
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
   expect(hashed).toBe(Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join(''));
-  expect(makeNonce).toBeDefined();
 });

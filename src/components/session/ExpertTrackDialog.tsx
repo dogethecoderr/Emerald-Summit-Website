@@ -37,7 +37,10 @@ export default function ExpertTrackDialog({
       [LINKEDIN_VISIBLE_KEY]: String(saved?.[LINKEDIN_VISIBLE_KEY] ?? ''),
       [LINKEDIN_URL_KEY]: String(saved?.[LINKEDIN_URL_KEY] ?? ''),
     });
-  }, [open, saved]);
+    // Filled only when the dialog opens: `saved` is a new object after every profile
+    // re-read (a tab refocus), which used to wipe what was being typed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   const confirm = () => {
     const problem = linkedInProblem(answers, { mustChoose: true });
