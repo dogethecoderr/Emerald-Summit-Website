@@ -301,7 +301,7 @@ export default function OrbitPlanets3D({ rotate, active, planets, radius, onRead
         // Capped at 1.5: the planets are small, and a 2× buffer costs nearly twice the fill.
         dpr={[1, 1.5]}
         frameloop={visible ? 'always' : 'never'}
-        gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
+        gl={{ alpha: true, antialias: true, powerPreference: 'default' }}
         onCreated={() => onReady()}
       >
         <ambientLight intensity={0.35} />

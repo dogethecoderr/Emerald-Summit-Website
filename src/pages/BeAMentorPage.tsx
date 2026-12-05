@@ -18,7 +18,7 @@ import { roleChangedPath } from '../services/roleChange';
 import { roleByName, USER_ROLES } from '../models/roles';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Skeleton } from '@/components/ui/skeleton';
+import FunFactLoader from '../components/FunFactLoader';
 
 export default function BeAMentorPage() {
   const { session, profile, loadingProfile, refreshProfile } = useAuth();
@@ -38,7 +38,7 @@ export default function BeAMentorPage() {
 
   if (!loadingProfile && session == null) return <Navigate to="/home" replace />;
   if (loadingProfile || profile == null) {
-    return <div className="mx-auto max-w-xl space-y-4 px-6 py-16"><Skeleton className="h-10 w-64" /><Skeleton className="h-64 w-full rounded-2xl" /></div>;
+    return <FunFactLoader label="Loading your account" />;
   }
   if (needsProfileSetup(profile) || needsCodeOfConduct(profile)) return <Navigate to="/profile" replace />;
   if (!needsBeamentor(profile)) return <Navigate to="/home" replace />;

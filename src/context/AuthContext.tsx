@@ -106,6 +106,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!mounted) return;
       setSession(session);
       refreshProfile(session);
+    }).catch((err: unknown) => {
+      // A stored session that can't be read (blocked storage, a corrupt token)
+      // used to leave the site loading forever. Carry on signed out instead.
+      console.error(err);
+      if (!mounted) return;
+      setSession(null);
+      setProfile(null);
+      setLoadingProfile(false);
     });
 
     const subscription = supabase.auth.onAuthStateChange((event, newSession) => {

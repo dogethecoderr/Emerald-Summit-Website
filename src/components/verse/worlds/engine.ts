@@ -81,7 +81,11 @@ class Engine {
   private count = 0;
 
   constructor() {
-    this.renderer = new THREE.WebGLRenderer({ antialias: !LOW_END, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
+    // 'default', not 'high-performance' (Dec 5, 2026): on laptops with two GPUs
+    // (older MacBook Pros, many Windows laptops) asking for the fast one makes
+    // the computer switch graphics cards, which can black out the screen for a
+    // moment or fail on some drivers. These worlds run fine on the built-in GPU.
+    this.renderer = new THREE.WebGLRenderer({ antialias: !LOW_END, alpha: true, premultipliedAlpha: true, powerPreference: 'default' });
     this.renderer.setPixelRatio(1);
     this.renderer.setScissorTest(true);
     const pmrem = new THREE.PMREMGenerator(this.renderer);

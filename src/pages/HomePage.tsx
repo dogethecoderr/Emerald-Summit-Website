@@ -38,7 +38,7 @@ import DisciplinesCard from '../components/home/DisciplinesCard';
 import { ExpertDeclinedDialog, ExpertPending, needsExpertApproval } from '../components/ExpertStatus';
 import { needsBeamentor } from '../models/beamentor';
 import { AboutAppCard, SupportEafCard } from '../components/home/AboutSections';
-import { Skeleton } from '@/components/ui/skeleton';
+import FunFactLoader from '../components/FunFactLoader';
 import { cn } from '@/lib/utils';
 
 interface QuickAction {
@@ -239,13 +239,7 @@ export default function HomePage() {
   const isSignedIn = session != null;
 
   if (isSignedIn && loadingProfile) {
-    return (
-      <div className="mx-auto max-w-3xl space-y-4 px-6 py-16">
-        <Skeleton className="h-10 w-64" />
-        <Skeleton className="h-40 w-full rounded-2xl" />
-        <Skeleton className="h-40 w-full rounded-2xl" />
-      </div>
-    );
+    return <FunFactLoader label="Loading your account" />;
   }
 
   // Like the app's auth gate: finish sign-up, then add a missing number or grade.

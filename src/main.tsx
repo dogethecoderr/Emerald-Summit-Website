@@ -9,6 +9,7 @@ import { AnnouncementsProvider } from './context/AnnouncementsContext';
 import { NotificationsProvider } from './context/NotificationsContext';
 import { Toaster } from '@/components/ui/sonner';
 import App from './App';
+import RootErrorBoundary from './components/RootErrorBoundary';
 import { loadSummitContent } from './services/summitContent';
 import { installDiagnostics } from './lib/diagnostics';
 import { installStaleBuildReload } from './lib/staleBuild';
@@ -26,6 +27,8 @@ void loadSummitContent();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
+    {/* A crash outside a page (a provider, the router) shows Reload instead of a blank screen. */}
+    <RootErrorBoundary>
     <BrowserRouter
       basename={import.meta.env.BASE_URL.replace(/\/$/, '')}
       future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
@@ -43,5 +46,6 @@ createRoot(document.getElementById('root')!).render(
       </AuthProvider>
       </ThemeProvider>
     </BrowserRouter>
+    </RootErrorBoundary>
   </StrictMode>,
 );

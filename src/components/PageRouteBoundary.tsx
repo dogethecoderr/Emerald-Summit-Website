@@ -1,32 +1,14 @@
-// Wraps every route. While a page's file downloads it shows a small loading
-// state (after a short delay, so fast loads don't flash), and if the page
+// Wraps every route. While a page's file downloads it shows the loading screen
+// with a Summit fact (FunFactLoader, which fades in after a beat so fast loads
+// don't flash), and if the page
 // can't load or throws while rendering it shows Reload and Home instead of
 // an empty screen. Stale files after a deploy are handled before this, by
 // reloading into the new build (src/lib/staleBuild.ts); this is the fallback.
-import { Component, Suspense, useEffect, useState, type ErrorInfo, type ReactNode } from 'react';
+import { Component, Suspense, type ErrorInfo, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Loader2 } from '@/components/icons';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from './ui/button';
-
-const LOADING_DELAY_MS = 400;
-
-function LoadingPage() {
-  const [shown, setShown] = useState(false);
-  useEffect(() => {
-    const timer = window.setTimeout(() => setShown(true), LOADING_DELAY_MS);
-    return () => window.clearTimeout(timer);
-  }, []);
-  return (
-    <main className="flex min-h-screen items-center justify-center bg-background px-6 text-foreground">
-      {shown && (
-        <div role="status" aria-live="polite" className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" /> Loading…
-        </div>
-      )}
-    </main>
-  );
-}
+import FunFactLoader from './FunFactLoader';
 
 function PageFailed() {
   const { session } = useAuth();
@@ -77,7 +59,7 @@ export default function PageRouteBoundary({ children }: { children: ReactNode })
   const location = useLocation();
   return (
     <PageErrorBoundary resetKey={location.key}>
-      <Suspense fallback={<LoadingPage />}>{children}</Suspense>
+      <Suspense fallback={<FunFactLoader />}>{children}</Suspense>
     </PageErrorBoundary>
   );
 }
