@@ -14,9 +14,8 @@ export const LOADING_FACTS: readonly string[] = [
   'Students bring work in progress to the Summit and leave with a clearer path forward for their ideas.',
   'CivicVerse brings law and civics to the Summit, including Mock Trial.',
   'VentureVerse has an Entrepreneurship Shark Tank track.',
-  'The Summit is an initiative of the EHS Academic Foundation (EAF), a 501(c)(3) that backs student-initiated projects.',
+  'The Summit is an initiative of the EHS Academic Foundation (EAF)',
   'The Summit’s app was 100% built by Emerald High School students.',
-  'The Summit’s logo is an emerald dragon inside a ring of the six disciplines.',
   'The Summit runs from 9 AM to 5 PM, all on one campus: Emerald High.',
 ];
 
