@@ -113,6 +113,10 @@ function Attendees({ data }: { data: SummitMetrics }) {
   // below it, so it only shows once a second school has signed up.
   const manySchools = new Set(people.map((p) => p.school)).size > 1;
   const headCount = `${people.length} ${people.length === 1 ? 'person' : noun}`;
+  // The three totals the charts below add up to (see HowNumbersAddUp).
+  const byDiscipline = countBy(regs.map((r) => [r.disciplineName, r.userId]));
+  const pairs = byDiscipline.reduce((sum, [, n]) => sum + n, 0);
+  const signUps = new Set(regs.map((r) => `${r.userId}\u0000${r.sessionId}`)).size;
 
   return (
     <div className="space-y-8">
@@ -127,6 +131,8 @@ function Attendees({ data }: { data: SummitMetrics }) {
           Each person counts once, however many tracks they are in. Someone who participates in one track and spectates another counts under both.
         </p>
       </div>
+
+      <NotInATrack data={data} showTimes={showTimes} />
 
       <FilterChips<Who>
         options={[
@@ -143,9 +149,11 @@ function Attendees({ data }: { data: SummitMetrics }) {
         <MetricsRoster entries={entries} emptyText={none} noun={noun} showTimes={showTimes} />
       </MetricsSection>
 
+      <HowNumbersAddUp people={people.length} pairs={pairs} signUps={signUps} noun={noun} />
+
       <MetricsSection title="Most popular tracks">
         <p className="-mt-2 text-xs text-muted-foreground">
-          People in each track. Someone in three tracks counts under all three, so these add up to more than the {headCount} signed up. Percentages are out of those {headCount}.
+          People in each track. These add up to the {signUps} track sign-ups, not the {headCount}: someone in three tracks counts under all three. Percentages are out of the {headCount}.
         </p>
         <BarList
           rows={countBy(regs.map((r) => [titles.get(r.sessionId) ?? 'A track that was removed', r.userId]))}
@@ -154,7 +162,7 @@ function Attendees({ data }: { data: SummitMetrics }) {
         />
       </MetricsSection>
       <MetricsSection title="People by school">
-        <p className="-mt-2 text-xs text-muted-foreground">People in at least one track, by the school they picked.</p>
+        <p className="-mt-2 text-xs text-muted-foreground">People in at least one track, by the school they picked. Each person counts once, so this adds up to the {headCount}.</p>
         <PieChart
           rows={countBy(people.map((p) => [p.school, p.id]), { last: NO_SCHOOL_LABEL })}
           total={people.length}
@@ -164,9 +172,9 @@ function Attendees({ data }: { data: SummitMetrics }) {
       </MetricsSection>
       <MetricsSection title="Interest by discipline">
         <p className="-mt-2 text-xs text-muted-foreground">
-          People in at least one track in each discipline. Someone in two TechVerse tracks counts once under TechVerse, but someone in a TechVerse track and a BioSphere track counts under both, so these can add up to more than the {headCount} signed up. Percentages are out of those {headCount}.
+          People in at least one track in each discipline. These add up to the {pairs} person-and-discipline pairs, not the {headCount}: someone in two TechVerse tracks counts once under TechVerse, but someone in a TechVerse track and a BioSphere track counts under both. Percentages are out of the {headCount}.
         </p>
-        <BarList rows={countBy(regs.map((r) => [r.disciplineName, r.userId]))} total={people.length} emptyText={none} />
+        <BarList rows={byDiscipline} total={people.length} emptyText={none} />
       </MetricsSection>
       {manySchools && (
         <MetricsSection title="Disciplines by school">
@@ -187,10 +195,79 @@ function Attendees({ data }: { data: SummitMetrics }) {
         </MetricsSection>
       )}
       <MetricsSection title="People by grade">
-        <p className="-mt-2 text-xs text-muted-foreground">People in at least one track, by grade.</p>
+        <p className="-mt-2 text-xs text-muted-foreground">People in at least one track, by grade. Each person counts once, so this adds up to the {headCount}.</p>
         <BarList rows={countBy(people.map((p) => [p.grade, p.id]), { compare: compareGrades })} total={people.length} emptyText={none} />
       </MetricsSection>
     </div>
+  );
+}
+
+/** The three totals on this tab, side by side, so 7, 10 and 15 are not read as three head counts. */
+function HowNumbersAddUp({ people, pairs, signUps, noun }: { people: number; pairs: number; signUps: number; noun: string }) {
+  const rows: [number, string, string][] = [
+    [people, people === 1 ? 'person' : noun,
+      'Each person counts once, however many tracks they are in. People by school and People by grade add up to this.'],
+    [pairs, `person-and-discipline pair${pairs === 1 ? '' : 's'}`,
+      'Someone with tracks in TechVerse and BioSphere counts once in each. Two TechVerse tracks still count once under TechVerse. Interest by discipline adds up to this.'],
+    [signUps, `track sign-up${signUps === 1 ? '' : 's'}`,
+      'One for each person in each track, so someone in three tracks counts three times. Most popular tracks adds up to this.'],
+  ];
+  return (
+    <section aria-labelledby="how-numbers" className="space-y-3 rounded-2xl border border-border bg-muted/30 p-4">
+      <h3 id="how-numbers" className="font-semibold">How the numbers add up</h3>
+      <dl className="space-y-3">
+        {rows.map(([n, label, why]) => (
+          <div key={label} className="flex gap-4">
+            <dt className="w-12 shrink-0 text-right font-display text-2xl font-bold tabular-nums">{n}</dt>
+            <dd className="min-w-0 text-sm">
+              <span className="font-semibold">{label}</span>
+              <span className="block text-muted-foreground">{why}</span>
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+/** The account roles this tab is about. Volunteers and organizers sign up for other reasons. */
+const ATTENDEE_ROLES: [role: string, label: string][] = [['participant', 'Participant'], ['parentSpectator', 'Spectator']];
+
+/** Accounts that finished sign-up as a participant or spectator but are in no track. */
+function NotInATrack({ data, showTimes }: { data: SummitMetrics; showTimes: boolean }) {
+  const [showList, setShowList] = useState(false);
+  const inATrack = new Set(data.registrations.map((r) => r.userId));
+  const roles = ATTENDEE_ROLES.map(([role, label]) => {
+    const accounts = data.people.filter((p) => p.role === role);
+    return { label, total: accounts.length, idle: accounts.filter((p) => !inATrack.has(p.id)) };
+  });
+  const idle = roles.flatMap((r) => r.idle);
+  return (
+    <MetricsSection title="Signed up for the Summit, but not in a track">
+      <p className="-mt-2 text-xs text-muted-foreground">
+        Accounts that finished sign-up as a participant or spectator but are not in any track yet. They are not counted anywhere else on this tab.
+      </p>
+      <StatTiles stats={roles.map(({ label, total, idle: none }) => [
+        `${label} accounts in no track`,
+        String(none.length),
+        `Of ${total} ${label.toLowerCase()} account${total === 1 ? '' : 's'}`,
+      ])} />
+      {idle.length > 0 && (
+        <>
+          <button type="button" onClick={() => setShowList((v) => !v)} aria-expanded={showList} className="text-sm font-medium text-emerald hover:underline">
+            {showList ? 'Hide who' : `Show who (${idle.length})`}
+          </button>
+          {showList && (
+            <MetricsRoster
+              entries={roster(idle, [], { includeUnregistered: true })}
+              emptyText="Everyone is in a track."
+              noun="people"
+              showTimes={showTimes}
+            />
+          )}
+        </>
+      )}
+    </MetricsSection>
   );
 }
 
@@ -218,6 +295,7 @@ function Experts({ data }: { data: SummitMetrics }) {
           ['Verified', String(e.verified), 'Checked by an organizer'],
           ['Not verified', String(e.notVerified), 'Ticked BeAMentor, waiting for an organizer'],
           ['Serving in a track', String(e.serving), 'Experts in at least one track'],
+          ['Not in a track yet', String(data.people.filter((p) => p.role === 'expert' && !serving.has(p.id)).length), 'Expert accounts serving in no track'],
           ['Tracks with no expert', sessions == null ? '–' : String(uncovered.length), 'Keynotes are not counted'],
         ]} />
         {e.notVerified > 0 && (

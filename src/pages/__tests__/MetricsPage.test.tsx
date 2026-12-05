@@ -54,9 +54,21 @@ describe('Organizer metrics', () => {
     expect(within(list).queryByText('Idle Ida')).toBeNull();
     expect(within(list).queryByText('Eve Expert')).toBeNull();
 
+    // The three totals, side by side: 2 people, 2 person-discipline pairs (both Tech), 3 track sign-ups.
+    const how = screen.getByRole('region', { name: 'How the numbers add up' });
+    expect([...how.querySelectorAll('dt')].map((d) => d.textContent)).toEqual(['2', '2', '3']);
+    expect(within(how).getByText('track sign-ups')).toBeInTheDocument();
+
+    // Idle Ida finished sign-up as a participant but is in no track.
+    expect(tile('Participant accounts in no track')).toBe('1');
+    expect(screen.getByText('Of 3 participant accounts')).toBeInTheDocument();
+    expect(tile('Spectator accounts in no track')).toBe('0');
+    await userEvent.click(screen.getByRole('button', { name: 'Show who (1)' }));
+    const idle = screen.getByRole('heading', { name: 'Signed up for the Summit, but not in a track' }).parentElement!;
+    expect(within(idle).getByText('Idle Ida')).toBeInTheDocument();
+
     // Everyone is from one school, so the school grids would repeat the bar lists.
     expect(screen.getByRole('heading', { name: 'Interest by discipline' })).toBeInTheDocument();
-    expect(screen.getAllByText(/add up to more than the 2 people signed up/)).toHaveLength(2);
     expect(screen.queryByRole('heading', { name: 'Disciplines by school' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Grades by school' })).toBeNull();
 
@@ -92,5 +104,6 @@ describe('Organizer metrics', () => {
     expect(within(list).getByText('Eve Expert')).toBeInTheDocument();
     expect(within(list).getByText('Wes Waiting')).toBeInTheDocument();
     expect(within(list).getByText('No tracks')).toBeInTheDocument();
+    expect(tile('Not in a track yet')).toBe('1');
   });
 });
