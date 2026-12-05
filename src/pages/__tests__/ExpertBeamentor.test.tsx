@@ -101,26 +101,28 @@ test('Back on the BeAMentor step goes to the expert details, and Sign out is sti
 test('the waiting banner shows until verified, and the X hides it for good, on the account too', async () => {
   state.profile = { ...expert, expert_status: 'approved', beamentor_submitted_at: '2026-11-21T10:00:00Z' };
   const user = userEvent.setup();
-  const { unmount } = render(<BeamentorBanner />);
+  const { unmount } = render(<MemoryRouter><BeamentorBanner /></MemoryRouter>);
   expect(screen.getByRole('status')).toHaveTextContent('waiting to be verified by a Summit organizer');
+  expect(screen.getByRole('status')).toHaveTextContent('Until then, you may register for tracks to serve as an expert in.');
+  expect(screen.getByRole('link', { name: 'Register' })).toHaveAttribute('href', '/disciplines');
   await user.click(screen.getByRole('button', { name: 'Dismiss' }));
   expect(screen.queryByRole('status')).not.toBeInTheDocument();
   expect(state.updateUser).toHaveBeenCalledWith({ data: { beamentor_banner_dismissed: true } });
   unmount();
-  render(<BeamentorBanner />);
+  render(<MemoryRouter><BeamentorBanner /></MemoryRouter>);
   expect(screen.queryByRole('status')).not.toBeInTheDocument();
 });
 
 test('a banner closed on another device stays closed here', () => {
   state.meta = { beamentor_banner_dismissed: true };
   state.profile = { ...expert, expert_status: 'approved', beamentor_submitted_at: '2026-11-21T10:00:00Z' };
-  render(<BeamentorBanner />);
+  render(<MemoryRouter><BeamentorBanner /></MemoryRouter>);
   expect(screen.queryByRole('status')).not.toBeInTheDocument();
 });
 
 test('verified experts see no banner', () => {
   state.profile = { ...expert, expert_status: 'approved', beamentor_submitted_at: '2026-11-21T10:00:00Z', beamentor_verified_at: '2026-11-22T10:00:00Z' };
-  render(<BeamentorBanner />);
+  render(<MemoryRouter><BeamentorBanner /></MemoryRouter>);
   expect(screen.queryByRole('status')).not.toBeInTheDocument();
 });
 

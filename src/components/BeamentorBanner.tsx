@@ -4,6 +4,7 @@
 // reload, another browser or another device keeps it hidden. A copy in
 // localStorage hides it at once, before the account save finishes.
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Clock, X } from '@/components/icons';
 import { useAuth } from '../context/AuthContext';
 import { awaitingBeamentorVerification } from '../models/beamentor';
@@ -48,10 +49,19 @@ export default function BeamentorBanner() {
   return (
     <div role="status" className="mb-6 flex items-start gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm">
       <Clock className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-      <p className="min-w-0 flex-1 leading-relaxed">
-        <span className="font-semibold">BeAMentor submitted.</span>{' '}
-        It is waiting to be verified by a Summit organizer. You will get a notification once it is verified.
-      </p>
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-4">
+        <p className="min-w-0 flex-1 leading-relaxed">
+          <span className="font-semibold">BeAMentor submitted.</span>{' '}
+          It is waiting to be verified by a Summit organizer. You will get a notification once it is verified.
+          Until then, you may register for tracks to serve as an expert in.
+        </p>
+        <Link
+          to="/disciplines"
+          className="shrink-0 rounded-full bg-amber-500 px-4 py-1.5 text-sm font-semibold text-black transition-colors hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        >
+          Register
+        </Link>
+      </div>
       <button
         type="button"
         onClick={dismiss}
