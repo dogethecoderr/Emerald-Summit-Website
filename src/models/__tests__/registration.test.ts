@@ -17,7 +17,7 @@ import {
 } from '../registration';
 import { isRealSchoolName, missingGateField, formFields } from '../profileFields';
 import { canonicalSchoolName } from '../schools';
-import { countBy, crossTab, expertSummary, gradeLabel, registeredPeople, type SummitMetrics } from '../metrics';
+import { countBy, crossTab, expertSummary, gradeLabel, registeredPeople, roster, summitMetricsFrom, type SummitMetrics } from '../metrics';
 import { safeAttachmentUrl } from '../../services/announcements';
 
 describe('registration rules ported from the app', () => {
@@ -115,16 +115,17 @@ describe('metrics helpers ported from the app', () => {
 describe('summit metrics only count people in a track', () => {
   const data: SummitMetrics = {
     people: [
-      { id: 'a', role: 'participant', school: 'Dublin', grade: '10' },
-      { id: 'b', role: 'participant', school: 'Emerald', grade: '11' },
-      { id: 'e', role: 'expert', school: 'No school given', grade: 'No grade given' },
-      { id: 'w', role: 'expert', school: 'No school given', grade: 'No grade given' },
+      { id: 'a', role: 'participant', name: 'Ana', email: null, school: 'Dublin', grade: '10', expertStage: null },
+      { id: 'b', role: 'participant', name: 'Ben', email: null, school: 'Emerald', grade: '11', expertStage: null },
+      { id: 'e', role: 'expert', name: 'Eve', email: null, school: 'No school given', grade: 'No grade given', expertStage: 'verified' },
+      { id: 'w', role: 'expert', name: 'Wes', email: null, school: 'No school given', grade: 'No grade given', expertStage: 'not_verified' },
     ],
     registrations: [
       { userId: 'a', sessionId: 's1', disciplineId: 'tech', disciplineName: 'Tech', type: 'participant' },
       { userId: 'e', sessionId: 's1', disciplineId: 'tech', disciplineName: 'Tech', type: 'expert' },
       { userId: 'e', sessionId: 's2', disciplineId: 'tech', disciplineName: 'Tech', type: 'expert' },
     ],
+    testAccountsExcluded: 0,
   };
 
   test('accounts with no track sign-up are left out, and so are serving experts', () => {
@@ -133,8 +134,41 @@ describe('summit metrics only count people in a track', () => {
 
   test('experts are counted once and uncovered sessions are listed', () => {
     const s = expertSummary(data, ['s1', 's2', 's3']);
-    expect(s).toMatchObject({ accounts: 2, serving: 1, signUps: 2, sessionsWithoutExpert: ['s3'] });
+    expect(s).toMatchObject({ accounts: 2, verified: 1, notVerified: 1, serving: 1, signUps: 2, sessionsWithoutExpert: ['s3'] });
     expect(s.byDiscipline).toEqual([['Tech', 1]]);
+  });
+});
+
+describe('summit metrics roster', () => {
+  test('names come from full_name, then email; test-account count is read', () => {
+    const m = summitMetricsFrom({
+      people: [
+        { id: '1', role: 'participant', full_name: ' Zoe ', email: 'z@x.org', expert_stage: null },
+        { id: '2', role: 'expert', full_name: '', email: 'e@x.org', expert_stage: 'verified' },
+        { id: '3', role: 'participant' },
+      ],
+      registrations: [],
+      test_accounts_excluded: 4,
+    });
+    expect(m.people.map((p) => [p.name, p.email, p.expertStage])).toEqual([
+      ['Zoe', 'z@x.org', null], ['e@x.org', 'e@x.org', 'verified'], ['No name given', null, null],
+    ]);
+    expect(m.testAccountsExcluded).toBe(4);
+  });
+
+  test('roster lists people with their tracks, by name, leaving out people in none', () => {
+    const people = [
+      { id: 'b', role: 'participant', name: 'bea', email: null, school: 'X', grade: '9', expertStage: null },
+      { id: 'a', role: 'participant', name: 'Al', email: null, school: 'X', grade: '9', expertStage: null },
+      { id: 'c', role: 'participant', name: 'Cy', email: null, school: 'X', grade: '9', expertStage: null },
+    ];
+    const regs = [
+      { userId: 'b', sessionId: 's1', disciplineId: 't', disciplineName: 'Tech', type: 'spectator' as const },
+      { userId: 'a', sessionId: 's1', disciplineId: 't', disciplineName: 'Tech', type: 'participant' as const },
+      { userId: 'b', sessionId: 's2', disciplineId: 't', disciplineName: 'Tech', type: 'participant' as const },
+    ];
+    expect(roster(people, regs).map((e) => [e.person.name, e.registrations.length])).toEqual([['Al', 1], ['bea', 2]]);
+    expect(roster(people, regs, { includeUnregistered: true }).map((e) => e.person.name)).toEqual(['Al', 'bea', 'Cy']);
   });
 });
 

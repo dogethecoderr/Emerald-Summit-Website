@@ -31,12 +31,21 @@ export function schoolLabel(raw: string | null | undefined): string {
   return canonicalSchoolName(raw) ?? NO_SCHOOL_LABEL;
 }
 
+export type ExpertStage = 'verified' | 'not_verified';
+
 export interface MetricsPerson {
   id: string;
   role: string;
+  /** Full name, else the email, else NO_NAME_LABEL. */
+  name: string;
+  email: string | null;
   school: string;
   grade: string;
+  /** For an expert in the app (ticked BeAMentor): verified or not; else null. */
+  expertStage: ExpertStage | null;
 }
+
+export const NO_NAME_LABEL = 'No name given';
 
 export interface MetricsRegistration {
   userId: string;
@@ -49,17 +58,26 @@ export interface MetricsRegistration {
 export interface SummitMetrics {
   people: MetricsPerson[];
   registrations: MetricsRegistration[];
+  /** Onboarded test accounts the database left out of everything above. */
+  testAccountsExcluded: number;
 }
 
 export function summitMetricsFrom(raw: Record<string, unknown> | null): SummitMetrics {
   const list = (v: unknown) => (Array.isArray(v) ? v : []) as Record<string, unknown>[];
   return {
-    people: list(raw?.people).map((m) => ({
-      id: String(m.id),
-      role: String(m.role ?? 'participant'),
-      school: schoolLabel(typeof m.school === 'string' ? m.school : null),
-      grade: gradeLabel(m.grade as string | number | null | undefined),
-    })),
+    people: list(raw?.people).map((m) => {
+      const email = typeof m.email === 'string' && m.email.trim() ? m.email.trim() : null;
+      const name = typeof m.full_name === 'string' && m.full_name.trim() ? m.full_name.trim() : null;
+      return {
+        id: String(m.id),
+        role: String(m.role ?? 'participant'),
+        name: name ?? email ?? NO_NAME_LABEL,
+        email,
+        school: schoolLabel(typeof m.school === 'string' ? m.school : null),
+        grade: gradeLabel(m.grade as string | number | null | undefined),
+        expertStage: m.expert_stage === 'verified' || m.expert_stage === 'not_verified' ? m.expert_stage : null,
+      };
+    }),
     registrations: list(raw?.registrations).map((m) => ({
       userId: String(m.user_id),
       sessionId: String(m.session_id),
@@ -68,6 +86,7 @@ export function summitMetricsFrom(raw: Record<string, unknown> | null): SummitMe
       type: (m.participation_type === 'spectator' || m.participation_type === 'expert'
         ? m.participation_type : 'participant') as ParticipationType,
     })),
+    testAccountsExcluded: typeof raw?.test_accounts_excluded === 'number' ? raw.test_accounts_excluded : 0,
   };
 }
 
@@ -145,9 +164,35 @@ export function registeredPeople(people: MetricsPerson[], registrations: Metrics
   return people.filter((p) => registered.has(p.id));
 }
 
+/** A person and the tracks they signed up for. */
+export interface RosterEntry {
+  person: MetricsPerson;
+  registrations: MetricsRegistration[];
+}
+
+/** Each of `people` with their registrations among `registrations`, by name. */
+export function roster(
+  people: MetricsPerson[],
+  registrations: MetricsRegistration[],
+  opts: { includeUnregistered?: boolean } = {},
+): RosterEntry[] {
+  const byUser = new Map<string, MetricsRegistration[]>();
+  for (const r of registrations) {
+    if (!byUser.has(r.userId)) byUser.set(r.userId, []);
+    byUser.get(r.userId)!.push(r);
+  }
+  return people
+    .map((person) => ({ person, registrations: byUser.get(person.id) ?? [] }))
+    .filter((e) => opts.includeUnregistered || e.registrations.length > 0)
+    .sort((a, b) => a.person.name.localeCompare(b.person.name, undefined, { sensitivity: 'base' }));
+}
+
 export interface ExpertSummary {
   /** Onboarded accounts with the expert role, approved or waiting. */
   accounts: number;
+  /** Experts in the app (ticked BeAMentor) an organizer has verified, and not yet. */
+  verified: number;
+  notVerified: number;
   /** Distinct experts signed up to serve in at least one session. */
   serving: number;
   /** Expert sign-ups across all sessions. */
@@ -166,6 +211,8 @@ export function expertSummary(
   const covered = new Set(expertRegs.map((r) => r.sessionId));
   return {
     accounts: data.people.filter((p) => p.role === 'expert').length,
+    verified: data.people.filter((p) => p.expertStage === 'verified').length,
+    notVerified: data.people.filter((p) => p.expertStage === 'not_verified').length,
     serving: new Set(expertRegs.map((r) => r.userId)).size,
     signUps: expertRegs.length,
     byDiscipline: countBy(expertRegs.map((r) => [r.disciplineName, r.userId])),

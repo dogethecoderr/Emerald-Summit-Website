@@ -2,13 +2,15 @@
 // stat tiles, a labelled bar list, pie chart, and a section heading.
 import { useState, type ReactNode } from 'react';
 
-export function StatTiles({ stats }: { stats: [string, string][] }) {
+/** [label, value] or [label, value, a short line saying what it counts]. */
+export function StatTiles({ stats }: { stats: ([string, string] | [string, string, string])[] }) {
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-      {stats.map(([label, value]) => (
+    <div className={stats.length === 4 ? 'grid grid-cols-2 gap-3 md:grid-cols-4' : 'grid grid-cols-2 gap-3 sm:grid-cols-3'}>
+      {stats.map(([label, value, hint]) => (
         <div key={label} className="rounded-2xl border border-border p-4">
           <p className="font-display text-2xl font-bold tabular-nums">{value}</p>
           <p className="text-xs text-muted-foreground">{label}</p>
+          {hint && <p className="mt-1 text-[11px] leading-snug text-muted-foreground/80">{hint}</p>}
         </div>
       ))}
     </div>
