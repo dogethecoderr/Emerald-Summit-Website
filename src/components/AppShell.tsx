@@ -55,6 +55,8 @@ interface NavItem {
   roles?: string[];
   /** Where a click goes, when that differs from `to` (which sets the highlight). */
   opens?: string;
+  /** A shorter name for the phone tab bar, where six tabs share the width. */
+  tabLabel?: string;
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -69,7 +71,8 @@ const NAV_ITEMS: NavItem[] = [
     roles: ['participant', 'attendee', 'expert', 'volunteer', 'ambassador', 'admin'],
   },
   { to: '/disciplines', label: 'Explore', icon: Compass, group: 'My Summit' },
-  { to: '/announcements', label: 'Announcements', icon: Megaphone, group: 'My Summit' },
+  // "Announcements" does not fit a sixth of a phone's width; the app's tab is called News too.
+  { to: '/announcements', label: 'Announcements', tabLabel: 'News', icon: Megaphone, group: 'My Summit' },
   { to: '/archie', label: 'Ask Archie', icon: Sparkles, group: 'My Summit' },
   // Summit '27: signed-in only. One tab (Nov 22, 2026; it was three, Keynote,
   // Team and Sponsors, which are now tabs on the page). Clicking it plays the
@@ -147,7 +150,7 @@ function SidebarLink(item: NavItem) {
 }
 
 function TabBarLink(item: NavItem) {
-  const { label, icon: Icon } = item;
+  const { label, tabLabel, icon: Icon } = item;
   const { href, here, onClick } = useNavItem(item);
   return (
     <NavLink
@@ -159,8 +162,8 @@ function TabBarLink(item: NavItem) {
         here && 'bg-white/10 font-bold text-white',
       )}
     >
-      <Icon className="h-5 w-5" />
-      <span className="max-w-full truncate">{label}</span>
+      <Icon className="h-5 w-5" aria-hidden />
+      <span className="max-w-full truncate">{tabLabel ?? label}</span>
     </NavLink>
   );
 }
@@ -580,10 +583,12 @@ export default function AppShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <div className="fixed inset-x-0 top-0 z-30 flex items-center justify-between bg-navy px-4 py-2.5 text-white dark:border-b dark:border-white/10 lg:hidden">
+        {/* Phone top bar. The safe-area padding keeps it clear of the notch when the site is added to the
+            home screen; below 400px the name hides (the logo stays) so the buttons never wrap. */}
+        <div className="fixed inset-x-0 top-0 z-30 flex items-center justify-between gap-2 bg-navy px-4 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] text-white dark:border-b dark:border-white/10 lg:hidden">
           <BrandMark
             logoClassName="h-8 w-8"
-            titleClassName="text-[15px] font-bold text-white"
+            titleClassName="whitespace-nowrap text-[15px] font-bold text-white max-[399px]:sr-only"
             showSubtitle={false}
             gap="gap-2"
           />
@@ -593,16 +598,16 @@ export default function AppShell({ children }: { children: ReactNode }) {
               <button
                 type="button"
                 onClick={() => setQrPassOpen(true)}
-                className="flex items-center gap-1.5 rounded-md bg-sky-200 px-3 py-1.5 text-xs font-semibold text-navy transition-colors hover:bg-sky-100"
+                className="flex items-center gap-1.5 whitespace-nowrap rounded-md bg-sky-200 px-3 py-1.5 text-xs font-semibold text-navy transition-colors hover:bg-sky-100"
               >
-                <QrCode className="h-3.5 w-3.5" />
+                <QrCode className="h-3.5 w-3.5" aria-hidden />
                 <span>My QR Pass</span>
               </button>
             )}
             <NavLink
               to="/notifications"
               aria-label={hasUnread ? `Notifications, ${unreadCount} unread` : 'Notifications'}
-              className="relative rounded-lg border border-white/15 p-1.5 text-white/70"
+              className="relative rounded-lg border border-white/15 p-2 text-white/70"
             >
               <Bell className="h-4 w-4" />
               {hasUnread && (
@@ -627,7 +632,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
           </div>
         </div>
 
-        <main ref={mainRef} className="min-w-0 px-4 pb-28 pt-[4.5rem] sm:px-6 lg:px-8 lg:pb-12 lg:pt-7">
+        <main ref={mainRef} className="min-w-0 px-4 pb-28 pt-[calc(4.5rem+env(safe-area-inset-top))] sm:px-6 lg:px-8 lg:pb-12 lg:pt-7">
           <div className="mx-auto max-w-[1400px]"><BeamentorBanner />{children}</div>
         </main>
       </div>

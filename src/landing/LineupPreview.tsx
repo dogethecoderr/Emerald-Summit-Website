@@ -27,6 +27,22 @@ type SlideId = (typeof SLIDES)[number]['id'];
 export const SLIDE_MS = 5000;
 /** The copies are laid out at this width, then scaled to fit the frame. */
 const PAGE_W = 1350;
+/**
+ * Below this frame width (phones, small tablets) a 1350px copy would shrink to
+ * a quarter size: unreadable, with most of the frame empty. There the copy is
+ * laid out only a little wider than the frame (the sections' own phone layout,
+ * since their media queries follow the screen) and scaled to 80%.
+ */
+const NARROW_FRAME = 720;
+const NARROW_SCALE = 0.8;
+
+/** The copy's layout width and scale for a frame this wide. */
+export function previewFit(frameWidth: number): { width: number; scale: number } {
+  if (frameWidth > 0 && frameWidth < NARROW_FRAME) {
+    return { width: Math.round(frameWidth / NARROW_SCALE), scale: NARROW_SCALE };
+  }
+  return { width: PAGE_W, scale: Math.max(0.2, frameWidth / PAGE_W) };
+}
 
 const LineupBody = lazy(() => import('../components/LineupSections').then((m) => ({ default: m.LineupBody })));
 
@@ -37,7 +53,7 @@ export default function LineupPreview() {
   const [near, setNear] = useState(false);
   const [onScreen, setOnScreen] = useState(false);
   const [hidden, setHidden] = useState(() => typeof document !== 'undefined' && document.hidden);
-  const [scale, setScale] = useState(0.5);
+  const [fit, setFit] = useState({ width: PAGE_W, scale: 0.5 });
   const section = useRef<HTMLElement>(null);
   const frame = useRef<HTMLDivElement>(null);
 
@@ -61,11 +77,11 @@ export default function LineupPreview() {
     };
   }, []);
 
-  // Fit the 1200px-wide copies to the frame.
+  // Fit the copies to the frame (see previewFit).
   useEffect(() => {
     const el = frame.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(() => setScale(Math.max(0.2, el.clientWidth / PAGE_W)));
+    const ro = new ResizeObserver(() => setFit(previewFit(el.clientWidth)));
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
@@ -116,7 +132,7 @@ export default function LineupPreview() {
           <div className="lp-preview__slides" aria-hidden ref={(el) => { if (el) el.inert = true; }}>
             {SLIDES.map((s, i) => (
               <div key={s.id} className={cn('lp-preview__slide', i === active && 'is-active')}>
-                <div className="lp-preview__page" style={{ width: PAGE_W, transform: `scale(${scale})` }}>
+                <div className="lp-preview__page" style={{ width: fit.width, transform: `scale(${fit.scale})` }}>
                   <div className="lp-head">
                     <p className="lp-preview__heading">{s.title}</p>
                   </div>

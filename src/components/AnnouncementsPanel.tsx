@@ -301,7 +301,8 @@ export default function AnnouncementsPanel({
       {!isFull && onViewAll && (
         <button
           onClick={onViewAll}
-          className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-emerald-mint transition-colors hover:text-emerald-glow"
+          type="button"
+          className="-mb-2 mt-1 inline-flex items-center gap-1 py-2 text-xs font-semibold text-emerald-mint transition-colors hover:text-emerald-glow"
         >
           View all <ChevronRight className="h-3 w-3" />
         </button>

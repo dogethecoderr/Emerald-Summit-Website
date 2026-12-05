@@ -85,7 +85,7 @@ export default function SchedulePage() {
       <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-[15px]">
-            <span className="font-bold">{added.length} session{added.length !== 1 ? 's' : ''}</span>
+            <span className="font-bold">{added.length} track{added.length !== 1 ? 's' : ''}</span>
             {showTimes && booked > 0 && <span className="text-muted-foreground">{'  ·  '}{formatMinutes(booked)} booked</span>}
           </p>
           {isVolunteer && <p className="text-sm text-muted-foreground">Volunteer tracks are assigned by an organizer.</p>}

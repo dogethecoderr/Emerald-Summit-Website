@@ -62,7 +62,8 @@ export default function PhotoSlideshow({ className }: { className?: string }) {
               aria-label={`Photo ${i + 1} of ${photos.length}`}
               aria-current={i === active}
               onClick={() => setActive(i)}
-              className={cn('h-1.5 rounded-full transition-[width,background-color]', i === active ? 'w-4 bg-white' : 'w-1.5 bg-white/60 hover:bg-white/80')}
+              // The dot stays small; the ::before gives it a finger-sized hit area.
+              className={cn("relative h-1.5 rounded-full transition-[width,background-color] before:absolute before:-inset-x-[3px] before:-inset-y-4 before:content-['']", i === active ? 'w-4 bg-white' : 'w-1.5 bg-white/60 hover:bg-white/80')}
             />
           ))}
         </div>

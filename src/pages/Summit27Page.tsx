@@ -89,14 +89,15 @@ export default function Summit27Page() {
             to={`/summit-27/${id}`}
             className={({ isActive }) =>
               cn(
-                '-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-3.5 py-2.5 text-[14px] font-semibold transition-colors',
+                '-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2.5 text-[14px] font-semibold transition-colors sm:px-3.5',
                 isActive
                   ? 'border-emerald text-foreground'
                   : 'border-transparent text-muted-foreground hover:text-foreground',
               )
             }
           >
-            <Icon className="h-4 w-4" aria-hidden />
+            {/* Icons only from sm: on a phone the four labels alone fit the width, so the current tab is never cut off. */}
+            <Icon className="hidden h-4 w-4 sm:block" aria-hidden />
             {label}
           </NavLink>
         ))}
