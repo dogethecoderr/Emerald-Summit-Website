@@ -225,12 +225,6 @@ body.summit-intro [data-summit-roll] > * {
 .es-loader {
   animation: es-loader-in 320ms ease-out 180ms both;
 }
-.es-loader__ring {
-  animation: es-loader-spin 6s linear infinite;
-}
-.es-loader__logo {
-  animation: es-loader-float 2.4s ease-in-out infinite alternate;
-}
 .es-loader__fact {
   animation: es-loader-in 400ms ease-out both;
 }
@@ -242,24 +236,5 @@ body.summit-intro [data-summit-roll] > * {
   to {
     opacity: 1;
     transform: none;
-  }
-}
-@keyframes es-loader-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@keyframes es-loader-float {
-  from {
-    transform: translateY(2px);
-  }
-  to {
-    transform: translateY(-4px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .es-loader__ring,
-  .es-loader__logo {
-    animation: none;
   }
 }

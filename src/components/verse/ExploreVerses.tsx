@@ -214,8 +214,6 @@ function VersePage({
   const { theme } = useTheme();
   const vibe = vibeFor(discipline.name, theme);
   const sessions = sessionsFor(discipline.name);
-  const seatsOpen = sessions.reduce((sum, s) => sum + Math.max(s.capacity - s.enrolled, 0), 0);
-  const onDay = sessions.filter((s) => mine.has(s.id)).length;
   const { shell, content, close } = useCircleReveal(origin);
   const backButton = useRef<HTMLButtonElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -386,17 +384,6 @@ function VersePage({
                   </h2>
                   <p data-rise className="mt-2 text-[15px] leading-relaxed" style={{ color: vibe.textDim }}>
                     {discipline.description}
-                  </p>
-                  <p data-rise className="mt-4 text-[15px]">
-                    <span className="font-bold">
-                      {sessions.length} {sessions.length === 1 ? 'track' : 'tracks'}
-                    </span>
-                    , {seatsOpen} seats open
-                    {onDay > 0 && (
-                      <span className="font-bold" style={{ color: vibe.accent }}>
-                        . {onDay} on your day
-                      </span>
-                    )}
                   </p>
                   {canSchedule && <ScheduleButton vibe={vibe} onClick={() => navigate('/schedule')} />}
                 </header>
