@@ -5,6 +5,7 @@ const backend = vi.hoisted(() => ({
   errors: {} as Record<string, { message: string; code?: string }>,
   queries: [] as { table: string; operation: string; payload?: unknown; orders: unknown[] }[],
   rpcResult: { outcome: 'added' } as { outcome: string; conflicting_title?: string },
+  rpcError: null as null | { message: string },
   rpc: vi.fn(),
   upload: vi.fn(),
   channels: 0,
@@ -51,7 +52,7 @@ vi.mock('../../lib/supabase', () => ({
     },
     rpc: (name: string, params: unknown) => {
       backend.rpc(name, params);
-      return Promise.resolve({ data: backend.rpcResult, error: null });
+      return Promise.resolve(backend.rpcError ? { data: null, error: backend.rpcError } : { data: backend.rpcResult, error: null });
     },
     storage: {
       from: (bucket: string) => ({
@@ -87,6 +88,7 @@ beforeEach(() => {
   backend.errors = {};
   backend.queries = [];
   backend.rpcResult = { outcome: 'added' };
+  backend.rpcError = null;
   backend.rpc.mockClear();
   backend.upload.mockClear();
   backend.channels = 0;
@@ -191,6 +193,15 @@ describe('shared announcement contract', () => {
 });
 
 describe('shared registrations and volunteer assignments', () => {
+  test('when the expert cards fail to load, no names leak from the old unverified list', async () => {
+    const { fetchSessionExpertProfiles } = await import('../sessionRegistration');
+    backend.rpcError = { message: 'Offline' };
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await expect(fetchSessionExpertProfiles('a')).resolves.toEqual([]);
+    expect(backend.rpc.mock.calls.map(([name]) => name)).toEqual(['session_expert_profiles']);
+    warn.mockRestore();
+  });
+
   test('a team owner removing a track gets the words My Day checks for, not a raw code', async () => {
     const { projectProblemMessage } = await import('../../models/registration');
     backend.rpcResult = { outcome: 'choose_new_owner' };

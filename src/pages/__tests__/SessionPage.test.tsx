@@ -56,7 +56,6 @@ vi.mock('../../services/sessionRegistration', async (importOriginal) => ({
   toggleRegistration: (...args: unknown[]) => state.toggle(...args),
   setSessionManage: (...args: unknown[]) => state.manage(...args),
   fetchMyProject: () => state.project(),
-  fetchSessionExperts: vi.fn().mockResolvedValue([]),
   fetchSessionExpertProfiles: vi.fn().mockResolvedValue([]),
   fetchMyAnswers: vi.fn().mockResolvedValue({}),
 }));

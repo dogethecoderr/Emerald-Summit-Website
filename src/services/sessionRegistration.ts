@@ -179,14 +179,6 @@ export async function removeTeamMember(sessionId: string, userId: string): Promi
   }
 }
 
-/** Names of the approved experts registered for a session. */
-export async function fetchSessionExperts(sessionId: string): Promise<string[]> {
-  if (!supabase) return [];
-  const { data, error } = await supabase.rpc('session_experts', { p_session_id: sessionId });
-  if (error) throw new Error(error.message);
-  return ((data ?? []) as unknown[]).map(String);
-}
-
 /** A track an expert serves in. */
 export interface ExpertTrack {
   id: string;
@@ -239,7 +231,7 @@ export interface SessionExpert {
   bio: string | null;
   /** Only when the expert chose to show their LinkedIn to students. */
   linkedInUrl: string | null;
-  /** Every track they serve in (empty in the names-only fallback). */
+  /** Every track they serve in. */
   tracks: ExpertTrack[];
 }
 
@@ -266,11 +258,12 @@ export function expertPhotoUrl(v: unknown): string | null {
 export async function fetchSessionExpertProfiles(sessionId: string): Promise<SessionExpert[]> {
   if (!supabase) return [];
   const { data, error } = await supabase.rpc('session_expert_profiles', { p_session_id: sessionId });
+  // No fallback when this fails: the old names-only session_experts list
+  // checks only expert_status, not BeAMentor verification, so it could show
+  // unverified experts. The track page just shows no Experts section.
   if (error) {
-    const names = await fetchSessionExperts(sessionId);
-    return names.map((name, i) => ({
-      id: `name-${i}`, name, photoUrl: null, title: null, company: null, expertise: null, bio: null, linkedInUrl: null, tracks: [],
-    }));
+    console.warn('Could not load the track\'s experts.', error.message);
+    return [];
   }
   return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
     id: String(r.id),
