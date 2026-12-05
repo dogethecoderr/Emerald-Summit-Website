@@ -23,7 +23,7 @@ export default function LineupPage() {
   const location = useLocation();
 
   usePageMeta({
-    title: "Lineup — Emerald Summit 2027: Keynote, Sponsors, Experts & Team",
+    title: "Lineup | Emerald Summit 2027: Keynote, Sponsors, Experts & Team",
     description: "Who makes Emerald Summit happen: the keynote speaker, sponsors, visiting industry experts, and the student team running the Jan 23, 2027 event at Emerald High School, Dublin, CA.",
     path: '/lineup',
   });

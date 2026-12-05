@@ -209,8 +209,7 @@ export function sortAnnouncements(list: Announcement[]): Announcement[] {
 function readLocal(): Announcement[] {
   try {
     const raw = localStorage.getItem(LOCAL_KEY);
-    // The feed starts empty: real announcements come from admins. The sample
-    // posts in MOCK_ANNOUNCEMENTS only illustrate the /app showcase.
+    // The feed starts empty: real announcements come from admins.
     if (!raw) return [];
     const parsed = JSON.parse(raw) as Announcement[];
     return Array.isArray(parsed) ? parsed : [];

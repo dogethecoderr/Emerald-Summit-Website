@@ -61,7 +61,7 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     q: 'How can I get involved with Emerald Summit?',
     a: [
-      'There are several ways to contribute!',
+      'There are several ways to help:',
       'Emerald students: Sign up as a Volunteer to help organize and run the event.',
       <>
         EHS parents and community members: Volunteer through EAF on the{' '}
@@ -85,7 +85,7 @@ const FAQ_ITEMS: FaqItem[] = [
         </a>
         .
       </>,
-      'We welcome everyone who wants to help make Emerald Summit a meaningful learning experience!',
+      'Everyone who wants to help make the Summit a good day of learning is welcome.',
     ],
   },
 ];

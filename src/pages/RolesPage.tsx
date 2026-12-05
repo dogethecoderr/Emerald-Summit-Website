@@ -31,7 +31,7 @@ export default function RolesPage() {
   const signedIn = session != null;
 
   usePageMeta({
-    title: 'Sign In — Emerald Summit 2027',
+    title: 'Sign in | Emerald Summit 2027',
     description: 'Sign in or sign up for Emerald Summit 2027 as a participant, spectator, volunteer, expert, or organizer.',
     path: '/roles',
   });

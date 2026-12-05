@@ -434,8 +434,8 @@ export default function WelcomePage() {
               <h2 id="about-title">What is Emerald Summit?</h2>
               <p>
                 {SUMMIT_ABOUT} The Summit values collaboration over competition. Students present work in progress, learn from
-                their peers, and receive guidance from professionals across six disciplines, leaving with a clearer
-                path forward for their ideas.
+                their peers, and receive guidance from professionals, leaving with a clearer path forward for their
+                ideas.
               </p>
               {/* The Summit's vision in one line, instead of a page of its own. */}
               <blockquote className="lp-about__quote">
