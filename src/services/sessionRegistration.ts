@@ -205,6 +205,30 @@ export function parseExpertTracks(raw: unknown): ExpertTrack[] {
 }
 
 /** An approved expert's public card on a track page (session_expert_profiles). */
+/**
+ * An unverified expert's own card for a track page they serve in. The public
+ * list leaves them out until an organizer verifies them, so without this they
+ * picked a track and could not find themselves on it. Built from their own
+ * profile, shown only to them.
+ */
+export function ownExpertCard(
+  profile: { id: string; name?: string; details?: Record<string, unknown> | null },
+  tracks: ExpertTrack[],
+): SessionExpert {
+  const d = (profile.details ?? {}) as Record<string, unknown>;
+  return {
+    id: profile.id,
+    name: (profile.name ?? '').trim() || 'You',
+    photoUrl: expertPhotoUrl(d.photo_url),
+    title: textOrNull(d.title),
+    company: textOrNull(d.company),
+    expertise: textOrNull(d.expertise),
+    bio: textOrNull(d.bio),
+    linkedInUrl: d.linkedin_visible === 'yes' ? normalizeLinkedInUrl(textOrNull(d.linkedin_url) ?? '') : null,
+    tracks,
+  };
+}
+
 export interface SessionExpert {
   id: string;
   name: string;

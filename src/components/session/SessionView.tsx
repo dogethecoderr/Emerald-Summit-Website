@@ -42,6 +42,7 @@ import {
   fetchMyAnswers,
   fetchMyProject,
   fetchSessionExpertProfiles,
+  ownExpertCard,
   removeTeamMember,
   setSessionManage,
   TeamCodeError,
@@ -66,6 +67,7 @@ import { fetchSessionPhotos, splitHero, type SessionPhoto } from '../../services
 import { suggestedSessions } from '../../models/suggested';
 import SuggestedSessionCard from './SuggestedSessionCard';
 import { REGISTRATION_CLOSED_MESSAGE, TBD, useSiteSwitches } from '../../services/siteSwitches';
+import { awaitingBeamentorVerification } from '../../models/beamentor';
 
 /** Why Participate is greyed out for a middle schooler, in the chooser. */
 const GRADE_BLOCK_CHOICE_TEXT: Record<GradeBlock, string> = {
@@ -554,7 +556,16 @@ export default function SessionView({
           {b.body.trim() && <p className="whitespace-pre-line leading-relaxed">{b.body}</p>}
         </section>
       ))}
-      <SessionExperts experts={experts} accent={accent} />
+      <SessionExperts
+        experts={experts}
+        accent={accent}
+        ownPending={registeredType === 'expert' && profile && awaitingBeamentorVerification(profile)
+          ? ownExpertCard(profile, schedule.expertSchedule.flatMap((sid) => {
+            const t = MOCK_SESSIONS.find((m) => m.id === sid);
+            return t ? [{ id: t.id, title: t.title, discipline: t.track }] : [];
+          }))
+          : null}
+      />
       {gallery.length > 0 && (
         <section>
           <h2 className="mb-3 font-semibold">Gallery</h2>
@@ -689,6 +700,7 @@ export default function SessionView({
       <ExpertTrackDialog
         open={expertConfirm}
         trackTitle={s.title}
+        verified={!awaitingBeamentorVerification(profile)}
         saved={profile?.details as Record<string, unknown> | null | undefined}
         busy={savingLinkedIn || busy}
         onCancel={() => setExpertConfirm(false)}

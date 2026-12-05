@@ -120,15 +120,30 @@ export function ExpertProfileDialog({ expert, accent, onClose }: { expert: Exper
   );
 }
 
-export default function SessionExperts({ experts, accent }: { experts: SessionExpert[]; accent: string }) {
+/** Under an unverified expert's own card: why nobody else sees it yet. */
+export const OWN_CARD_PENDING_NOTE =
+  'Only you can see your card. It shows to everyone once a Summit organizer verifies your BeAMentor clearance.';
+
+export default function SessionExperts({ experts, accent, ownPending = null }: {
+  experts: SessionExpert[];
+  accent: string;
+  /** The signed-in expert's own card while they wait for verification (only they see it). */
+  ownPending?: SessionExpert | null;
+}) {
   const [open, setOpen] = useState<SessionExpert | null>(null);
-  if (experts.length === 0) return null;
+  const shown = ownPending && !experts.some((e) => e.id === ownPending.id) ? [...experts, ownPending] : experts;
+  if (shown.length === 0) return null;
   return (
     <section aria-labelledby="track-experts">
-      <h2 id="track-experts" className="mb-3 font-semibold">{experts.length === 1 ? 'Expert' : 'Experts'}</h2>
+      <h2 id="track-experts" className="mb-3 font-semibold">{shown.length === 1 ? 'Expert' : 'Experts'}</h2>
       <ul className="grid gap-3 sm:grid-cols-2">
-        {experts.map((e) => <ExpertCard key={e.id} expert={e} accent={accent} onSeeMore={() => setOpen(e)} />)}
+        {shown.map((e) => <ExpertCard key={e.id} expert={e} accent={accent} onSeeMore={() => setOpen(e)} />)}
       </ul>
+      {ownPending && shown.includes(ownPending) && (
+        <p className="mt-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[13px] leading-snug">
+          {OWN_CARD_PENDING_NOTE}
+        </p>
+      )}
       <ExpertProfileDialog expert={open} accent={accent} onClose={() => setOpen(null)} />
     </section>
   );

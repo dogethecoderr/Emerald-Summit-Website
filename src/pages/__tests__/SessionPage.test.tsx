@@ -24,12 +24,14 @@ const state = vi.hoisted(() => ({
   photos: vi.fn(),
   saveLinkedIn: vi.fn(),
   details: {} as Record<string, string>,
+  /** Extra profile fields, e.g. an expert's BeAMentor state. */
+  extra: {} as Record<string, unknown>,
 }));
 
 vi.mock('../../lib/supabase', () => ({ supabase: null, isSupabaseConfigured: false }));
 vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({
   session: { user: { id: 'me' } },
-  profile: { id: 'me', role: state.role, profile_setup_complete: true, expert_status: 'approved', details: { grade: state.grade, ...state.details } },
+  profile: { id: 'me', name: 'Robo Expert', role: state.role, profile_setup_complete: true, expert_status: 'approved', details: { grade: state.grade, ...state.details }, ...state.extra },
   loadingProfile: false,
   refreshProfile: vi.fn().mockResolvedValue(undefined),
 }) }));
@@ -90,6 +92,7 @@ vi.mock('../../models/sessions', async (importOriginal) => {
 
 import SessionPage from '../SessionPage';
 import { expertTrackNotice, LINKEDIN_CHOICE } from '../../models/expertLinkedIn';
+import { OWN_CARD_PENDING_NOTE } from '../../components/session/SessionExperts';
 import { REGISTRATION_CLOSED_MESSAGE, setSiteSwitchesForTests } from '../../services/siteSwitches';
 
 function page() {
@@ -104,6 +107,7 @@ beforeEach(() => {
   state.schedule.mySchedule = [];
   state.schedule.volunteerSchedule = [];
   state.schedule.expertSchedule = [];
+  state.extra = {};
   state.schedule.spectating = [];
   state.project.mockResolvedValue(null);
   state.photos.mockResolvedValue([]);
@@ -206,6 +210,39 @@ describe('session page', () => {
       answers: { q1: 'A laptop' },
       project: { action: 'solo', projectName: 'Line follower' },
     }));
+  });
+
+  test('an expert waiting for BeAMentor verification is told when their card goes public, and sees it marked as only theirs', async () => {
+    state.role = 'expert';
+    state.extra = { beamentor_submitted_at: '2026-12-01T10:00:00Z', beamentor_verified_at: null };
+    state.details = { title: 'Robotics Engineer' };
+    const user = userEvent.setup();
+    page();
+    await user.click(screen.getByRole('button', { name: /Add to my day/ }));
+    await user.click(screen.getByRole('button', { name: /Serve as an expert/ }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent(expertTrackNotice('Robot Showcase', false));
+    expect(dialog).toHaveTextContent('once a Summit organizer verifies your BeAMentor clearance');
+  });
+
+  test('on a track they serve in, an unverified expert sees their own card with the reason nobody else does', async () => {
+    state.role = 'expert';
+    state.extra = { beamentor_submitted_at: '2026-12-01T10:00:00Z', beamentor_verified_at: null };
+    state.details = { title: 'Robotics Engineer' };
+    state.schedule.expertSchedule = ['s1'];
+    page();
+    expect(await screen.findByRole('heading', { name: 'Expert' })).toBeInTheDocument();
+    expect(screen.getByText('Robo Expert')).toBeInTheDocument();
+    expect(screen.getByText(OWN_CARD_PENDING_NOTE)).toBeInTheDocument();
+  });
+
+  test('a verified expert sees no "only you" note', async () => {
+    state.role = 'expert';
+    state.extra = { beamentor_submitted_at: '2026-12-01T10:00:00Z', beamentor_verified_at: '2026-12-02T10:00:00Z' };
+    state.schedule.expertSchedule = ['s1'];
+    page();
+    await screen.findByRole('heading', { name: 'Robot Showcase' });
+    expect(screen.queryByText(OWN_CARD_PENDING_NOTE)).not.toBeInTheDocument();
   });
 
   test('serving as an expert says who sees their profile and asks about LinkedIn first', async () => {

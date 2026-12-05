@@ -14,6 +14,7 @@ import {
 export default function ExpertTrackDialog({
   open,
   trackTitle,
+  verified = true,
   saved,
   busy,
   onCancel,
@@ -21,6 +22,8 @@ export default function ExpertTrackDialog({
 }: {
   open: boolean;
   trackTitle: string;
+  /** False while BeAMentor waits for an organizer: the notice says when the card goes public. */
+  verified?: boolean;
   /** The expert's saved details, for their last LinkedIn answer. */
   saved: Record<string, unknown> | null | undefined;
   busy?: boolean;
@@ -54,7 +57,7 @@ export default function ExpertTrackDialog({
         <DialogHeader>
           <DialogTitle>Serve as an expert</DialogTitle>
           <DialogDescription className="text-[15px] leading-relaxed text-foreground">
-            {expertTrackNotice(trackTitle)}
+            {expertTrackNotice(trackTitle, verified)}
           </DialogDescription>
         </DialogHeader>
         <form

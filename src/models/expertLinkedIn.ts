@@ -11,8 +11,15 @@ export type LinkedInVisible = 'yes' | 'no';
 export const LINKEDIN_VISIBLE_KEY = 'linkedin_visible';
 export const LINKEDIN_URL_KEY = 'linkedin_url';
 
-/** What an expert is told when they sign up to serve in a track. */
-export function expertTrackNotice(trackTitle: string): string {
+/**
+ * What an expert is told when they sign up to serve in a track. The public
+ * cards list only verified experts (app repo public_experts_verified_only.sql),
+ * so an expert still waiting is told when theirs will show.
+ */
+export function expertTrackNotice(trackTitle: string, verified = true): string {
+  if (!verified) {
+    return `Your profile will be visible to students on the ${trackTitle} page and on our Experts page once a Summit organizer verifies your BeAMentor clearance. Until then, only you can see your card on the track page.`;
+  }
   return `Your profile will be visible to students on the ${trackTitle} page and on our Experts page, where we recognize all our experts.`;
 }
 
