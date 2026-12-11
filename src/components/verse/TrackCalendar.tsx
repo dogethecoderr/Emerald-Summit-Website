@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarDays, Check } from '@/components/icons';
 import DisciplineWorld from './DisciplineWorld';
-import { VerseBadge, sessionsFor } from './ExploreVerses';
+import { sessionsFor } from './ExploreVerses';
 import { reducedMotion } from './useCircleReveal';
 import { useTheme } from '../../context/ThemeContext';
 import { USER_DISCIPLINES } from '../../models/disciplines';
@@ -23,7 +23,7 @@ import { EASE_OUT } from '@/lib/motion';
 /** Half an hour, in px: taller on phones, where tracks side by side are narrow. */
 const SLOT_PX = 46;
 const PHONE_SLOT_PX = 60;
-const HEADER_PX = 76;
+const HEADER_PX = 52;
 const TIME_COL_PX = 64;
 const PHONE_TIME_COL_PX = 50;
 const COL_MIN_PX = 130;
@@ -155,14 +155,13 @@ export default function TrackCalendar({ mine }: { mine: Set<string> }) {
                 type="button"
                 aria-pressed={on}
                 onClick={() => setPicked(c.id)}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-full py-1.5 pl-1.5 pr-3.5 text-[13px] font-bold transition-[background-color,color,box-shadow] duration-200"
+                className="inline-flex shrink-0 items-center rounded-full px-4 py-2 text-[13px] font-bold transition-[background-color,color,box-shadow] duration-200"
                 style={{
                   background: on ? c.vibe.accent : c.vibe.surface,
                   color: on ? c.vibe.background : c.vibe.text,
                   boxShadow: `inset 0 0 0 1px ${rgba(c.vibe.accent, on ? 1 : 0.4)}`,
                 }}
               >
-                <VerseBadge vibe={c.vibe} size={24} />
                 {c.label}
               </button>
             );
@@ -191,13 +190,8 @@ export default function TrackCalendar({ mine }: { mine: Set<string> }) {
                 boxShadow: `inset 0 -2px 0 ${c.vibe.accent}, inset ${i === 0 ? 0 : 1}px 0 0 ${rgba(c.vibe.text, 0.08)}`,
               }}
             >
-              <div className="min-w-0">
-                <div className="truncate font-display text-[15px] font-extrabold tracking-tight">{c.label}</div>
-                <div className="mt-1 flex items-center gap-1.5 text-[11.5px] font-semibold" style={{ color: c.vibe.accent }}>
-                  <VerseBadge vibe={c.vibe} size={18} />
-                  {c.placed.length} {c.placed.length === 1 ? 'track' : 'tracks'}
-                </div>
-              </div>
+              {/* Just the name: no logo or track count. */}
+              <div className="min-w-0 truncate font-display text-[15px] font-extrabold tracking-tight">{c.label}</div>
             </div>
           ))}
 
@@ -387,7 +381,7 @@ function TrackBlock({
           </span>
           <span
             lang="en"
-            className={`relative text-[12.5px] font-bold [overflow-wrap:anywhere] ${short ? 'truncate leading-tight' : roomy ? 'mt-0.5 line-clamp-3 leading-snug' : 'mt-0.5 line-clamp-2 leading-snug'}`}
+            className={`relative text-[12.5px] font-bold [overflow-wrap:anywhere] ${short ? (h >= 50 ? 'line-clamp-2 leading-tight' : 'truncate leading-tight') : roomy ? 'mt-0.5 line-clamp-3 leading-snug' : 'mt-0.5 line-clamp-2 leading-snug'}`}
             style={{ hyphens: 'auto', WebkitHyphens: 'auto' }}
           >
             {s.title}
