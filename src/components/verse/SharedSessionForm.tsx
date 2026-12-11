@@ -168,7 +168,8 @@ export default function SharedSessionForm({
       const affected = await previewTimeConflicts(s.id, start, end);
       if (affected > 0) {
         const who = affected === 1 ? '1 person' : `${affected} people`;
-        const ok = await ask('Schedule clash', `This new time overlaps another track that ${who} registered for it already have. If you save, they'll be notified to adjust their schedule. Save anyway?`);
+        const has = affected === 1 ? 'has' : 'have';
+        const ok = await ask('Schedule clash', `${who} on this track ${has} another track at the new time. If you save, each of them gets a note asking them to adjust their day. Save anyway?`);
         if (!ok) {
           setBusy(false);
           return;
