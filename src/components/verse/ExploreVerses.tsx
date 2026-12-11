@@ -190,7 +190,7 @@ function EditChip({
  * point that was clicked (mobile: DisciplinePortalRoute + DisciplineScreen).
  */
 function VersePage({
-  discipline,
+  discipline: openedDiscipline,
   origin,
   mine,
   canSchedule,
@@ -208,6 +208,9 @@ function VersePage({
   const navigate = useNavigate();
   const location = useLocation();
   useSummitContent();
+  // The live row, not the object it was opened with: a deep link can open the
+  // page before the disciplines load, and an edited description replaces it.
+  const discipline = USER_DISCIPLINES.find((d) => d.name === openedDiscipline.name) ?? openedDiscipline;
   const { profile } = useAuth();
   const canEdit = canEditVerse(profile, discipline.name);
   const eighthGrade = isEighthGradeParticipant(profile as Parameters<typeof isEighthGradeParticipant>[0]);
