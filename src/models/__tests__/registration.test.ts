@@ -90,7 +90,9 @@ describe('profile fields ported from the app', () => {
     expect(missingGateField({ ...base, role: 'participant', details: {} })).toBe('school');
     expect(missingGateField({ ...base, role: 'participant', details: { school: '.' } })).toBe('school');
     expect(missingGateField({ ...base, role: 'participant', details: { school: 'dhs' } })).toBeNull();
-    expect(missingGateField({ ...base, role: 'attendee', details: {} })).toBeNull();
+    // Spectators give a school too.
+    expect(missingGateField({ ...base, role: 'attendee', details: {} })).toBe('school');
+    expect(missingGateField({ ...base, role: 'attendee', details: { school: 'Dublin High School' } })).toBeNull();
   });
 
   test('a school answer has to name a school', () => {

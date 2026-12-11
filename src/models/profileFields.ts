@@ -67,7 +67,7 @@ export function onboardingFields(role: string | undefined): ProfileField[] {
       ];
     case 'attendee':
       return [
-        { key: 'school', label: 'School (optional)', helper: "For a parent, your student's school.", schoolPicker: true },
+        { key: 'school', label: 'School', required: true, helper: "For a parent, your student's school.", schoolPicker: true },
       ];
     case 'admin':
       return [
@@ -114,15 +114,15 @@ const blank = (v: unknown) => v == null || String(v).trim() === '';
 /**
  * What the app's auth gate still asks a signed-in account for: a phone for
  * volunteers and admins, a grade for student volunteers and EAF ambassadors,
- * and a real school for participants (accounts from before school was
- * required, or with "." typed in Other). Null when nothing is missing.
+ * and a real school for participants and spectators (accounts from before
+ * school was required, or with "." typed in Other). Null when nothing is missing.
  */
 export function missingGateField(profile: DetailsProfile): 'phone' | 'grade' | 'school' | null {
   if (!profile || profile.profile_setup_complete !== true) return null;
   const details = profile.details ?? {};
   if (requiresPhone(profile.role) && blank(details.phone)) return 'phone';
   if (roleNeedsGrade(profile.role, profile.volunteer_subtype) && blank(details.grade)) return 'grade';
-  if (profile.role === 'participant' && !isRealSchoolName(details.school)) return 'school';
+  if ((profile.role === 'participant' || profile.role === 'attendee') && !isRealSchoolName(details.school)) return 'school';
   return null;
 }
 

@@ -196,7 +196,7 @@ export default function ProfileSetupPage() {
     ? gate === 'phone'
       ? `${role.label}s need a mobile number on file so the Summit team can reach you.`
       : gate === 'school'
-      ? "Participants tell us their school. Pick it from the list, or choose Other and type its full name."
+      ? `${roleName === 'attendee' ? 'Spectators' : 'Participants'} tell us their school. Pick it from the list, or choose Other and type its full name.`
       : 'Student volunteers and EAF ambassadors give a grade. It goes on your volunteer hours record.'
     : 'Add your name and the details the Summit team needs.';
 

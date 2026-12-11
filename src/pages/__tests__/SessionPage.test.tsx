@@ -87,6 +87,11 @@ vi.mock('../../models/sessions', async (importOriginal) => {
       capacity: 20, enrolled: 5, expertCapacity: 20, expertsEnrolled: 0, spectatorCap: 20, spectators: 0,
       volunteerCapacity: 0, volunteersEnrolled: 0, disciplineName: 'TechVerse', maxTeamSize: 4,
       heroImageUrl: 'https://cdn/s2/hero.jpg',
+    }, {
+      id: 's3', title: 'Bio Lab', track: 'bioverse', trackName: 'Bio', speaker: '', time: '10:30 AM',
+      start: '10:30', end: '11:30', location: 'Lab', room: 'Lab', duration: '60 min', description: 'Grow things.',
+      capacity: 20, enrolled: 0, expertCapacity: 20, expertsEnrolled: 0, spectatorCap: 20, spectators: 0,
+      volunteerCapacity: 0, volunteersEnrolled: 0, disciplineName: 'BioVerse', maxTeamSize: 4,
     }],
   };
 });
@@ -95,6 +100,7 @@ import SessionPage from '../SessionPage';
 import { expertTrackNotice, LINKEDIN_CHOICE } from '../../models/expertLinkedIn';
 import { OWN_CARD_PENDING_NOTE } from '../../components/session/SessionExperts';
 import { REGISTRATION_CLOSED_MESSAGE, setSiteSwitchesForTests } from '../../services/siteSwitches';
+import { SCHEDULE_CONFLICT_MESSAGE } from '../../hooks/useScheduleConflict';
 
 function page() {
   return render(<MemoryRouter initialEntries={['/sessions/s1']}><Routes><Route path="/sessions/:id" element={<SessionPage />} /></Routes></MemoryRouter>);
@@ -153,6 +159,36 @@ describe('while registration is closed and times are hidden', () => {
     expect(await fetchSiteSwitches()).toEqual({
       registrationOpen: false, showTimes: false, maxParticipating: null, scheduleConflictsOn: false, loaded: true,
     });
+  });
+});
+
+describe('while time conflicts are on', () => {
+  beforeEach(() => setSiteSwitchesForTests({ registrationOpen: true, showTimes: true, scheduleConflictsOn: true }));
+
+  test('a track that clashes with my day has "Add to my day" greyed out, with why on hover', async () => {
+    state.schedule.spectating = ['s3'];
+    const user = userEvent.setup();
+    page();
+    const add = screen.getByRole('button', { name: /add to my day/i });
+    expect(add).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('tooltip')).toHaveTextContent(SCHEDULE_CONFLICT_MESSAGE);
+    await user.click(add);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(state.toggle).not.toHaveBeenCalled();
+  });
+
+  test('a track that fits stays addable', () => {
+    state.schedule.mySchedule = ['s2'];
+    page();
+    expect(screen.getByRole('button', { name: /add to my day/i })).not.toHaveAttribute('aria-disabled');
+  });
+});
+
+describe('with time conflicts off', () => {
+  test('a clashing track can still be added', () => {
+    state.schedule.spectating = ['s3'];
+    page();
+    expect(screen.getByRole('button', { name: /add to my day/i })).not.toHaveAttribute('aria-disabled');
   });
 });
 

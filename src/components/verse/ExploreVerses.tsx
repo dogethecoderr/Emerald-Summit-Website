@@ -28,6 +28,7 @@ import SessionView from '../session/SessionView';
 import { toast } from 'sonner';
 import { REGISTRATION_CLOSED_MESSAGE, TBD, useSiteSwitches } from '../../services/siteSwitches';
 import BackButton from '../BackButton';
+import { SCHEDULE_CONFLICT_MESSAGE, useScheduleConflict } from '../../hooks/useScheduleConflict';
 
 /** A discipline's tracks, earliest start time first. */
 export function sessionsFor(id: string): Session[] {
@@ -80,6 +81,7 @@ function VerseSessionCard({
 }) {
   const left = Math.max(s.capacity - s.enrolled, 0);
   const { showTimes } = useSiteSwitches();
+  const clashes = useScheduleConflict();
   return (
     <article
       data-rise
@@ -115,7 +117,7 @@ function VerseSessionCard({
               <Check className="h-3.5 w-3.5" /> On your day
             </span>
           ) : (
-            onAdd && <AddToScheduleButton vibe={vibe} full={left === 0} onClick={(e) => onAdd(s.id, originOf(e))} />
+            onAdd && <AddToScheduleButton vibe={vibe} full={left === 0} conflict={clashes(s)} onClick={(e) => onAdd(s.id, originOf(e))} />
           )}
         </span>
       </div>
@@ -485,17 +487,22 @@ function ScheduleButton({ vibe, onClick }: { vibe: VerseVibe; onClick: () => voi
 function AddToScheduleButton({
   vibe,
   full,
+  conflict,
   onClick,
 }: {
   vibe: VerseVibe;
   full: boolean;
+  /** Its time overlaps a track already on the viewer's day. */
+  conflict: boolean;
   onClick: (e: React.MouseEvent<HTMLElement>) => void;
 }) {
-  // Greyed out until website_registration_open is set on the backend.
-  // aria-disabled (not disabled) so a tap still explains why.
+  // Greyed out until website_registration_open is set on the backend, and
+  // when the track clashes with the viewer's day. aria-disabled (not
+  // disabled) so a tap still explains why.
   const { registrationOpen } = useSiteSwitches();
-  const closed = !registrationOpen;
-  const label = closed ? REGISTRATION_CLOSED_MESSAGE : full ? 'Track full' : 'Add to schedule';
+  const why = !registrationOpen ? REGISTRATION_CLOSED_MESSAGE : conflict ? SCHEDULE_CONFLICT_MESSAGE : null;
+  const closed = why != null;
+  const label = why ?? (full ? 'Track full' : 'Add to schedule');
   return (
     <span className="group relative -my-1">
       <button
@@ -503,7 +510,7 @@ function AddToScheduleButton({
         aria-label={label}
         aria-disabled={closed || undefined}
         disabled={full && !closed}
-        onClick={closed ? () => toast(REGISTRATION_CLOSED_MESSAGE) : onClick}
+        onClick={why ? () => toast(why) : onClick}
         className={
           closed
             ? 'flex h-8 w-8 cursor-not-allowed items-center justify-center rounded-full bg-neutral-400 text-white opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2'
@@ -514,7 +521,7 @@ function AddToScheduleButton({
       </button>
       <span
         role="tooltip"
-        className="pointer-events-none absolute bottom-full right-0 mb-2 whitespace-nowrap rounded-lg px-2.5 py-1 text-[12px] font-semibold opacity-0 shadow-md transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+        className="pointer-events-none absolute bottom-full right-0 mb-2 w-max max-w-[15rem] rounded-lg px-2.5 py-1 text-[12px] font-semibold opacity-0 shadow-md transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
         style={{ background: vibe.text, color: vibe.surface }}
       >
         {label}

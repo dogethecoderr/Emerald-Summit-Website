@@ -68,6 +68,7 @@ import { suggestedSessions } from '../../models/suggested';
 import SuggestedSessionCard from './SuggestedSessionCard';
 import { REGISTRATION_CLOSED_MESSAGE, TBD, useSiteSwitches } from '../../services/siteSwitches';
 import { awaitingBeamentorVerification } from '../../models/beamentor';
+import { SCHEDULE_CONFLICT_MESSAGE, useScheduleConflict } from '../../hooks/useScheduleConflict';
 
 /** Why Participate is greyed out for a middle schooler, in the chooser. */
 const GRADE_BLOCK_CHOICE_TEXT: Record<GradeBlock, string> = {
@@ -125,6 +126,7 @@ export default function SessionView({
   const schedule = useSchedule();
   const { theme } = useTheme();
   const switches = useSiteSwitches();
+  const clashes = useScheduleConflict();
   const session = MOCK_SESSIONS.find((s) => s.id === id);
 
   const role = profile?.role as string | undefined;
@@ -205,7 +207,10 @@ export default function SessionView({
   useEffect(() => {
     if (!wantsAdd || !session || schedule.loading || loadingProfile || !switches.loaded) return;
     onAddHandled?.();
-    if (signedIn && !registeredType && !managing && !waitingExpert) void startAdd();
+    if (signedIn && !registeredType && !managing && !waitingExpert) {
+      if (session && clashes(session) && switches.registrationOpen) toast(SCHEDULE_CONFLICT_MESSAGE);
+      else void startAdd();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wantsAdd, session, schedule.loading, loadingProfile, switches.loaded]);
 
@@ -236,6 +241,9 @@ export default function SessionView({
   const showTimes = switches.showTimes;
   const deadlineText = (d: Date) => (showTimes ? formatDeadline(d) : TBD);
   const left = Math.max(0, s.capacity - s.enrolled);
+  // Its time overlaps something already on their day (while conflicts are on).
+  const conflict = clashes(s);
+  const addBlockedMessage = switches.registrationOpen ? SCHEDULE_CONFLICT_MESSAGE : REGISTRATION_CLOSED_MESSAGE;
   // The explicit hero, or the first photo when none was set, as in the app.
   const photos = photoSet?.sessionId === s.id ? photoSet.photos : [];
   const { hero, gallery } = splitHero(s.heroImageUrl, photos);
@@ -627,24 +635,25 @@ export default function SessionView({
               <Button variant="destructive" disabled={busy} onClick={() => void removeFromDay()}>Remove from my day</Button>
             </div>
           </>
-        ) : !switches.registrationOpen ? (
-          // Greyed out until website_registration_open is set on the backend.
+        ) : !switches.registrationOpen || conflict ? (
+          // Greyed out until website_registration_open is set on the backend,
+          // and when the track's time clashes with the viewer's day.
           // aria-disabled (not disabled) so a tap still explains why.
           <span className="group relative mr-3 inline-block">
             <Button
               aria-disabled="true"
-              aria-describedby="registration-closed-tip"
-              onClick={() => toast(REGISTRATION_CLOSED_MESSAGE)}
+              aria-describedby="add-blocked-tip"
+              onClick={() => toast(addBlockedMessage)}
               className="cursor-not-allowed bg-muted text-muted-foreground shadow-none hover:bg-muted"
             >
               <Plus className="h-4 w-4" /> Add to my day
             </Button>
             <span
-              id="registration-closed-tip"
+              id="add-blocked-tip"
               role="tooltip"
-              className="pointer-events-none absolute bottom-full left-0 mb-2 whitespace-nowrap rounded-lg bg-foreground px-2.5 py-1 text-[12px] font-semibold text-background opacity-0 shadow-md transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+              className="pointer-events-none absolute bottom-full left-0 mb-2 w-max max-w-[18rem] rounded-lg bg-foreground px-2.5 py-1 text-[12px] font-semibold text-background opacity-0 shadow-md transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
             >
-              {REGISTRATION_CLOSED_MESSAGE}
+              {addBlockedMessage}
             </span>
           </span>
         ) : (

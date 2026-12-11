@@ -16,6 +16,14 @@ export function overlaps(a: Session, b: Session): boolean {
   return as < be && bs < ae;
 }
 
+/**
+ * The session on the person's day whose time overlaps [s], if any. [onMyDay]
+ * is every session they're registered for or managing; [s] itself is skipped.
+ */
+export function conflictingSession(s: Session, all: Session[], onMyDay: Set<string>): Session | undefined {
+  return all.find((b) => b.id !== s.id && onMyDay.has(b.id) && overlaps(b, s));
+}
+
 /** [onMyDay] is every session the person is registered for or managing. */
 export function suggestedSessions(
   current: Session,

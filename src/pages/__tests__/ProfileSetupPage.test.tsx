@@ -149,6 +149,18 @@ test('spectators are told all ages are welcome, with a parent for middle schoole
   expect(screen.getByText('Curious minds of all ages are welcome. Middle schoolers and younger need a parent with them.')).toBeInTheDocument();
 });
 
+test('spectators must give their school', async () => {
+  state.role = 'attendee';
+  const user = userEvent.setup();
+  render(<MemoryRouter><ProfileSetupPage /></MemoryRouter>);
+  await user.click(screen.getByRole('button', { name: 'Continue' }));
+  expect(screen.getByRole('alert')).toHaveTextContent('Please answer "School".');
+  expect(state.save).not.toHaveBeenCalled();
+  await user.selectOptions(screen.getByLabelText('School'), 'Dublin High School');
+  await user.click(screen.getByRole('button', { name: 'Continue' }));
+  expect(state.save).toHaveBeenCalledWith('Summit Team', { school: 'Dublin High School' }, true);
+});
+
 test('the grade is a dropdown of 8th to 12th grade', () => {
   state.role = 'participant';
   render(<MemoryRouter><ProfileSetupPage /></MemoryRouter>);
@@ -183,6 +195,7 @@ test('sign-up ends with the Code of Conduct box, once the columns exist', async 
   await user.click(screen.getByRole('checkbox', { name: CODE_OF_CONDUCT.checkbox }));
   expect(continueButton).toBeDisabled();
   await user.click(screen.getByRole('checkbox', { name: CODE_OF_CONDUCT.checkbox }));
+  await user.selectOptions(screen.getByLabelText('School'), 'Dublin High School');
   await user.click(continueButton);
   expect(state.save).toHaveBeenCalled();
   expect(state.agree).toHaveBeenCalledWith(CODE_OF_CONDUCT.version, true);
@@ -274,6 +287,7 @@ test('a role the switch refuses shows why and saves nothing else', async () => {
   state.changeRole.mockRejectedValue(new Error('You are not eligible to sign up as a volunteer.'));
   const user = userEvent.setup();
   render(<MemoryRouter initialEntries={['/profile?changed=attendee']}><ProfileSetupPage /></MemoryRouter>);
+  await user.selectOptions(screen.getByLabelText('School'), 'Dublin High School');
   await user.click(screen.getByRole('button', { name: 'Continue' }));
   expect(screen.getByRole('alert')).toHaveTextContent('You are not eligible to sign up as a volunteer.');
   expect(state.save).not.toHaveBeenCalled();
