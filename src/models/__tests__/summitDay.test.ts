@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest';
+import { axisLabel, layoutLanes, trackSpan } from '../summitDay';
+
+describe('trackSpan', () => {
+  it('reads the database start and end', () => {
+    expect(trackSpan({ start: '09:30', end: '10:30', time: '9:30 AM', duration: '60 min' })).toEqual({ start: 570, end: 630 });
+  });
+  it('falls back to time plus duration', () => {
+    expect(trackSpan({ time: '1:30 PM', duration: '45 min' })).toEqual({ start: 810, end: 855 });
+  });
+  it('is null without a time', () => {
+    expect(trackSpan({ time: '', duration: '60 min' })).toBeNull();
+  });
+});
+
+describe('layoutLanes', () => {
+  it('puts overlapping tracks side by side and the rest full width', () => {
+    const out = layoutLanes([
+      { item: 'a', start: 570, end: 630 },
+      { item: 'b', start: 570, end: 630 },
+      { item: 'c', start: 630, end: 660 },
+    ]);
+    const by = Object.fromEntries(out.map((p) => [p.item, p]));
+    expect([by.a.lane, by.b.lane].sort()).toEqual([0, 1]);
+    expect(by.a.lanes).toBe(2);
+    expect(by.c).toMatchObject({ lane: 0, lanes: 1 });
+  });
+  it('reuses a lane once it frees up inside a group', () => {
+    const out = layoutLanes([
+      { item: 'long', start: 0, end: 120 },
+      { item: 'first', start: 0, end: 60 },
+      { item: 'second', start: 60, end: 120 },
+    ]);
+    expect(out.every((p) => p.lanes === 2)).toBe(true);
+    expect(out.find((p) => p.item === 'second')?.lane).toBe(out.find((p) => p.item === 'first')?.lane);
+  });
+});
+
+describe('axisLabel', () => {
+  it('names hours with AM/PM and halves by the clock', () => {
+    expect(axisLabel(540)).toBe('9 AM');
+    expect(axisLabel(750)).toBe('12:30');
+    expect(axisLabel(780)).toBe('1 PM');
+  });
+});

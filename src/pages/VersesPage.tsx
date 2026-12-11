@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { Link, Navigate } from 'react-router-dom';
-import { ArrowRight, Check } from '@/components/icons';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { ArrowRight, CalendarDays, Check, LayoutDashboard } from '@/components/icons';
 import AppShell from '../components/AppShell';
 import PageHeader from '../components/PageHeader';
 import DisciplineWorld from '../components/verse/DisciplineWorld';
+import TrackCalendar from '../components/verse/TrackCalendar';
 import {
   VerseBadge,
   VersePortalProvider,
@@ -98,6 +100,20 @@ function VersesBody({ mine }: { mine: Set<string> }) {
   const wide = useWideScreen();
   const [active, setActive] = useState(0);
   const count = countWord(USER_DISCIPLINES.length);
+  // Disciplines (the panels) unless ?view=calendar, so Back from a track page
+  // comes back to the view it was opened from.
+  const [params, setParams] = useSearchParams();
+  const view: ExploreView = params.get('view') === 'calendar' ? 'calendar' : 'disciplines';
+  const setView = (next: ExploreView) =>
+    setParams(
+      (cur) => {
+        const p = new URLSearchParams(cur);
+        if (next === 'calendar') p.set('view', 'calendar');
+        else p.delete('view');
+        return p;
+      },
+      { replace: true },
+    );
 
   if (redirect) return <Navigate to={redirect} replace />;
   if (!ready) {
@@ -133,10 +149,17 @@ function VersesBody({ mine }: { mine: Set<string> }) {
       <PageHeader
         label="Emerald Summit 2027"
         title="Disciplines"
-        sub={`Every track at the Summit lives in one of ${count} disciplines. Open one to see its tracks.`}
+        sub={
+          view === 'calendar'
+            ? 'Every track at the Summit by time of day. Open one to see its page.'
+            : `Every track at the Summit lives in one of ${count} disciplines. Open one to see its tracks.`
+        }
+        actions={<ViewToggle view={view} onChange={setView} />}
       />
 
-      {wide ? (
+      {view === 'calendar' ? (
+        <TrackCalendar mine={mine} />
+      ) : wide ? (
         <div
           ref={rowRef}
           role="list"
@@ -163,6 +186,46 @@ function VersesBody({ mine }: { mine: Set<string> }) {
         </div>
       )}
     </AppShell>
+  );
+}
+
+type ExploreView = 'disciplines' | 'calendar';
+
+const VIEWS: { id: ExploreView; label: string; icon: typeof CalendarDays }[] = [
+  { id: 'disciplines', label: 'Disciplines', icon: LayoutDashboard },
+  { id: 'calendar', label: 'Calendar', icon: CalendarDays },
+];
+
+/** Switches between the discipline panels and the calendar of tracks by time. */
+function ViewToggle({ view, onChange }: { view: ExploreView; onChange: (v: ExploreView) => void }) {
+  return (
+    <div role="group" aria-label="View" className="relative flex rounded-full border border-border bg-card p-1 shadow-sm">
+      {VIEWS.map(({ id, label, icon: Icon }) => {
+        const on = view === id;
+        return (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={on}
+            onClick={() => onChange(id)}
+            className={cn(
+              'relative inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-emerald',
+              on ? 'text-white' : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            {on && (
+              <motion.span
+                layoutId="explore-view-pill"
+                className="absolute inset-0 rounded-full bg-emerald-deep shadow-[0_4px_14px_-6px_rgba(10,95,67,0.8)]"
+                transition={{ type: 'spring', stiffness: 520, damping: 38 }}
+              />
+            )}
+            <Icon className="relative h-4 w-4" />
+            <span className="relative">{label}</span>
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
