@@ -97,7 +97,7 @@ describe('track editor room picker', () => {
     state.role = 'volunteer';
     editor({ ...session, roomId: 'r1' } as Session);
     expect(screen.queryByLabelText('Room')).not.toBeInTheDocument();
-    expect(screen.getByText(/Rooms are locked for now/)).toBeInTheDocument();
+    expect(screen.getByText(/Only organizers can change the room/)).toBeInTheDocument();
     expect(state.fetchRooms).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     const saved = state.save.mock.calls[0][0];

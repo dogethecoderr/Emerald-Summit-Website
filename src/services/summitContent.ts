@@ -136,7 +136,7 @@ const sessionFromRow = (r: SessionRow): Session => ({
   speaker: '',
   time: displayTime(r.start_time),
   duration: `${Math.max(0, toMinutes(r.end_time) - toMinutes(r.start_time)) || 0} min`,
-  // Lists show "Room TBD" and the session page hides it while rooms are locked.
+  // Lists show "Room TBD" for a track without a room (see sessionPlace).
   location: r.room ?? '',
   room: r.room ?? '',
   description: r.description,

@@ -56,15 +56,16 @@ export interface Session {
 }
 
 /**
- * Session rooms are hidden while this is false, as in the app: the session
- * page doesn't show a room and lists show "Room TBD". Organizers can still set
- * a track's room in the track editor; other editors can't.
+ * Whether the site shows session rooms. On since Dec 10, 2026: the session
+ * page shows the room and lists show it, or "Room TBD" for a track without
+ * one. Set it to false to hide them all again. Only organizers set a track's
+ * room, in the track editor, either way.
  */
-export const SESSION_ROOMS_ENABLED = false;
+export const SESSION_ROOMS_ENABLED = true;
 
-/** Where a session is, for lists: "Room TBD" while rooms are locked. */
+/** Where a session is, for lists: its room, or "Room TBD" without one or while rooms are hidden. */
 export function sessionPlace(s: Pick<Session, 'location'>): string {
-  return SESSION_ROOMS_ENABLED ? s.location : 'Room TBD';
+  return (SESSION_ROOMS_ENABLED && s.location?.trim()) || 'Room TBD';
 }
 
 /** The parts of a line that have text, joined with " · ". */

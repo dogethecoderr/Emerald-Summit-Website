@@ -3,8 +3,8 @@
 // participant deadline, whether participants are asked anything at all,
 // whether and how the project question is asked, the session's own
 // questions, page sections, hero photo and gallery, and whether 8th graders
-// may participate. Only organizers can set the room (rooms are still hidden
-// from everyone else); the old free-text expert line is gone, as in the app. A time change that clashes with
+// may participate. Only organizers can set the room; the old free-text
+// expert line is gone, as in the app. A time change that clashes with
 // people's schedules is confirmed first and they're told after saving.
 import { useEffect, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
@@ -239,10 +239,10 @@ export default function SharedSessionForm({
                 <option value="">{rooms ? 'No room' : 'Loading rooms…'}</option>
                 {rooms?.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
               </select>
-              <p className="text-xs text-muted-foreground">Only organizers can set the room, and it stays hidden on the site for now. Participants, spectators and experts all count toward capacity.</p>
+              <p className="text-xs text-muted-foreground">Only organizers can set the room. Participants, spectators and experts all count toward capacity.</p>
             </div>
           ) : (
-            <p className="text-xs text-muted-foreground">Rooms are locked for now. Participants, spectators and experts all count toward capacity.</p>
+            <p className="text-xs text-muted-foreground">Only organizers can change the room. Participants, spectators and experts all count toward capacity.</p>
           )}
 
           <div className="space-y-1.5">
