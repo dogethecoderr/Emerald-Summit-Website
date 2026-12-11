@@ -20,6 +20,7 @@ import { useAuth } from '../../context/AuthContext';
 import { canEditVerse, useSummitContent } from '../../services/summitContent';
 import { orderTracksByTime } from '../../models/trackOrder';
 import { SessionEditorDialog, type SessionEditorTarget } from './ContentEditors';
+import DisciplineDescriptionDialog from './DisciplineDescriptionDialog';
 import FlowingBorder from './FlowingBorder';
 import SummitHomeLink from './SummitHomeLink';
 import { growIn, reducedMotion, useCircleReveal, type Origin } from './useCircleReveal';
@@ -211,6 +212,9 @@ function VersePage({
   const canEdit = canEditVerse(profile, discipline.name);
   const eighthGrade = isEighthGradeParticipant(profile as Parameters<typeof isEighthGradeParticipant>[0]);
   const [sessionEditor, setSessionEditor] = useState<SessionEditorTarget | null>(null);
+  // Only organizers change a discipline's description (RLS: admins update disciplines).
+  const isOrganizer = profile?.role === 'admin';
+  const [editingDescription, setEditingDescription] = useState(false);
   const { theme } = useTheme();
   const vibe = vibeFor(discipline.name, theme);
   const sessions = sessionsFor(discipline.name);
@@ -385,6 +389,11 @@ function VersePage({
                   <p data-rise className="mt-2 text-[15px] leading-relaxed" style={{ color: vibe.textDim }}>
                     {discipline.description}
                   </p>
+                  {isOrganizer && (
+                    <div data-rise className="mt-3">
+                      <EditChip vibe={vibe} icon={Pencil} label="Edit description" onClick={() => setEditingDescription(true)} />
+                    </div>
+                  )}
                   {canSchedule && <ScheduleButton vibe={vibe} onClick={() => navigate('/schedule')} />}
                 </header>
 
@@ -441,6 +450,13 @@ function VersePage({
         />
       )}
       <SessionEditorDialog target={sessionEditor} onClose={() => setSessionEditor(null)} />
+      <DisciplineDescriptionDialog
+        open={editingDescription}
+        disciplineId={discipline.name}
+        disciplineLabel={discipline.label}
+        description={discipline.description}
+        onClose={() => setEditingDescription(false)}
+      />
     </div>,
     document.body,
   );

@@ -468,6 +468,18 @@ export async function saveSessionColumns(columns: SessionColumns, id?: string): 
 }
 
 /**
+ * Changes a discipline's description (its tagline), as the app's discipline
+ * editor does. Admin-only under RLS; throws if the update is refused.
+ */
+export async function updateDisciplineTagline(id: string, tagline: string): Promise<void> {
+  if (!supabase) throw new Error('This needs the Summit database.');
+  const { data, error } = await supabase.from('disciplines').update({ tagline: tagline.trim() }).eq('id', id).select('id');
+  if (error) throw error;
+  if (!data?.length) throw new Error("You don't have permission to change this discipline.");
+  await loadSummitContent();
+}
+
+/**
  * Adds a discipline as the app's editor does (appState.createDiscipline): last
  * in sort order. Admin-only under RLS; throws on a refusal or a taken id.
  */
