@@ -148,7 +148,7 @@ function VerseSessionCard({
         />
       </div>
       <div className="mt-1.5 text-[12px]" style={{ color: vibe.textDim }}>
-        {left === 0 ? 'Full' : `${left} of ${s.capacity} seats left`}
+        {left === 0 ? 'Full' : `${left} seat${left === 1 ? '' : 's'} left`}
       </div>
     </article>
   );

@@ -520,7 +520,7 @@ export default function SessionView({
         {SESSION_ROOMS_ENABLED && s.room && <p className="flex items-center gap-2"><MapPin className="h-4 w-4" style={{ color: accent }} /> {s.room}</p>}
         <p className="flex items-center gap-2">
           <Users className="h-4 w-4" style={{ color: accent }} />
-          {left === 0 ? `Full (${s.enrolled}/${s.capacity})` : `${left} of ${s.capacity} seats left`}
+          {left === 0 ? 'Full' : `${left} seat${left === 1 ? '' : 's'} left`}
         </p>
         {/* An 8th-grade participant sees whether they can participate. */}
         {eighthGrade && (s.allowEighthGraders
