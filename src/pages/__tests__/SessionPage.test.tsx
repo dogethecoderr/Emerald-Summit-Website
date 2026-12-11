@@ -411,7 +411,7 @@ describe('spectate-only tracks', () => {
     state.spectateOnly = true;
     const user = userEvent.setup();
     page();
-    expect(screen.getByText('Spectate only. Nobody can register to participate.')).toBeInTheDocument();
+    expect(screen.getByText('Spectate only')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Add to my day/ }));
     expect(screen.queryByRole('button', { name: /Participate/ })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Spectate/ }));
@@ -421,7 +421,7 @@ describe('spectate-only tracks', () => {
   test('other tracks still offer Participate', async () => {
     const user = userEvent.setup();
     page();
-    expect(screen.queryByText('Spectate only. Nobody can register to participate.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Spectate only')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Add to my day/ }));
     expect(screen.getByRole('button', { name: /Participate/ })).toBeEnabled();
   });

@@ -531,7 +531,7 @@ export default function SessionView({
         {spectateOnly && (
           <p className="flex items-center gap-2">
             <Info className="h-4 w-4" style={{ color: accent }} />
-            Spectate only. Nobody can register to participate.
+            Spectate only
           </p>
         )}
         {/* An 8th-grade participant sees whether they can participate. */}
