@@ -75,6 +75,7 @@ interface SessionRow {
   allow_eighth_graders?: boolean | null;
   ask_participant_questions?: boolean | null;
   ask_project_name?: boolean | null;
+  spectate_only?: boolean | null;
   page_blocks?: unknown;
   hero_image_url?: string | null;
 }
@@ -97,6 +98,16 @@ export function hasEighthGradeColumn(): boolean {
 let questionSwitchColumns = false;
 export function hasQuestionSwitchColumns(): boolean {
   return questionSwitchColumns;
+}
+
+/**
+ * Whether the shared sessions have the spectate_only column yet
+ * (spectate_only_tracks.sql in the app repo). Until then the editor can't
+ * save the "Spectate only" switch and every track takes participants.
+ */
+let spectateOnlyColumn = false;
+export function hasSpectateOnlyColumn(): boolean {
+  return spectateOnlyColumn;
 }
 
 export function usesSharedBackend(): boolean {
@@ -160,6 +171,7 @@ const sessionFromRow = (r: SessionRow): Session => ({
   allowEighthGraders: r.allow_eighth_graders === true,
   askQuestions: r.ask_participant_questions !== false,
   askProjectName: r.ask_project_name !== false,
+  spectateOnly: r.spectate_only === true,
   pageBlocks: parsePageBlocks(r.page_blocks),
   heroImageUrl: r.hero_image_url?.trim() || null,
   roomId: r.room_id ?? null,
@@ -198,6 +210,7 @@ export async function loadSummitContent(): Promise<void> {
   if (rows.length > 0) {
     eighthGradeColumn = 'allow_eighth_graders' in rows[0];
     questionSwitchColumns = 'ask_participant_questions' in rows[0] && 'ask_project_name' in rows[0];
+    spectateOnlyColumn = 'spectate_only' in rows[0];
   }
   const disciplineRows = (disciplines.data ?? []) as DisciplineRow[];
   replaceDisciplines(disciplineRows);
@@ -417,6 +430,8 @@ export interface SessionColumns {
   /** Left out until the columns exist on the shared backend. */
   ask_participant_questions?: boolean;
   ask_project_name?: boolean;
+  /** "Spectate only": nobody can participate. Left out until the column exists. */
+  spectate_only?: boolean;
   project_prompt: string | null;
   description: string;
   /** The session page's top photo, a public session_photos URL. */

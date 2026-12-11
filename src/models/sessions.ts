@@ -43,6 +43,8 @@ export interface Session {
   customProjectPrompt?: string | null;
   /** When registering to participate closes (ISO), or null for no deadline. */
   participantDeadline?: string | null;
+  /** Spectate only (fireside chats, panels): nobody can register to participate. */
+  spectateOnly?: boolean;
   /** Whether 8th graders may participate (anyone may spectate). Off unless the leads tick it. */
   allowEighthGraders?: boolean;
   /** Whether participants answer anything when registering. On unless the editors switch it off. */

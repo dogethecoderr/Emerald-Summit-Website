@@ -31,6 +31,7 @@ import {
   deleteSession,
   hasEighthGradeColumn,
   hasQuestionSwitchColumns,
+  hasSpectateOnlyColumn,
   notifyTimeConflicts,
   previewTimeConflicts,
   saveSessionColumns,
@@ -76,6 +77,8 @@ export default function SharedSessionForm({
   const eighthGradeReady = hasEighthGradeColumn();
   const [deadline, setDeadline] = useState(s?.participantDeadline ? localInput(new Date(s.participantDeadline)) : '');
   const switchesReady = hasQuestionSwitchColumns();
+  const spectateOnlyReady = hasSpectateOnlyColumn();
+  const [spectateOnly, setSpectateOnly] = useState(s?.spectateOnly === true);
   const [askQuestions, setAskQuestions] = useState(s?.askQuestions !== false);
   const [askProjectName, setAskProjectName] = useState(s?.askProjectName !== false);
   const [projectPrompt, setProjectPrompt] = useState(s?.customProjectPrompt ?? DEFAULT_QUESTIONS.projectName);
@@ -147,6 +150,7 @@ export default function SharedSessionForm({
       participant_deadline: deadline ? new Date(deadline).toISOString() : null,
       ...(eighthGradeReady ? { allow_eighth_graders: allowEighth } : {}),
       ...(switchesReady ? { ask_participant_questions: askQuestions, ask_project_name: askProjectName } : {}),
+      ...(spectateOnlyReady ? { spectate_only: spectateOnly } : {}),
       project_prompt: !prompt || prompt === DEFAULT_QUESTIONS.projectName ? null : prompt,
       description: description.trim(),
       hero_image_url: hero,
@@ -245,6 +249,30 @@ export default function SharedSessionForm({
             <p className="text-xs text-muted-foreground">Only organizers can change the room. Participants, spectators and experts all count toward capacity.</p>
           )}
 
+          <div className="rounded-xl border border-border p-3">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <Label htmlFor="ss-spectate-only" className="text-sm font-semibold">Spectate only</Label>
+                <p id="ss-spectate-only-help" className="mt-1 text-xs text-muted-foreground">
+                  {!spectateOnlyReady
+                    ? 'Available once the Summit database is updated.'
+                    : spectateOnly
+                      ? 'People can only spectate, and experts can still serve. Nobody can register to participate. Good for fireside chats and panels.'
+                      : 'People can participate or spectate.'}
+                  {spectateOnlyReady && spectateOnly && !s?.spectateOnly && s && " Anyone already participating stays registered."}
+                </p>
+              </div>
+              <Switch
+                id="ss-spectate-only"
+                checked={spectateOnly}
+                disabled={!spectateOnlyReady}
+                onCheckedChange={setSpectateOnly}
+                aria-describedby="ss-spectate-only-help"
+              />
+            </div>
+          </div>
+
+          {!spectateOnly && (<>
           <div className="space-y-1.5">
             <Label htmlFor="ss-deadline">Participant deadline (optional)</Label>
             <div className="flex gap-2">
@@ -279,13 +307,14 @@ export default function SharedSessionForm({
               </div>
             </div>
           </div>
+          </>)}
 
           <div className="space-y-1.5">
             <Label htmlFor="ss-description">Description</Label>
             <Textarea id="ss-description" rows={3} maxLength={2000} value={description} onChange={(e) => setDescription(e.target.value)} />
           </div>
 
-          <section className="space-y-3 rounded-xl border border-border p-3">
+          {!spectateOnly && <section className="space-y-3 rounded-xl border border-border p-3">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <Label htmlFor="ss-ask" className="text-sm font-semibold">Participant questions</Label>
@@ -363,7 +392,7 @@ export default function SharedSessionForm({
             ))}
             <Button type="button" variant="outline" size="sm" onClick={() => setQuestions((list) => [...list, { id: crypto.randomUUID(), prompt: '' }])}><Plus className="h-4 w-4" /> Add question</Button>
             </>)}
-          </section>
+          </section>}
 
           <section className="space-y-3 rounded-xl border border-border p-3">
             <div>

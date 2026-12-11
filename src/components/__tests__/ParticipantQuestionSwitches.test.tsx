@@ -13,6 +13,7 @@ vi.mock('../../services/summitContent', () => ({
   deleteSession: vi.fn(),
   hasEighthGradeColumn: () => true,
   hasQuestionSwitchColumns: () => content.switchesReady,
+  hasSpectateOnlyColumn: () => true,
   notifyTimeConflicts: vi.fn(),
   previewTimeConflicts: vi.fn().mockResolvedValue(0),
   saveSessionColumns: content.save,

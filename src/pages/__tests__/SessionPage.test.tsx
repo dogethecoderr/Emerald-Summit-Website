@@ -7,6 +7,7 @@ const state = vi.hoisted(() => ({
   role: 'participant',
   grade: '11',
   allowEighth: false,
+  spectateOnly: false,
   schedule: {
     mySchedule: [] as string[],
     expertSchedule: [] as string[],
@@ -79,6 +80,7 @@ vi.mock('../../models/sessions', async (importOriginal) => {
       volunteerCapacity: 0, volunteersEnrolled: 0, disciplineName: 'TechVerse', maxTeamSize: 4,
       questions: [{ id: 'q1', prompt: 'What will you bring?' }],
       get allowEighthGraders() { return state.allowEighth; },
+      get spectateOnly() { return state.spectateOnly; },
     }, {
       id: 's2', title: 'Drone Lab', track: 'techverse', trackName: 'Drones', speaker: '', time: '1:00 PM',
       start: '13:00', end: '14:00', location: 'Lab', room: 'Lab', duration: '60 min', description: 'Fly drones.',
@@ -103,6 +105,7 @@ beforeEach(() => {
   state.role = 'participant';
   state.grade = '11';
   state.allowEighth = false;
+  state.spectateOnly = false;
   state.schedule.mySchedule = [];
   state.schedule.volunteerSchedule = [];
   state.schedule.expertSchedule = [];
@@ -400,5 +403,26 @@ describe('8th graders', () => {
     await user.click(screen.getByRole('button', { name: /Add to my day/ }));
     expect(screen.getByRole('button', { name: /Participate/ })).toBeDisabled();
     expect(screen.getByRole('button', { name: /Spectate/ })).toBeEnabled();
+  });
+});
+
+describe('spectate-only tracks', () => {
+  test('say so, offer no Participate, and still let people spectate', async () => {
+    state.spectateOnly = true;
+    const user = userEvent.setup();
+    page();
+    expect(screen.getByText('Spectate only. Nobody can register to participate.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Add to my day/ }));
+    expect(screen.queryByRole('button', { name: /Participate/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Spectate/ }));
+    await waitFor(() => expect(state.toggle).toHaveBeenCalledWith('s1', expect.objectContaining({ add: true, type: 'spectator' })));
+  });
+
+  test('other tracks still offer Participate', async () => {
+    const user = userEvent.setup();
+    page();
+    expect(screen.queryByText('Spectate only. Nobody can register to participate.')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Add to my day/ }));
+    expect(screen.getByRole('button', { name: /Participate/ })).toBeEnabled();
   });
 });

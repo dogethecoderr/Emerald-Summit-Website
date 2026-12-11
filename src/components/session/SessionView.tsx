@@ -224,6 +224,8 @@ export default function SessionView({
   const disciplineLabel = s.disciplineName || disciplineByName(s.track)?.label || '';
   const deadline = s.participantDeadline ? new Date(s.participantDeadline) : null;
   const closed = participationClosed(s.participantDeadline);
+  // Fireside chats and panels: watch only. The server refuses participants too.
+  const spectateOnly = s.spectateOnly === true;
   // Going solo asks for a project name only where the track still asks one.
   const asksProjectName = s.askQuestions !== false && s.askProjectName !== false;
   // Middle schoolers can always spectate; 8th graders participate only where
@@ -310,6 +312,10 @@ export default function SessionView({
         setBlocked({ title: 'Time conflict', body: conflictMessage(result.conflictKind, result.conflictingTitle, role) });
         break;
       case 'participation_closed':
+        if (spectateOnly) {
+          setBlocked({ title: 'Spectate only', body: 'Nobody can participate in this track. You can still add it as a spectator while seats are left.' });
+          break;
+        }
         setBlocked({
           title: 'Participant registration closed',
           body: `Registration to participate closed${deadline && showTimes ? ` on ${formatDeadline(deadline)}` : ''}. You can still add this track as a spectator while seats are left.`,
@@ -522,8 +528,14 @@ export default function SessionView({
           <Users className="h-4 w-4" style={{ color: accent }} />
           {left === 0 ? 'Full' : `${left} seat${left === 1 ? '' : 's'} left`}
         </p>
+        {spectateOnly && (
+          <p className="flex items-center gap-2">
+            <Info className="h-4 w-4" style={{ color: accent }} />
+            Spectate only. Nobody can register to participate.
+          </p>
+        )}
         {/* An 8th-grade participant sees whether they can participate. */}
-        {eighthGrade && (s.allowEighthGraders
+        {!spectateOnly && eighthGrade && (s.allowEighthGraders
           ? <p><EighthGradeBadge color={accent} /></p>
           : (
             <p className="flex items-center gap-2">
@@ -533,7 +545,7 @@ export default function SessionView({
           ))}
       </div>
 
-      {deadline && (
+      {deadline && !spectateOnly && (
         <div className="rounded-2xl border border-border p-4 text-sm">
           <p className="font-semibold">{closed ? 'Participant registration closed' : 'Participant registration deadline'}</p>
           <p className="mt-1 text-muted-foreground">
@@ -710,7 +722,7 @@ export default function SessionView({
         <DialogContent className="sm:max-w-md">
           <DialogHeader><DialogTitle>Add to my day</DialogTitle></DialogHeader>
           <div className="space-y-2">
-            {addModesForRole(role).map((m) => {
+            {addModesForRole(role).filter((m) => !(spectateOnly && m === 'participate')).map((m) => {
               const Icon = MODE_TEXT[m].icon;
               const gradeBlocked = m === 'participate' && gradeBlock != null;
               const disabled = m === 'participate' && (closed || gradeBlocked);
