@@ -18,7 +18,7 @@ import EighthGradeBadge from './EighthGradeBadge';
 import { EIGHTH_GRADE_BADGE, isEighthGradeParticipant } from '../../models/registration';
 import { useAuth } from '../../context/AuthContext';
 import { canEditVerse, useSummitContent } from '../../services/summitContent';
-import { orderTracks } from '../../models/trackOrder';
+import { orderTracksByTime } from '../../models/trackOrder';
 import { SessionEditorDialog, type SessionEditorTarget } from './ContentEditors';
 import FlowingBorder from './FlowingBorder';
 import SummitHomeLink from './SummitHomeLink';
@@ -28,9 +28,9 @@ import { toast } from 'sonner';
 import { REGISTRATION_CLOSED_MESSAGE, TBD, useSiteSwitches } from '../../services/siteSwitches';
 import BackButton from '../BackButton';
 
-/** A discipline's tracks, grouped the way its description reads (see models/trackOrder.ts). */
+/** A discipline's tracks, earliest start time first. */
 export function sessionsFor(id: string): Session[] {
-  return orderTracks(id, MOCK_SESSIONS.filter((s) => s.track === id));
+  return orderTracksByTime(MOCK_SESSIONS.filter((s) => s.track === id));
 }
 
 /** A verse's mark on a tinted square in its colors (mobile: DisciplineBadge). */
@@ -407,11 +407,8 @@ function VersePage({
                     Tracks marked "{EIGHTH_GRADE_BADGE}" are the ones you can participate in. You can spectate any of them.
                   </p>
                 )}
-                {/* Fills down the first column, then the second, so each group reads as a column (TechVerse: tech, then engineering). */}
-                <div
-                  className="grid gap-3 sm:grid-flow-col sm:grid-cols-2 sm:[grid-template-rows:repeat(var(--rows),auto)]"
-                  style={{ '--rows': Math.max(1, Math.ceil(sessions.length / 2)) } as React.CSSProperties}
-                >
+                {/* Earliest first, reading left to right then down. */}
+                <div className="grid gap-3 sm:grid-cols-2">
                   {sessions.length === 0 && (
                     <p style={{ color: vibe.textDim }}>No tracks in this discipline yet.</p>
                   )}

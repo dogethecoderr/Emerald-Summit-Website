@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { orderTracks } from '../trackOrder';
+import { orderTracks, orderTracksByTime } from '../trackOrder';
 
 const t = (title: string, time: string) => ({ title, time });
 
@@ -37,4 +37,11 @@ test('matches at the start of a word, and the longest matching word picks the gr
   const imagine = [t('Culinary Arts', '08:00'), t('Smart Music Studio', '09:00'), t('Art Gallery', '10:00')];
   // "Smart" is not art (so it's music), and "Culinary Arts" is culinary, not art.
   expect(orderTracks('imaginex', imagine).map((x) => x.title)).toEqual(['Art Gallery', 'Smart Music Studio', 'Culinary Arts']);
+});
+
+test('By time lists the earliest track first, whatever its subject, with unknown times last', () => {
+  const bio = [t('Psychology', '14:15'), t('Genetics', '13:30'), t('Presentations (Part 2)', '11:00'), t('Health Science', '12:45'), t('Later', 'TBD'), t('Presentations (Part 1)', '09:30')];
+  expect(orderTracksByTime(bio).map((x) => x.title)).toEqual([
+    'Presentations (Part 1)', 'Presentations (Part 2)', 'Health Science', 'Genetics', 'Psychology', 'Later',
+  ]);
 });

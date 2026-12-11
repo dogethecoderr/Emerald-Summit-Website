@@ -46,3 +46,8 @@ export function orderTracks<T extends { title: string; time: string }>(disciplin
     (a, b) => groupOf(discipline, a.title) - groupOf(discipline, b.title) || minutes(a.time) - minutes(b.time),
   );
 }
+
+/** By start time only, earliest first (unknown times last, ties by title). The discipline page and the Explore panels use this. */
+export function orderTracksByTime<T extends { title: string; time: string }>(tracks: T[]): T[] {
+  return [...tracks].sort((a, b) => minutes(a.time) - minutes(b.time) || a.title.localeCompare(b.title));
+}

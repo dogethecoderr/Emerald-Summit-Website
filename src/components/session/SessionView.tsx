@@ -582,7 +582,7 @@ export default function SessionView({
       <div className="space-y-3">
         {!signedIn ? (
           auth == null ? (
-            <Button asChild className="bg-emerald text-white hover:bg-emerald-deep"><Link to="/roles">Sign in to add this to your day</Link></Button>
+            <Button asChild className="mr-3 bg-emerald text-white hover:bg-emerald-deep"><Link to="/roles">Sign in to add this to your day</Link></Button>
           ) : null
         ) : waitingExpert ? (
           <p className="rounded-xl bg-muted/60 px-4 py-3 text-sm">An organizer has to approve your expert account before you can add tracks.</p>
@@ -618,7 +618,7 @@ export default function SessionView({
         ) : !switches.registrationOpen ? (
           // Greyed out until website_registration_open is set on the backend.
           // aria-disabled (not disabled) so a tap still explains why.
-          <span className="group relative inline-block">
+          <span className="group relative mr-3 inline-block">
             <Button
               aria-disabled="true"
               aria-describedby="registration-closed-tip"
@@ -636,7 +636,7 @@ export default function SessionView({
             </span>
           </span>
         ) : (
-          <Button disabled={busy || schedule.loading} onClick={() => void startAdd()} className="bg-emerald text-white hover:bg-emerald-deep">
+          <Button disabled={busy || schedule.loading} onClick={() => void startAdd()} className="mr-3 bg-emerald text-white hover:bg-emerald-deep">
             <Plus className="h-4 w-4" /> Add to my day
           </Button>
         )}
