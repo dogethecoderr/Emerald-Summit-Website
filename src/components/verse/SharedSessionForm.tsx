@@ -3,8 +3,8 @@
 // participant deadline, whether participants are asked anything at all,
 // whether and how the project question is asked, the session's own
 // questions, page sections, hero photo and gallery, and whether 8th graders
-// may participate. Rooms stay locked and the old free-text
-// expert line is gone, as in the app. A time change that clashes with
+// may participate. Only organizers can set the room (rooms are still hidden
+// from everyone else); the old free-text expert line is gone, as in the app. A time change that clashes with
 // people's schedules is confirmed first and they're told after saving.
 import { useEffect, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
@@ -36,7 +36,7 @@ import {
   saveSessionColumns,
   toMinutes,
 } from '../../services/summitContent';
-import { fetchSessionRoster } from '../../services/organizer';
+import { fetchRooms, fetchSessionRoster, type Room } from '../../services/organizer';
 import SessionPhotosEditor from '../session/SessionPhotosEditor';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -48,6 +48,12 @@ function localInput(d: Date): string {
 }
 
 type Confirm = { title: string; body: string; resolve: (ok: boolean) => void };
+
+/** The room columns to save: the catalog id plus its name, or none. */
+function roomColumns(roomId: string, rooms: Room[]): { room_id: string | null; room: string } {
+  const room = rooms.find((r) => r.id === roomId);
+  return room ? { room_id: room.id, room: room.name } : { room_id: null, room: '' };
+}
 
 export default function SharedSessionForm({
   verse,
@@ -83,6 +89,16 @@ export default function SharedSessionForm({
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  // Only organizers pick the room. Null until the rooms load; if they never
+  // do, the room is left out of the save so the track keeps the one it has.
+  const isOrganizer = profile?.role === 'admin';
+  const [rooms, setRooms] = useState<Room[] | null>(null);
+  const [roomId, setRoomId] = useState(s?.roomId ?? '');
+
+  useEffect(() => {
+    if (!isOrganizer) return;
+    fetchRooms().then(setRooms).catch(() => setRooms(null));
+  }, [isOrganizer]);
 
   const verseLabel = s?.disciplineName || disciplineByName(verse)?.label || verse;
   const soloOnly = maxTeamSize < 2;
@@ -136,6 +152,7 @@ export default function SharedSessionForm({
       hero_image_url: hero,
       page_blocks: blocks.filter((b) => b.title.trim() || b.body.trim()).map((b) => ({ title: b.title.trim(), body: b.body.trim() })),
       participant_questions: questions.filter((q) => q.prompt.trim()).map((q) => ({ id: q.id, prompt: q.prompt.trim() })),
+      ...(isOrganizer && rooms ? roomColumns(roomId, rooms) : {}),
     };
     setBusy(true);
     if (teamsNotice && !(await ask(maxTeamSize < 2 ? 'This track has teams' : 'Some teams are bigger', `${teamsNotice} Save anyway?`))) {
@@ -209,7 +226,24 @@ export default function SharedSessionForm({
             <div className="space-y-1.5"><Label htmlFor="ss-end">End</Label><Input id="ss-end" type="time" value={end} onChange={(e) => setEnd(e.target.value)} /></div>
             <div className="space-y-1.5"><Label htmlFor="ss-capacity">Capacity</Label><Input id="ss-capacity" type="number" min={1} value={capacity} onChange={(e) => setCapacity(e.target.value)} /></div>
           </div>
-          <p className="text-xs text-muted-foreground">Rooms are locked for now. Participants, spectators and experts all count toward capacity.</p>
+          {isOrganizer ? (
+            <div className="space-y-1.5">
+              <Label htmlFor="ss-room">Room</Label>
+              <select
+                id="ss-room"
+                value={roomId}
+                disabled={!rooms}
+                onChange={(e) => setRoomId(e.target.value)}
+                className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm disabled:opacity-60"
+              >
+                <option value="">{rooms ? 'No room' : 'Loading rooms…'}</option>
+                {rooms?.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+              </select>
+              <p className="text-xs text-muted-foreground">Only organizers can set the room, and it stays hidden on the site for now. Participants, spectators and experts all count toward capacity.</p>
+            </div>
+          ) : (
+            <p className="text-xs text-muted-foreground">Rooms are locked for now. Participants, spectators and experts all count toward capacity.</p>
+          )}
 
           <div className="space-y-1.5">
             <Label htmlFor="ss-deadline">Participant deadline (optional)</Label>

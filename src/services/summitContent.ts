@@ -63,6 +63,7 @@ interface SessionRow {
   start_time: string;
   end_time: string;
   room: string;
+  room_id?: string | null;
   description: string;
   capacity: number;
   enrolled: number;
@@ -161,6 +162,7 @@ const sessionFromRow = (r: SessionRow): Session => ({
   askProjectName: r.ask_project_name !== false,
   pageBlocks: parsePageBlocks(r.page_blocks),
   heroImageUrl: r.hero_image_url?.trim() || null,
+  roomId: r.room_id ?? null,
 });
 
 /** Read the same disciplines and session view as the mobile app. */
@@ -395,8 +397,14 @@ export async function deleteTrack(verse: string, name: string): Promise<SaveResu
 // The app's session editor fields (session_editor_screen.dart)
 // ---------------------------------------------------------------------------
 
-/** The columns the app's editor writes. Room and expert are left alone. */
+/**
+ * The columns the app's editor writes. The expert is left alone; the room is
+ * written only when an organizer sets it (room_id, with the room's name kept
+ * in `room`, as the app's editor does).
+ */
 export interface SessionColumns {
+  room_id?: string | null;
+  room?: string;
   discipline_id: string;
   title: string;
   start_time: string;

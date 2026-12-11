@@ -21,7 +21,10 @@ vi.mock('../../services/summitContent', () => ({
     return h * 60 + m;
   },
 }));
-vi.mock('../../services/organizer', () => ({ fetchSessionRoster: vi.fn().mockResolvedValue([]) }));
+vi.mock('../../services/organizer', () => ({
+  fetchSessionRoster: vi.fn().mockResolvedValue([]),
+  fetchRooms: vi.fn().mockResolvedValue([]),
+}));
 vi.mock('../session/SessionPhotosEditor', () => ({ default: () => null }));
 vi.mock('../../services/sessionRegistration', () => ({ findTeam: vi.fn() }));
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));

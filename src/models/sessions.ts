@@ -51,11 +51,14 @@ export interface Session {
   askProjectName?: boolean;
   pageBlocks?: SessionPageBlock[];
   heroImageUrl?: string | null;
+  /** The room from the rooms catalog, or null for none. Only organizers set it. */
+  roomId?: string | null;
 }
 
 /**
- * Session rooms are locked while this is false, as in the app: the session
- * page doesn't show a room, lists show "Room TBD", and editors can't change it.
+ * Session rooms are hidden while this is false, as in the app: the session
+ * page doesn't show a room and lists show "Room TBD". Organizers can still set
+ * a track's room in the track editor; other editors can't.
  */
 export const SESSION_ROOMS_ENABLED = false;
 
