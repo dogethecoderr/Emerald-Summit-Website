@@ -1,4 +1,4 @@
-import { TEAM_MEMBERS } from '../models/team';
+import { TEAM_MEMBERS, type TeamMember } from '../models/team';
 import { mainDiscipline, teamSections } from '../models/teamLinks';
 import { vibeFor } from '../models/verseVibes';
 import { useTheme } from '../context/ThemeContext';
@@ -26,31 +26,7 @@ export default function TeamDirectory({ preview = false }: { preview?: boolean }
           {section.members.length ? (
             <ul className={preview ? 'grid gap-4 sm:grid-cols-2 md:grid-cols-4' : 'grid gap-4 sm:grid-cols-2 xl:grid-cols-3'} aria-label={section.title}>
               {section.members.map((member) => (
-                <li key={member.id} className="min-w-0">
-                  <article className="h-full space-y-4 rounded-2xl border border-border bg-card p-5 text-card-foreground sm:p-6">
-                    <div className="flex items-center gap-4">
-                      <Avatar className="h-16 w-16">
-                        {member.photo && <AvatarImage src={member.photo} alt={member.name} className="object-cover" />}
-                        {/* Also shown while a photo loads or if it fails. */}
-                        <AvatarFallback aria-label="No photo yet">
-                          <svg viewBox="0 0 64 64" className="h-full w-full text-muted-foreground/40" aria-hidden="true">
-                            <circle cx="32" cy="24" r="11" fill="currentColor" />
-                            <path d="M10 60c0-12 10-20 22-20s22 8 22 20z" fill="currentColor" />
-                          </svg>
-                        </AvatarFallback>
-                      </Avatar>
-                      <div className="min-w-0 space-y-2">
-                        <h4 className="break-words font-display text-xl font-semibold leading-snug">{member.name}</h4>
-                        <p className="whitespace-pre-line text-sm font-medium leading-relaxed text-emerald" style={{ color: accent(mainDiscipline(member)) }}>
-                          {member.role}
-                        </p>
-                      </div>
-                    </div>
-                    <p className={cn('break-words text-[15px] leading-relaxed text-muted-foreground', preview && 'line-clamp-3')}>
-                      <TeamLinkedText text={member.bio} mentions={member.mentions} />
-                    </p>
-                  </article>
-                </li>
+                <TeamMemberCard key={member.id} member={member} accent={accent(mainDiscipline(member))} preview={preview} />
               ))}
             </ul>
           ) : (
@@ -59,5 +35,36 @@ export default function TeamDirectory({ preview = false }: { preview?: boolean }
         </section>
       ))}
     </div>
+  );
+}
+
+/** One Team profile: photo (or a silhouette), name, role in the discipline's accent, and bio. Also on a discipline page's Team tab. */
+export function TeamMemberCard({ member, accent, preview = false }: { member: TeamMember; accent: string; preview?: boolean }) {
+  return (
+    <li className="min-w-0">
+      <article className="h-full space-y-4 rounded-2xl border border-border bg-card p-5 text-card-foreground sm:p-6">
+        <div className="flex items-center gap-4">
+          <Avatar className="h-16 w-16">
+            {member.photo && <AvatarImage src={member.photo} alt={member.name} className="object-cover" />}
+            {/* Also shown while a photo loads or if it fails. */}
+            <AvatarFallback aria-label="No photo yet">
+              <svg viewBox="0 0 64 64" className="h-full w-full text-muted-foreground/40" aria-hidden="true">
+                <circle cx="32" cy="24" r="11" fill="currentColor" />
+                <path d="M10 60c0-12 10-20 22-20s22 8 22 20z" fill="currentColor" />
+              </svg>
+            </AvatarFallback>
+          </Avatar>
+          <div className="min-w-0 space-y-2">
+            <h4 className="break-words font-display text-xl font-semibold leading-snug">{member.name}</h4>
+            <p className="whitespace-pre-line text-sm font-medium leading-relaxed text-emerald" style={{ color: accent }}>
+              {member.role}
+            </p>
+          </div>
+        </div>
+        <p className={cn('break-words text-[15px] leading-relaxed text-muted-foreground', preview && 'line-clamp-3')}>
+          <TeamLinkedText text={member.bio} mentions={member.mentions} />
+        </p>
+      </article>
+    </li>
   );
 }

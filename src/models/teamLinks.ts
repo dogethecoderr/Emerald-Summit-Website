@@ -166,3 +166,14 @@ export function mainDiscipline(m: TeamMember): string | null {
   const ds = m.affiliations.map(disciplineOf).sort((a, b) => (order.indexOf(a) >>> 0) - (order.indexOf(b) >>> 0));
   return ds[0] ?? null;
 }
+
+/**
+ * The people leading in one discipline, for the Team tab on a discipline page
+ * (Dec 19, 2026): everyone whose profile names the discipline or one of its
+ * tracks, its discipline leads first, then its track leads, in Team order.
+ */
+export function teamForDiscipline(members: readonly TeamMember[], discipline: string): TeamMember[] {
+  const inIt = members.filter((m) => m.affiliations.some((k) => disciplineOf(k) === discipline));
+  const leads = (m: TeamMember) => m.affiliations.some((k) => TEAM_TARGETS[k].kind === 'discipline' && disciplineOf(k) === discipline);
+  return [...inIt.filter(leads), ...inIt.filter((m) => !leads(m))];
+}

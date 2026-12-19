@@ -23,6 +23,9 @@ import { SessionEditorDialog, type SessionEditorTarget } from './ContentEditors'
 import DisciplineDescriptionDialog from './DisciplineDescriptionDialog';
 import FlowingBorder from './FlowingBorder';
 import SummitHomeLink from './SummitHomeLink';
+import {
+  DisciplineExperts, DisciplineTabs, DisciplineTeam, useDisciplineExperts, useDisciplineTeam, type DisciplineTab,
+} from './DisciplinePeople';
 import { growIn, reducedMotion, useCircleReveal, type Origin } from './useCircleReveal';
 import SessionView from '../session/SessionView';
 import { toast } from 'sonner';
@@ -220,6 +223,10 @@ function VersePage({
   // Only organizers change a discipline's description (RLS: admins update disciplines).
   const isOrganizer = profile?.role === 'admin';
   const [editingDescription, setEditingDescription] = useState(false);
+  // Tracks, Experts or Team; kept while a track is open, so Back returns to the same tab.
+  const [tab, setTab] = useState<DisciplineTab>('tracks');
+  const experts = useDisciplineExperts(discipline.name);
+  const team = useDisciplineTeam(discipline.name);
   const { theme } = useTheme();
   const vibe = vibeFor(discipline.name, theme);
   const sessions = sessionsFor(discipline.name);
@@ -402,11 +409,14 @@ function VersePage({
                   {canSchedule && <ScheduleButton vibe={vibe} onClick={() => navigate('/schedule')} />}
                 </header>
 
-                <div data-rise className="mt-8 mb-3 flex items-center justify-between gap-3">
-                  <h3 className="text-[12px] font-bold uppercase tracking-[0.14em]" style={{ color: vibe.textDim }}>
-                    Tracks
-                  </h3>
-                  {canEdit && (
+                <div data-rise className="mt-8 mb-4 flex flex-wrap items-center justify-between gap-3">
+                  <DisciplineTabs
+                    vibe={vibe}
+                    tab={tab}
+                    counts={{ tracks: sessions.length, experts: Array.isArray(experts) ? experts.length : undefined, team: team.length }}
+                    onChange={setTab}
+                  />
+                  {canEdit && tab === 'tracks' && (
                     <EditChip
                       vibe={vibe}
                       icon={Plus}
@@ -416,28 +426,38 @@ function VersePage({
                     />
                   )}
                 </div>
-                {eighthGrade && (
-                  <p className="mb-3 text-[13px]" style={{ color: vibe.textDim }}>
-                    Tracks marked "{EIGHTH_GRADE_BADGE}" are the ones you can participate in. You can spectate any of them.
-                  </p>
-                )}
-                {/* Earliest first, reading left to right then down. */}
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {sessions.length === 0 && (
-                    <p style={{ color: vibe.textDim }}>No tracks in this discipline yet.</p>
+                <div role="tabpanel" id={`discipline-panel-${tab}`} aria-labelledby={`discipline-tab-${tab}`}>
+                  {tab === 'experts' ? (
+                    <DisciplineExperts label={discipline.label} vibe={vibe} experts={experts} />
+                  ) : tab === 'team' ? (
+                    <DisciplineTeam label={discipline.label} vibe={vibe} discipline={discipline.name} />
+                  ) : (
+                    <>
+                      {eighthGrade && (
+                        <p className="mb-3 text-[13px]" style={{ color: vibe.textDim }}>
+                          Tracks marked "{EIGHTH_GRADE_BADGE}" are the ones you can participate in. You can spectate any of them.
+                        </p>
+                      )}
+                      {/* Earliest first, reading left to right then down. */}
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        {sessions.length === 0 && (
+                          <p style={{ color: vibe.textDim }}>No tracks in this discipline yet.</p>
+                        )}
+                        {sessions.map((s) => (
+                          <VerseSessionCard
+                            key={s.id}
+                            session={s}
+                            vibe={vibe}
+                            mine={mine}
+                            eighthGrade={eighthGrade}
+                            onOpen={(id, from) => openSession(id, { from })}
+                            onAdd={canAdd ? (id, from) => openSession(id, { add: true, from }) : undefined}
+                            onEdit={canEdit ? (session) => setSessionEditor({ verse: discipline.name, session }) : undefined}
+                          />
+                        ))}
+                      </div>
+                    </>
                   )}
-                  {sessions.map((s) => (
-                    <VerseSessionCard
-                      key={s.id}
-                      session={s}
-                      vibe={vibe}
-                      mine={mine}
-                      eighthGrade={eighthGrade}
-                      onOpen={(id, from) => openSession(id, { from })}
-                      onAdd={canAdd ? (id, from) => openSession(id, { add: true, from }) : undefined}
-                      onEdit={canEdit ? (session) => setSessionEditor({ verse: discipline.name, session }) : undefined}
-                    />
-                  ))}
                 </div>
               </>
             )}

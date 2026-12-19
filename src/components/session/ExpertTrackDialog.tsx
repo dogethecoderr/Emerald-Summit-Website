@@ -1,14 +1,18 @@
 // Shown when an expert picks "Serve as an expert" on a track (Nov 23, 2026):
-// tells them their profile will be visible to students on this track's page
-// and on the page that recognizes all experts, and asks whether to attach
-// their LinkedIn. Their last answer is filled in, so a second track is one
+// tells them their profile will be visible to students on this track's page,
+// its discipline page and the page that recognizes all experts, and asks
+// whether to attach their LinkedIn. Once they have attached it, the question
+// is replaced by a note that it will show for this track too, with Change to
+// ask again (Dec 19, 2026). A "no" is filled in, so a second track is one
 // click. Saving the choice and registering is the caller's job.
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import LinkedInIcon from '../LinkedInIcon';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import ExpertLinkedInChoice from '../ExpertLinkedInChoice';
 import {
-  expertTrackNotice, LINKEDIN_URL_KEY, LINKEDIN_VISIBLE_KEY, linkedInProblem,
+  attachedLinkedIn, expertTrackNotice, LINKEDIN_ALREADY_ADDED, LINKEDIN_PLACES, LINKEDIN_URL_KEY,
+  LINKEDIN_VISIBLE_KEY, linkedInProblem,
 } from '../../models/expertLinkedIn';
 
 export default function ExpertTrackDialog({
@@ -32,10 +36,13 @@ export default function ExpertTrackDialog({
 }) {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
+  // Already attached: a note instead of the question, until they press Change.
+  const [attached, setAttached] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
     setError(null);
+    setAttached(attachedLinkedIn(saved));
     setAnswers({
       [LINKEDIN_VISIBLE_KEY]: String(saved?.[LINKEDIN_VISIBLE_KEY] ?? ''),
       [LINKEDIN_URL_KEY]: String(saved?.[LINKEDIN_URL_KEY] ?? ''),
@@ -68,14 +75,32 @@ export default function ExpertTrackDialog({
             confirm();
           }}
         >
-          <ExpertLinkedInChoice
-            showHeading={false}
-            answers={answers}
-            onChange={(k, v) => {
-              setError(null);
-              setAnswers((a) => ({ ...a, [k]: v }));
-            }}
-          />
+          {attached ? (
+            <div role="status" className="rounded-xl border border-border bg-secondary/40 p-4">
+              <p className="flex items-center gap-2 text-[15px] font-semibold">
+                <LinkedInIcon size={16} /> {LINKEDIN_ALREADY_ADDED.heading}
+              </p>
+              <p className="mt-1.5 text-[15px] leading-relaxed">{LINKEDIN_ALREADY_ADDED.body}</p>
+              <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">{LINKEDIN_PLACES}</p>
+              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
+                <a href={attached} target="_blank" rel="noopener noreferrer" className="min-w-0 truncate text-emerald underline-offset-2 hover:underline">
+                  {attached.replace(/^https:\/\/(www\.)?/, '')}
+                </a>
+                <button type="button" onClick={() => setAttached(null)} className="font-semibold text-foreground underline underline-offset-2">
+                  {LINKEDIN_ALREADY_ADDED.change}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <ExpertLinkedInChoice
+              showHeading={false}
+              answers={answers}
+              onChange={(k, v) => {
+                setError(null);
+                setAnswers((a) => ({ ...a, [k]: v }));
+              }}
+            />
+          )}
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <DialogFooter className="gap-2 sm:gap-0">
             <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>Cancel</Button>

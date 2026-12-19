@@ -256,6 +256,8 @@ export interface ExpertDashboardRow extends ExpertRequest {
   title: string | null;
   company: string | null;
   photoUrl: string | null;
+  linkedInVisible: string | null;
+  linkedInUrl: string | null;
   stage: ExpertStage;
   beamentorSubmittedAt: string | null;
   verifiedAt: string | null;
@@ -286,6 +288,8 @@ export async function fetchExpertDashboard(): Promise<ExpertDashboardRow[]> {
       title: text(d.title),
       company: text(d.company),
       photoUrl: text(d.photo_url),
+      linkedInVisible: text(d.linkedin_visible),
+      linkedInUrl: text(d.linkedin_url),
       requestedAt: text(r.requested_at),
       beamentorSubmittedAt: submittedAt,
       verifiedAt,
@@ -301,14 +305,24 @@ export async function reviewExpert(userId: string, approve: boolean): Promise<bo
   return res !== 'not_pending';
 }
 
+/** The profile keys an admin can edit on an expert (admin_edit_expert.sql allows only these). */
+export const ADMIN_EXPERT_KEYS = [
+  'title', 'company', 'expertise', 'bio', 'phone', 'photo_url', 'linkedin_visible', 'linkedin_url',
+] as const;
+
 /**
- * An admin fixes an expert's bio and photo before (or after) verifying them
- * (admin_edit_expert_profile.sql). Empty removes it. False when the account
- * is no longer an expert.
+ * An admin edits everything an expert filled in, before (or after) verifying
+ * them (app repo admin_edit_expert.sql). Each key given is set; empty removes
+ * it. False when the account is no longer an expert.
  */
-export async function editExpertProfile(userId: string, bio: string, photoUrl: string): Promise<boolean> {
-  const res = await rpc<unknown>('admin_edit_expert_profile', {
-    p_user_id: userId, p_bio: bio.trim(), p_photo_url: photoUrl.trim(),
+export async function editExpert(
+  userId: string,
+  fullName: string,
+  details: Partial<Record<(typeof ADMIN_EXPERT_KEYS)[number], string>>,
+): Promise<boolean> {
+  const clean = Object.fromEntries(Object.entries(details).map(([k, v]) => [k, (v ?? '').trim()]));
+  const res = await rpc<unknown>('admin_edit_expert', {
+    p_user_id: userId, p_full_name: fullName.trim(), p_details: clean,
   });
   return res === 'ok';
 }

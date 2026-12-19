@@ -97,7 +97,7 @@ vi.mock('../../models/sessions', async (importOriginal) => {
 });
 
 import SessionPage from '../SessionPage';
-import { expertTrackNotice, LINKEDIN_CHOICE } from '../../models/expertLinkedIn';
+import { expertTrackNotice, LINKEDIN_ALREADY_ADDED, LINKEDIN_CHOICE, LINKEDIN_PLACES } from '../../models/expertLinkedIn';
 import { OWN_CARD_PENDING_NOTE } from '../../components/session/SessionExperts';
 import { REGISTRATION_CLOSED_MESSAGE, setSiteSwitchesForTests } from '../../services/siteSwitches';
 import { SCHEDULE_CONFLICT_MESSAGE } from '../../hooks/useScheduleConflict';
@@ -309,6 +309,26 @@ describe('session page', () => {
     await user.click(screen.getByRole('button', { name: /Serve as an expert/ }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByRole('radio', { name: LINKEDIN_CHOICE.no })).toBeChecked();
+    await user.click(within(dialog).getByRole('button', { name: 'Serve in this track' }));
+    await waitFor(() => expect(state.toggle).toHaveBeenCalledWith('s1', expect.objectContaining({ type: 'expert' })));
+    expect(state.saveLinkedIn).not.toHaveBeenCalled();
+  });
+
+  test('an expert who already attached their LinkedIn is told it shows here too, and can change it', async () => {
+    state.role = 'expert';
+    state.details = { linkedin_visible: 'yes', linkedin_url: 'https://www.linkedin.com/in/robo-expert' };
+    const user = userEvent.setup();
+    page();
+    await user.click(screen.getByRole('button', { name: /Add to my day/ }));
+    await user.click(screen.getByRole('button', { name: /Serve as an expert/ }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).queryByRole('radio')).toBeNull();
+    expect(dialog).toHaveTextContent(LINKEDIN_ALREADY_ADDED.body);
+    expect(dialog).toHaveTextContent(LINKEDIN_PLACES);
+    expect(within(dialog).getByRole('link', { name: 'linkedin.com/in/robo-expert' })).toHaveAttribute('href', 'https://www.linkedin.com/in/robo-expert');
+    await user.click(within(dialog).getByRole('button', { name: LINKEDIN_ALREADY_ADDED.change }));
+    expect(within(dialog).getByRole('radio', { name: LINKEDIN_CHOICE.yes })).toBeChecked();
+    expect(dialog).toHaveTextContent(LINKEDIN_CHOICE.prompt);
     await user.click(within(dialog).getByRole('button', { name: 'Serve in this track' }));
     await waitFor(() => expect(state.toggle).toHaveBeenCalledWith('s1', expect.objectContaining({ type: 'expert' })));
     expect(state.saveLinkedIn).not.toHaveBeenCalled();

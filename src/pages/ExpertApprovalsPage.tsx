@@ -4,9 +4,10 @@
 // sends the expert a notice (app repo expert_beamentor.sql). Until that SQL
 // runs, the page falls back to the old pending list (fetch_expert_requests).
 //
-// Edit lets an admin fix an expert's bio and photo before verifying, since
-// verifying is what puts them on the public experts page and track pages
-// (app repo admin_edit_expert_profile.sql).
+// Edit profile lets an admin fix anything an expert filled in (name, photo,
+// title, company, expertise, bio, phone, LinkedIn) before verifying, since
+// verifying is what puts them on the public experts page, track pages and
+// discipline pages (app repo admin_edit_expert.sql).
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -16,14 +17,21 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import ProfileFieldInput from '../components/ProfileFieldInput';
+import ExpertLinkedInChoice from '../components/ExpertLinkedInChoice';
+import { onboardingFields } from '../models/profileFields';
+import { linkedInAnswers, linkedInProblem } from '../models/expertLinkedIn';
 import { Check, CheckCircle2, Clock, Loader2, Mail, Pencil, Phone, UserRound } from '@/components/icons';
 import ExpertPhotoInput from '../components/ExpertPhotoInput';
+import LinkedInIcon from '../components/LinkedInIcon';
 import { useRequireRole } from '../hooks/useRequireProfile';
 import { useAuth } from '../context/AuthContext';
 import { formatDeadline } from '../models/registration';
 import { removeOtherExpertPhotos } from '../services/auth';
 import {
-  editExpertProfile, fetchExpertDashboard, fetchExpertRequests, markExpertQueueSeen, reviewExpert,
+  ADMIN_EXPERT_KEYS, editExpert, fetchExpertDashboard, fetchExpertRequests, markExpertQueueSeen, reviewExpert,
   type ExpertDashboardRow, type ExpertStage,
 } from '../services/organizer';
 import { cn } from '@/lib/utils';
@@ -42,7 +50,7 @@ async function loadExperts(): Promise<ExpertDashboardRow[]> {
   } catch {
     const old = await fetchExpertRequests();
     return old.map((r) => ({
-      ...r, title: null, company: null, photoUrl: null, stage: 'not_verified' as const,
+      ...r, title: null, company: null, photoUrl: null, linkedInVisible: null, linkedInUrl: null, stage: 'not_verified' as const,
       beamentorSubmittedAt: null, verifiedAt: null, verifiedByName: null,
     }));
   }
@@ -103,10 +111,8 @@ export default function ExpertApprovalsPage() {
     }
   };
 
-  const saved = (r: ExpertDashboardRow, bio: string, photoUrl: string) => {
-    setExperts((list) => list?.map((x) => x.userId === r.userId
-      ? { ...x, bio: bio.trim() || null, photoUrl: photoUrl.trim() || null }
-      : x) ?? list);
+  const saved = (r: ExpertDashboardRow) => {
+    setExperts((list) => list?.map((x) => (x.userId === r.userId ? r : x)) ?? list);
     setEditing(null);
   };
 
@@ -161,12 +167,20 @@ export default function ExpertApprovalsPage() {
                 {r.bio && <p className="mt-1.5 text-sm">"{r.bio}"</p>}
                 <p className="mt-1.5 flex items-center gap-2 text-sm"><Mail className="h-4 w-4 text-muted-foreground" /> {r.email}</p>
                 {r.phone && <p className="mt-1 flex items-center gap-2 text-sm"><Phone className="h-4 w-4 text-muted-foreground" /> {r.phone}</p>}
+                {r.linkedInVisible === 'yes' && r.linkedInUrl && (
+                  <p className="mt-1 flex min-w-0 items-center gap-2 text-sm">
+                    <LinkedInIcon size={16} />
+                    <a href={r.linkedInUrl} target="_blank" rel="noopener noreferrer" className="truncate text-emerald hover:underline">
+                      {r.linkedInUrl.replace(/^https:\/\/(www\.)?/, '')}
+                    </a>
+                  </p>
+                )}
                 <StageLine row={r} />
               </div>
             </div>
             <div className="mt-3 flex flex-wrap justify-end gap-2">
               <Button variant="ghost" disabled={busy === r.userId} onClick={() => setEditing(r)} className="mr-auto gap-1.5">
-                <Pencil className="h-4 w-4" /> Edit bio and photo
+                <Pencil className="h-4 w-4" /> Edit profile
               </Button>
               {r.stage !== 'verified' && (
                 <>
@@ -197,32 +211,53 @@ export default function ExpertApprovalsPage() {
   );
 }
 
+/** Edit's fields, from the expert sign-up questions, worded for the admin. */
+const EDIT_FIELDS = onboardingFields('expert')
+  .filter((f) => f.key !== 'bio')
+  .map((f) => ({ ...f, label: f.label.replace(/ \(optional\)$/, ''), required: false, helper: undefined }));
+
 function EditExpertDialog({ row, onClose, onSaved }: {
   row: ExpertDashboardRow;
   onClose: () => void;
-  onSaved: (row: ExpertDashboardRow, bio: string, photoUrl: string) => void;
+  onSaved: (row: ExpertDashboardRow) => void;
 }) {
-  const [bio, setBio] = useState(row.bio ?? '');
-  const [photoUrl, setPhotoUrl] = useState(row.photoUrl ?? '');
+  const start = useMemo(() => ({
+    title: row.title ?? '', company: row.company ?? '', expertise: row.expertise ?? '', bio: row.bio ?? '',
+    phone: row.phone ?? '', photo_url: row.photoUrl ?? '',
+    linkedin_visible: row.linkedInVisible ?? '', linkedin_url: row.linkedInUrl ?? '',
+  }), [row]);
+  const [name, setName] = useState(row.fullName);
+  const [answers, setAnswers] = useState<Record<string, string>>(start);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const name = row.fullName || row.email;
-  const changed = bio.trim() !== (row.bio ?? '') || photoUrl !== (row.photoUrl ?? '');
+  const shownName = row.fullName || row.email;
+  const set = (key: string, value: string) => setAnswers((a) => ({ ...a, [key]: value }));
+  const changed = name.trim() !== row.fullName
+    || ADMIN_EXPERT_KEYS.some((k) => (answers[k] ?? '').trim() !== (start[k] ?? ''));
 
   const save = async () => {
+    if (!name.trim()) return void toast.error('Name is required.');
+    const linkedInError = linkedInProblem(answers, { mustChoose: false });
+    if (linkedInError) return void toast.error(linkedInError);
+    const details = { ...answers, ...linkedInAnswers(answers) };
     setSaving(true);
     try {
-      if (!(await editExpertProfile(row.userId, bio, photoUrl))) {
-        toast(`${name} is no longer an expert.`);
+      if (!(await editExpert(row.userId, name, details))) {
+        toast(`${shownName} is no longer an expert.`);
         onClose();
         return;
       }
-      void removeOtherExpertPhotos(row.userId, photoUrl || null);
-      toast(`Saved ${name}'s bio and photo.`);
-      onSaved(row, bio, photoUrl);
+      void removeOtherExpertPhotos(row.userId, details.photo_url || null);
+      toast(`Saved ${name.trim()}'s profile.`);
+      const value = (k: string) => (details[k] ?? '').trim() || null;
+      onSaved({
+        ...row, fullName: name.trim(), title: value('title'), company: value('company'), expertise: value('expertise'),
+        bio: value('bio'), phone: value('phone'), photoUrl: value('photo_url'),
+        linkedInVisible: value('linkedin_visible'), linkedInUrl: value('linkedin_url'),
+      });
     } catch (e) {
-      // Before admin_edit_expert_profile.sql runs, the function is not there.
-      const missing = e instanceof Error && /admin_edit_expert_profile/.test(e.message);
+      // Before admin_edit_expert.sql runs, the function is not there.
+      const missing = e instanceof Error && /admin_edit_expert/.test(e.message);
       toast.error(missing ? 'Editing experts is not switched on yet. The database update for it needs to run first.' : "Couldn't save that. Try again.");
     } finally {
       setSaving(false);
@@ -231,27 +266,43 @@ function EditExpertDialog({ row, onClose, onSaved }: {
 
   return (
     <Dialog open onOpenChange={(o) => !o && !saving && onClose()}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Edit {name}</DialogTitle>
+          <DialogTitle>Edit {shownName}</DialogTitle>
           <DialogDescription>
             {row.stage === 'verified'
-              ? 'This is what the experts page and their track pages show.'
-              : 'Once you verify them, this is what the experts page and their track pages show.'}
-            {' '}They are not told about the change.
+              ? 'This is what the experts page and their track and discipline pages show.'
+              : 'Once you verify them, this is what the experts page and their track and discipline pages show.'}
+            {' '}Their phone number stays private. They are not told about the change.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
+          <div>
+            <Label htmlFor="expert-name" className="mb-2 block text-[13px] font-semibold">Full name</Label>
+            <Input id="expert-name" value={name} onChange={(e) => setName(e.target.value)} className="h-12 rounded-xl bg-secondary/40 text-[15px]" />
+          </div>
           <ExpertPhotoInput
-            value={photoUrl}
-            onChange={setPhotoUrl}
+            value={answers.photo_url}
+            onChange={(url) => set('photo_url', url)}
             onBusyChange={setUploading}
             returnPath="/admin/experts"
             forExpertId={row.userId}
           />
+          {EDIT_FIELDS.filter((f) => f.key !== 'phone').map((f) => (
+            <ProfileFieldInput key={f.key} field={f} value={answers[f.key] ?? ''} onChange={(v) => set(f.key, v)} />
+          ))}
           <div>
-            <label htmlFor="expert-bio" className="mb-2 block text-[13px] font-semibold">Short bio</label>
-            <Textarea id="expert-bio" value={bio} onChange={(e) => setBio(e.target.value)} rows={5} maxLength={2000} />
+            <Label htmlFor="expert-bio" className="mb-2 block text-[13px] font-semibold">Short bio</Label>
+            <Textarea id="expert-bio" value={answers.bio} onChange={(e) => set('bio', e.target.value)} rows={6} maxLength={2000} className="rounded-xl bg-secondary/40 text-[15px]" />
+          </div>
+          {EDIT_FIELDS.filter((f) => f.key === 'phone').map((f) => (
+            <ProfileFieldInput key={f.key} field={f} value={answers[f.key] ?? ''} onChange={(v) => set(f.key, v)} />
+          ))}
+          <ExpertLinkedInChoice compact answers={answers} onChange={set} audience="admin" />
+          <div>
+            <Label htmlFor="expert-email" className="mb-2 block text-[13px] font-semibold">Email</Label>
+            <Input id="expert-email" value={row.email} readOnly className="h-12 rounded-xl text-[15px] text-muted-foreground" />
+            <p className="mt-1.5 text-[12px] text-muted-foreground">The email they sign in with cannot be changed here.</p>
           </div>
         </div>
         <DialogFooter>

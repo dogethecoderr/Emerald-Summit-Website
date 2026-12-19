@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import BeAMentorPage from '../BeAMentorPage';
@@ -51,7 +51,8 @@ vi.mock('../../services/organizer', () => ({
   fetchExpertRequests: async () => [],
   markExpertQueueSeen: async () => {},
   reviewExpert: (id: string, approve: boolean) => state.review(id, approve),
-  editExpertProfile: (id: string, bio: string, photo: string) => state.edit(id, bio, photo),
+  editExpert: (id: string, name: string, details: unknown) => state.edit(id, name, details),
+  ADMIN_EXPERT_KEYS: ['title', 'company', 'expertise', 'bio', 'phone', 'photo_url', 'linkedin_visible', 'linkedin_url'],
 }));
 vi.mock('../../lib/supabase', () => ({ supabase: { auth: { updateUser: (a: unknown) => state.updateUser(a) } } }));
 vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
@@ -158,31 +159,46 @@ test('admins see not-verified experts, verify one, and find them under Verified'
   expect(screen.getByText('Pat Lee')).toBeInTheDocument();
 });
 
-test('admins fix a bio and remove a photo before verifying', async () => {
+test('admins edit every field of an expert before verifying', async () => {
   state.profile = { id: 'admin-1', role: 'admin' };
   const photo = 'https://x.supabase.co/storage/v1/object/public/expert_photos/e1/photo-1.jpg';
   state.dashboard.mockResolvedValue([{
-    userId: 'e1', fullName: 'Dr. Rivera', email: 'rivera@example.com', expertise: 'Robotics', bio: 'I build robts', phone: null,
-    title: null, company: null, photoUrl: photo, requestedAt: null, stage: 'not_verified',
+    userId: 'e1', fullName: 'Dr. Rivera', email: 'rivera@example.com', expertise: 'Robotics', bio: 'I build robts', phone: '5551234567',
+    title: 'Engneer', company: 'Acme', photoUrl: photo, linkedInVisible: null, linkedInUrl: null, requestedAt: null, stage: 'not_verified',
     beamentorSubmittedAt: '2026-11-21T10:00:00Z', verifiedAt: null, verifiedByName: null,
   }]);
   state.edit.mockResolvedValue(true);
   const user = userEvent.setup();
   render(<MemoryRouter><ExpertApprovalsPage /></MemoryRouter>);
-  await user.click(await screen.findByRole('button', { name: /Edit bio and photo/ }));
+  await user.click(await screen.findByRole('button', { name: /Edit profile/ }));
   const dialog = await screen.findByRole('dialog');
   expect(dialog).toHaveTextContent('Once you verify them');
-  const save = screen.getByRole('button', { name: 'Save' });
+  const save = within(dialog).getByRole('button', { name: 'Save' });
   expect(save).toBeDisabled();
-  const bio = screen.getByLabelText('Short bio');
+  const name = within(dialog).getByLabelText('Full name');
+  await user.clear(name);
+  await user.type(name, 'Dr. Ana Rivera');
+  const title = within(dialog).getByLabelText('Job title');
+  await user.clear(title);
+  await user.type(title, 'Engineer');
+  const bio = within(dialog).getByLabelText('Short bio');
   expect(bio).toHaveValue('I build robts');
   await user.clear(bio);
   await user.type(bio, 'I build robots');
-  await user.click(screen.getByRole('button', { name: 'Remove' }));
+  expect(within(dialog).getByLabelText('Mobile number')).toHaveValue('5551234567');
+  await user.click(within(dialog).getByRole('button', { name: 'Remove' }));
+  await user.click(within(dialog).getByRole('radio', { name: 'Yes, attach their LinkedIn' }));
+  await user.type(within(dialog).getByLabelText('Their LinkedIn profile link'), 'linkedin.com/in/ana-rivera');
+  expect(within(dialog).getByLabelText('Email')).toHaveAttribute('readonly');
   await user.click(save);
-  expect(state.edit).toHaveBeenCalledWith('e1', 'I build robots', '');
+  expect(state.edit).toHaveBeenCalledWith('e1', 'Dr. Ana Rivera', expect.objectContaining({
+    title: 'Engineer', company: 'Acme', expertise: 'Robotics', bio: 'I build robots', phone: '5551234567', photo_url: '',
+    linkedin_visible: 'yes', linkedin_url: 'https://www.linkedin.com/in/ana-rivera',
+  }));
   expect(state.removeOther).toHaveBeenCalledWith('e1', null);
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(screen.getByText('Dr. Ana Rivera')).toBeInTheDocument();
   expect(screen.getByText('"I build robots"')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'linkedin.com/in/ana-rivera' })).toBeInTheDocument();
   expect(state.review).not.toHaveBeenCalled();
 });

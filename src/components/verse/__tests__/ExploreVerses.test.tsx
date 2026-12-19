@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { expect, test, vi } from 'vitest';
 
@@ -11,6 +11,8 @@ vi.mock('../../../context/ScheduleContext', () => ({
     mySchedule: [], expertSchedule: [], volunteerSchedule: [], spectating: [], loading: false, scheduleError: null,
   }),
 }));
+const experts = vi.hoisted(() => ({ list: [] as unknown[] }));
+vi.mock('../../../services/experts', () => ({ fetchPublicExperts: async () => experts.list }));
 vi.mock('../../session/SessionView', () => ({
   default: ({ id }: { id: string }) => <h1>Session {id}</h1>,
 }));
@@ -33,10 +35,11 @@ function openVerse() {
   fireEvent.click(screen.getByText('open'));
 }
 
-test('a discipline lists its tracks under one "Tracks" heading, with no chip row', () => {
+test('a discipline opens on its Tracks tab, with no chip row', () => {
   openVerse();
   const dialog = screen.getByRole('dialog');
-  expect(screen.getAllByRole('heading', { name: 'Tracks' })).toHaveLength(1);
+  expect(screen.getAllByRole('tab').map((t) => t.textContent?.replace(/\d+$/, ''))).toEqual(['Tracks', 'Experts', 'Team']);
+  expect(screen.getByRole('tab', { name: /^Tracks/ })).toHaveAttribute('aria-selected', 'true');
   expect(screen.queryByRole('heading', { name: 'Sessions' })).toBeNull();
   // The old chip row put every track name on a button.
   expect(dialog.querySelectorAll('button[aria-current]')).toHaveLength(0);
@@ -67,9 +70,9 @@ test('a session opens inside the discipline page, and Back returns to the list',
   fireEvent.click(first);
   // Same dialog (same world), now showing the session.
   expect(screen.getByRole('heading', { name: `Session ${id}` })).toBeInTheDocument();
-  expect(screen.queryByRole('heading', { name: 'Tracks' })).toBeNull();
+  expect(screen.queryByRole('tab', { name: /^Tracks/ })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Back' }));
-  expect(screen.getByRole('heading', { name: 'Tracks' })).toBeInTheDocument();
+  expect(screen.getByRole('tab', { name: /^Tracks/ })).toBeInTheDocument();
 });
 
 test('a Discover chip can open the discipline straight on a session', () => {
@@ -108,4 +111,28 @@ test('the Summit logo takes you home from a discipline and from a track inside i
   fireEvent.click(home());
   expect(screen.getByText('dashboard')).toBeInTheDocument();
   expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+test("the Experts tab lists only this discipline's experts, and Team its leads, discipline leads first", async () => {
+  const expert = (id: string, name: string, discipline: string) => ({
+    id, name, photoUrl: null, title: 'Engineer', company: 'Acme', expertise: 'Robotics', bio: null,
+    linkedInUrl: null, tracks: [{ id: 't-' + id, title: 'A track', discipline }],
+  });
+  experts.list = [expert('e1', 'Dr. Rivera', 'techverse'), expert('e2', 'Pat Lee', 'biosphere')];
+  openVerse();
+  const expertsTab = screen.getByRole('tab', { name: /^Experts/ });
+  await within(expertsTab).findByText('1');
+  fireEvent.click(expertsTab);
+  const panel = screen.getByRole('tabpanel');
+  expect(within(panel).getByText('Dr. Rivera')).toBeInTheDocument();
+  expect(within(panel).queryByText('Pat Lee')).toBeNull();
+  expect(within(panel).getByText('1 expert is sharing their time in TechVerse tracks.')).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('tab', { name: /^Team/ }));
+  const names = within(screen.getByRole('tabpanel')).getAllByRole('heading', { level: 4 }).map((h) => h.textContent);
+  // TechVerse Engineering's leads come before its track leads.
+  expect(names.slice(0, 2).sort()).toEqual(['Guhan Bala', 'Markus Leung']);
+  expect(names).toContain('Kashvi Gupta');
+  expect(names).not.toContain('Salma Othman');
+  experts.list = [];
 });
