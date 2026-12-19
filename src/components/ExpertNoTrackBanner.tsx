@@ -14,7 +14,7 @@ import { useAccountDismissal } from '../hooks/useAccountDismissal';
 export const NO_TRACK_BANNER_DISMISSED_FLAG = 'expert_no_track_banner_dismissed';
 
 export const NO_TRACK_BANNER_TEXT =
-  "You haven't selected a track to serve as an expert in yet. Please select one and build your schedule.";
+  "You haven't selected a track to serve as an expert in yet. Please select one that suits your schedule.";
 
 export default function ExpertNoTrackBanner() {
   const { profile } = useAuth();
