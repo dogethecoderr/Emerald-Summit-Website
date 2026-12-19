@@ -1,5 +1,5 @@
 // The Team profile an admin linked to the signed-in account (app repo
-// team_accounts.sql), shared by the Team profile nudge and Edit profile.
+// team_accounts.sql), for Edit profile's "Your Team profile".
 // Null while loading, for anyone not linked, and before the SQL runs.
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
@@ -27,14 +27,4 @@ export function useMyTeamMember(): { member: TeamMember | null; reload: () => vo
     setRound((r) => r + 1);
   }, [uid]);
   return { member, reload };
-}
-
-const dismissKey = (uid: string) => `team-profile-nudge-dismissed:${uid}`;
-
-export function teamNudgeDismissed(uid: string): boolean {
-  try { return localStorage.getItem(dismissKey(uid)) === '1'; } catch { return false; }
-}
-
-export function dismissTeamNudge(uid: string): void {
-  try { localStorage.setItem(dismissKey(uid), '1'); } catch { /* private mode: it shows again next time */ }
 }

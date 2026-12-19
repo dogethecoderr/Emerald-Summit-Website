@@ -337,8 +337,8 @@ function LinkAccountDialog({ member, busy, onClose, onLink }: {
         <DialogHeader>
           <DialogTitle>Link {member.name} to an account</DialogTitle>
           <DialogDescription>
-            Once linked, they see a note in the app and on the website asking them to check their Team profile, and they can
-            change their own bio and photo.
+            Once linked, they get a notification asking them to check their Team profile, and they can change their own bio
+            and photo.
           </DialogDescription>
         </DialogHeader>
         <div className="relative">

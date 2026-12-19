@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import TeamPhotoInput from './TeamPhotoInput';
 import { useAuth } from '../context/AuthContext';
-import { dismissTeamNudge, useMyTeamMember } from '../hooks/useMyTeamMember';
+import { useMyTeamMember } from '../hooks/useMyTeamMember';
 import { removeOtherPhotos, TEAM_PHOTO_BUCKET } from '../services/auth';
 import { editMyTeamProfile } from '../services/team';
 import { SUPPORT_EMAIL } from '../models/roles';
@@ -31,7 +31,7 @@ export default function TeamProfileSection() {
     setPhoto(member?.photo ?? '');
   }, [member]);
 
-  // The nudge links to #team-profile.
+  // The "You're on the Summit Team" notification links to #team-profile.
   useEffect(() => {
     if (member && location.hash === '#team-profile') ref.current?.scrollIntoView?.({ block: 'start' });
   }, [member, location.hash]);
@@ -46,7 +46,6 @@ export default function TeamProfileSection() {
         toast('Your account is no longer linked to a Team profile.');
       } else {
         toast('Saved your Team profile.');
-        dismissTeamNudge(profile.id);
         void removeOtherPhotos(TEAM_PHOTO_BUCKET, profile.id, photo || null);
       }
       reload();

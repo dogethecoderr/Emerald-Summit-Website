@@ -64,9 +64,16 @@ export function notificationFullTime(iso: string | undefined, timeZone?: string)
   }).format(then);
 }
 
-/** Where tapping a note goes: the post in Announcements, its session, or nowhere. */
+/**
+ * The notice someone gets when an admin links their account to their Team
+ * profile (app repo team_link_notification.sql writes exactly this title).
+ */
+export const TEAM_NOTICE_TITLE = "You're on the Summit Team";
+
+/** Where tapping a note goes: the post in Announcements, its session, their Team profile, or nowhere. */
 export function notificationLink(n: AppNotification): string | null {
   if (n.kind === 'announcement' && n.announcementId) return '/announcements';
+  if (n.kind === 'notice' && n.title === TEAM_NOTICE_TITLE) return '/account/edit#team-profile';
   if (n.sessionId) return `/sessions/${n.sessionId}`;
   return null;
 }

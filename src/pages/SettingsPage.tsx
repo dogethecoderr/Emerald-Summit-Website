@@ -30,7 +30,6 @@ import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import BackButton from '../components/BackButton';
-import TeamProfileNudge from '../components/TeamProfileNudge';
 import TeamProfileSection from '../components/TeamProfileSection';
 
 function SettingsRow({ icon: Icon, title, subtitle, onClick, destructive }: {
@@ -236,7 +235,6 @@ function ProfileHub({ profile }: { profile: Profile }) {
           </div>
         </div>
       </section>
-      <TeamProfileNudge />
       <section className="overflow-hidden rounded-2xl border border-border/70 bg-card/70">
         <SettingsRow icon={QrCode} title="My QR Pass" subtitle="Show your pass at the front desk" onClick={() => setQrPassOpen(true)} />
       </section>

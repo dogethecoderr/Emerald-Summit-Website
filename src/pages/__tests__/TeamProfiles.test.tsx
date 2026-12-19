@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { render, screen, within, waitFor } from '@testing-library/react';
+import { notificationLink, TEAM_NOTICE_TITLE } from '../../models/notifications';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import TeamProfilesPage, { TEAM_NOT_READY } from '../TeamProfilesPage';
-import TeamProfileNudge, { TEAM_NUDGE } from '../../components/TeamProfileNudge';
 import TeamProfileSection from '../../components/TeamProfileSection';
 import type { AdminTeamMember } from '../../services/team';
 
@@ -142,24 +142,13 @@ describe('admin Team profiles page', () => {
 });
 
 describe('a linked member', () => {
-  const theo = { id: 'theo-chourey', name: 'Theo Chourey', role: 'ImagineX Co-Discipline Lead', section: 'ambassadors' as const, bio: 'Old bio', affiliations: ['imaginex' as const], mentions: [] };
-
-  test('sees the nudge until they dismiss it; nobody unlinked sees it', async () => {
-    const { unmount } = render(<MemoryRouter><TeamProfileNudge /></MemoryRouter>);
-    await waitFor(() => expect(state.mine).toHaveBeenCalled());
-    expect(screen.queryByText(TEAM_NUDGE)).toBeNull();
-    unmount();
-
-    state.profile = { id: 'user-2', name: 'Theo Chourey', role: 'volunteer' };
-    state.mine.mockResolvedValue(theo);
-    const user = userEvent.setup();
-    render(<MemoryRouter><TeamProfileNudge /></MemoryRouter>);
-    expect(await screen.findByText(TEAM_NUDGE)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Check your Team profile' })).toHaveAttribute('href', '/account/edit#team-profile');
-    await user.click(screen.getByRole('button', { name: 'Dismiss' }));
-    expect(screen.queryByText(TEAM_NUDGE)).toBeNull();
-    expect(localStorage.getItem('team-profile-nudge-dismissed:user-2')).toBe('1');
+  test("the \"You're on the Summit Team\" notification opens their Team profile", () => {
+    expect(notificationLink({ id: 'n1', kind: 'notice', title: TEAM_NOTICE_TITLE, body: 'Check your Team profile.' })).toBe('/account/edit#team-profile');
+    expect(notificationLink({ id: 'n2', kind: 'notice', title: 'Something else', body: '' })).toBeNull();
   });
+
+
+  const theo = { id: 'theo-chourey', name: 'Theo Chourey', role: 'ImagineX Co-Discipline Lead', section: 'ambassadors' as const, bio: 'Old bio', affiliations: ['imaginex' as const], mentions: [] };
 
   test('changes their own bio in Edit profile; their role is shown as set by the Summit team', async () => {
     state.profile = { id: 'user-3', name: 'Theo Chourey', role: 'volunteer' };
@@ -175,6 +164,5 @@ describe('a linked member', () => {
     await user.type(within(section).getByLabelText('Bio'), 'New bio');
     await user.click(save);
     expect(state.editMine).toHaveBeenCalledWith('New bio', '');
-    expect(localStorage.getItem('team-profile-nudge-dismissed:user-3')).toBe('1');
   });
 });
