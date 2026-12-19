@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeftRight, Award, Bug, CalendarDays, ChartLine, ChevronRight, Clock, HeartHandshake, LogOut, MapPin,
-  Palette, QrCode, ScanLine, ShieldCheck, Trash2, UserRound, Users, CameraOff,
+  Palette, QrCode, ScanLine, ShieldCheck, Team, Trash2, UserRound, Users, CameraOff,
   Bell,
 } from '@/components/icons';
 import { useSummitStatus } from '../services/summitStatus';
@@ -30,6 +30,8 @@ import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import BackButton from '../components/BackButton';
+import TeamProfileNudge from '../components/TeamProfileNudge';
+import TeamProfileSection from '../components/TeamProfileSection';
 
 function SettingsRow({ icon: Icon, title, subtitle, onClick, destructive }: {
   icon: typeof UserRound;
@@ -81,6 +83,9 @@ function ProfileSettings({ profile, onSaved }: { profile: Profile; onSaved: () =
   const [photoBusy, setPhotoBusy] = useState(false);
   const askPhoto = profile.role === 'expert' && tracksBeamentor(profile);
   const askLinkedIn = profile.role === 'expert';
+  // Experts cannot change their name once they have one (app repo
+  // expert_name_lock.sql); an admin fixes it in Expert verification.
+  const nameLocked = profile.role === 'expert' && (profile.name ?? '').trim() !== '';
 
   // The profile is re-read when the tab comes back into focus. Reset the form only
   // for another account or when nothing was changed, so switching to LinkedIn to
@@ -150,7 +155,20 @@ function ProfileSettings({ profile, onSaved }: { profile: Profile; onSaved: () =
       <div className="space-y-4 rounded-2xl border border-border/70 bg-card/70 p-5">
         <div className="space-y-2">
           <Label htmlFor="profile-name">Full name</Label>
-          <Input id="profile-name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
+          <Input
+            id="profile-name"
+            autoComplete="name"
+            value={name}
+            readOnly={nameLocked}
+            aria-describedby={nameLocked ? 'profile-name-locked' : undefined}
+            className={nameLocked ? 'text-muted-foreground' : undefined}
+            onChange={(e) => setName(e.target.value)}
+          />
+          {nameLocked && (
+            <p id="profile-name-locked" className="text-[12px] text-muted-foreground">
+              Your name is shown on your expert profile, so only the Summit team can change it. If it is wrong, email {SUPPORT_EMAIL}.
+            </p>
+          )}
         </div>
         {askPhoto && (
           <ExpertPhotoInput value={answers.photo_url ?? ''} onChange={(url) => setAnswers((a) => ({ ...a, photo_url: url }))} onBusyChange={setPhotoBusy} returnPath="/account/edit" />
@@ -173,6 +191,7 @@ function ProfileSettings({ profile, onSaved }: { profile: Profile; onSaved: () =
           </p>
         )}
       </div>
+      <TeamProfileSection />
     </div>
   );
 }
@@ -217,6 +236,7 @@ function ProfileHub({ profile }: { profile: Profile }) {
           </div>
         </div>
       </section>
+      <TeamProfileNudge />
       <section className="overflow-hidden rounded-2xl border border-border/70 bg-card/70">
         <SettingsRow icon={QrCode} title="My QR Pass" subtitle="Show your pass at the front desk" onClick={() => setQrPassOpen(true)} />
       </section>
@@ -242,6 +262,7 @@ function ProfileHub({ profile }: { profile: Profile }) {
           {isAdmin && <SettingsRow icon={ChartLine} title="Metrics" subtitle="Who signed up, from which schools, for what" onClick={() => navigate('/admin/metrics')} />}
           {isAdmin && <SettingsRow icon={CameraOff} title="Photo permission" subtitle="Who did not allow photos" onClick={() => navigate('/admin/photo-permission')} />}
           {isAdmin && <SettingsRow icon={ShieldCheck} title="Expert verification" subtitle="Verify experts' BeAMentor clearance" onClick={() => navigate('/admin/experts')} />}
+          {isAdmin && <SettingsRow icon={Team} title="Team profiles" subtitle="The Team page's cards, and which account each belongs to" onClick={() => navigate('/admin/team')} />}
           {isAdmin && <SettingsRow icon={MapPin} title="Manage rooms" subtitle="The rooms tracks can be held in" onClick={() => navigate('/admin/rooms')} />}
           <SettingsRow icon={ArrowLeftRight} title="Change role" subtitle={`Currently ${roleLabel}`} onClick={() => setChangeRoleOpen(true)} />
         </div>

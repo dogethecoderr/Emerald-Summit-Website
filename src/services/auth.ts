@@ -777,18 +777,35 @@ export async function uploadExpertPhotoFor(file: File, expertId: string): Promis
 
 /** After an admin saves: every file in the expert's folder but `keepUrl` goes. Best effort. */
 export async function removeOtherExpertPhotos(expertId: string, keepUrl: string | null): Promise<void> {
+  return removeOtherPhotos(EXPERT_PHOTO_BUCKET, expertId, keepUrl);
+}
+
+/** Same, for any photo bucket and folder (also the Team's team_photos). Best effort. */
+export async function removeOtherPhotos(bucketName: string, folder: string, keepUrl: string | null): Promise<void> {
   try {
-    const bucket = requireSupabase().storage.from(EXPERT_PHOTO_BUCKET);
-    const { data } = await bucket.list(expertId);
-    const stale = (data ?? []).map((o) => `${expertId}/${o.name}`)
-      .filter((path) => !keepUrl?.endsWith(`/${EXPERT_PHOTO_BUCKET}/${path}`));
+    const bucket = requireSupabase().storage.from(bucketName);
+    const { data } = await bucket.list(folder);
+    const stale = (data ?? []).map((o) => `${folder}/${o.name}`)
+      .filter((path) => !keepUrl?.endsWith(`/${bucketName}/${path}`));
     if (stale.length > 0) await bucket.remove(stale);
   } catch {
     // ignore: an old photo left behind does no harm
   }
 }
 
-async function uploadExpertPhotoTo(file: File, folder: string, removeOld: boolean): Promise<string> {
+/**
+ * A Team photo (app repo team_accounts.sql): a member's own goes in
+ * team_photos/<user id>/, an admin's upload for someone in
+ * team_photos/members/<team id>/. Same checks and resizing as expert photos.
+ */
+export async function uploadTeamPhoto(file: File, folder: string): Promise<string> {
+  await requireRealSession();
+  return uploadExpertPhotoTo(file, folder, false, TEAM_PHOTO_BUCKET);
+}
+
+export const TEAM_PHOTO_BUCKET = 'team_photos';
+
+async function uploadExpertPhotoTo(file: File, folder: string, removeOld: boolean, bucketName = EXPERT_PHOTO_BUCKET): Promise<string> {
   const problem = expertPhotoProblem(file);
   if (problem) throw new Error(problem);
   const small = await shrinkToJpeg(file, EXPERT_PHOTO_MAX_EDGE);
@@ -801,7 +818,7 @@ async function uploadExpertPhotoTo(file: File, folder: string, removeOld: boolea
     throw new Error("This browser can't open that photo. Save it as a JPG or PNG and try again.");
   }
   if (body.size > EXPERT_PHOTO_MAX_BYTES) throw new Error('That photo is over 5 MB. Try a smaller one.');
-  const bucket = requireSupabase().storage.from(EXPERT_PHOTO_BUCKET);
+  const bucket = requireSupabase().storage.from(bucketName);
   const ext = type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : 'jpg';
   const name = `photo-${Date.now()}.${ext}`;
   const path = `${folder}/${name}`;

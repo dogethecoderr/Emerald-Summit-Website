@@ -1,26 +1,28 @@
-import { TEAM_MEMBERS, type TeamMember } from '../models/team';
+import { useMemo } from 'react';
+import type { TeamMember } from '../models/team';
 import { mainDiscipline, teamSections } from '../models/teamLinks';
+import { useTeamMembers } from '../services/team';
 import { vibeFor } from '../models/verseVibes';
 import { useTheme } from '../context/ThemeContext';
 import TeamLinkedText from './TeamLinkedText';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { cn } from '@/lib/utils';
 
-const SECTIONS = teamSections(TEAM_MEMBERS);
-
 export const TEAM_INTRO = 'Meet the students and organizers behind Emerald Summit ’27.';
 
-/** Shared profiles for the public Team section and the signed-in Team tab. */
+/** Shared profiles for the public Team section and the signed-in Team tab, from the database once loaded (services/team.ts). */
 /** `preview`: the landing page's picture of it, four cards across (one on phones, two on small tablets) with bios cut to three lines, so more fits above the fade. */
 export default function TeamDirectory({ preview = false }: { preview?: boolean }) {
   const { theme } = useTheme();
+  const members = useTeamMembers();
+  const sections = useMemo(() => teamSections(members), [members]);
   // Each discipline's own accent (the deeper light-theme one on light cards); organizers get the Summit's emerald.
   const accent = (discipline: string | null) => vibeFor(discipline, theme).accent;
   // Roles are plain text; track and discipline links live in the bios only.
   return (
     <div className="space-y-10">
       <p className="max-w-2xl text-[15px] leading-relaxed text-muted-foreground">{TEAM_INTRO}</p>
-      {SECTIONS.map((section) => (
+      {sections.map((section) => (
         <section key={section.key} className="space-y-4" aria-labelledby={`team-${section.key}`}>
           <h3 id={`team-${section.key}`} className="font-display text-2xl font-semibold">{section.title}</h3>
           {section.members.length ? (

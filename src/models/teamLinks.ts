@@ -177,3 +177,27 @@ export function teamForDiscipline(members: readonly TeamMember[], discipline: st
   const leads = (m: TeamMember) => m.affiliations.some((k) => TEAM_TARGETS[k].kind === 'discipline' && disciplineOf(k) === discipline);
   return [...inIt.filter(leads), ...inIt.filter((m) => !leads(m))];
 }
+
+/**
+ * The phrases to link in a bio (Dec 19, 2026, when Team profiles moved into
+ * the database): the curated ones from the submitted profile with this id,
+ * plus each linked track or discipline's own name and aliases, so a bio an
+ * admin or the member rewrote still links the tracks it names.
+ */
+export function teamMentions(
+  id: string,
+  affiliations: readonly TeamLinkKey[],
+  curated: readonly { id: string; mentions: readonly TeamMention[] }[],
+): TeamMention[] {
+  const out: TeamMention[] = [...(curated.find((m) => m.id === id)?.mentions ?? [])];
+  const seen = new Set(out.map((m) => m.text.toLowerCase()));
+  for (const key of affiliations) {
+    const t = TEAM_TARGETS[key];
+    for (const text of [t.label, ...(t.kind === 'track' ? t.aliases : [])]) {
+      if (seen.has(text.toLowerCase())) continue;
+      seen.add(text.toLowerCase());
+      out.push({ text, target: key });
+    }
+  }
+  return out;
+}

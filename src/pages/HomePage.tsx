@@ -36,6 +36,7 @@ import { pickGreeting } from '../models/greetings';
 import LinksCard from '../components/home/LinksCard';
 import DisciplinesCard from '../components/home/DisciplinesCard';
 import { ExpertDeclinedDialog, ExpertPending, needsExpertApproval } from '../components/ExpertStatus';
+import TeamProfileNudge from '../components/TeamProfileNudge';
 import { needsBeamentor } from '../models/beamentor';
 import { AboutAppCard, SupportEafCard } from '../components/home/AboutSections';
 import FunFactLoader from '../components/FunFactLoader';
@@ -334,6 +335,7 @@ export default function HomePage() {
   return (
     <AppShell>
       <ExpertDeclinedDialog />
+      <TeamProfileNudge className="mb-5" />
       {/* hero */}
       <section className="relative mb-5 overflow-hidden rounded-3xl bg-[#0A5F43] p-6 text-white sm:p-8">
         {/* The emerald gradient, three cards wide, slides under the card on

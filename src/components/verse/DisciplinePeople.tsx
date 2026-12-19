@@ -5,12 +5,12 @@
 // tracks, from the same public_experts list as the Experts page, with the same
 // cards and See more (bio, tracks, Connect on LinkedIn when they attached it).
 // Team: the ambassadors, discipline leads and track leads whose Team profile
-// (models/team.ts) names the discipline or one of its tracks, discipline leads
+// (services/team.ts, from the database) names the discipline or one of its tracks, discipline leads
 // first (teamForDiscipline).
 import { useEffect, useMemo, useState } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
-import { TEAM_MEMBERS } from '../../models/team';
 import { teamForDiscipline } from '../../models/teamLinks';
+import { useTeamMembers } from '../../services/team';
 import type { VerseVibe } from '../../models/verseVibes';
 import { rgba } from '../../models/verseVibes';
 import { fetchPublicExperts, type PublicExpert } from '../../services/experts';
@@ -41,7 +41,8 @@ export function useDisciplineExperts(discipline: string): PublicExpert[] | null 
 }
 
 export function useDisciplineTeam(discipline: string) {
-  return useMemo(() => teamForDiscipline(TEAM_MEMBERS, discipline), [discipline]);
+  const members = useTeamMembers();
+  return useMemo(() => teamForDiscipline(members, discipline), [members, discipline]);
 }
 
 /** The Tracks / Experts / Team switch, in the discipline's colors. */
