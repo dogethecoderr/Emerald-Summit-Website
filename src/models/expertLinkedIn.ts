@@ -27,12 +27,11 @@ export function expertTrackNotice(trackTitle: string, verified = true): string {
 }
 
 /**
- * The four places an expert's card (and so their LinkedIn) shows: the track
- * pages, the discipline pages' Experts tab, and the Experts page on the public
- * site and inside the app (Summit '27's Experts tab).
+ * Where an expert's card (and so their LinkedIn) shows, kept short on purpose:
+ * the track pages, the discipline pages' Experts tab, and the Experts page on
+ * the public site and inside the app (Summit '27's Experts tab).
  */
-export const LINKEDIN_PLACES =
-  'It goes on your expert profile in four places: your track pages, your discipline pages, and the Experts page, both on the public Summit website and inside the app.';
+export const LINKEDIN_PLACES = 'Your expert profile will be shown in various places throughout the site.';
 
 export const LINKEDIN_CHOICE = {
   heading: 'LinkedIn',
@@ -50,7 +49,7 @@ export const LINKEDIN_CHOICE = {
 export const LINKEDIN_CHOICE_ADMIN = {
   ...LINKEDIN_CHOICE,
   prompt: 'Attach their LinkedIn to their expert profile so other people joining the Summit can connect with them?',
-  places: 'It shows on their track pages, their discipline pages, and the Experts page, on the public Summit website and inside the app.',
+  places: 'Their expert profile will be shown in various places throughout the site.',
   yes: 'Yes, attach their LinkedIn',
   urlLabel: 'Their LinkedIn profile link',
 } as const;

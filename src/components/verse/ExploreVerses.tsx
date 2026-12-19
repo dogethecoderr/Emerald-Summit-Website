@@ -24,7 +24,7 @@ import DisciplineDescriptionDialog from './DisciplineDescriptionDialog';
 import FlowingBorder from './FlowingBorder';
 import SummitHomeLink from './SummitHomeLink';
 import {
-  DisciplineExperts, DisciplineTabs, DisciplineTeam, useDisciplineExperts, useDisciplineTeam, type DisciplineTab,
+  DisciplineExperts, DisciplineTabs, DisciplineTeam, useDisciplineExperts, type DisciplineTab,
 } from './DisciplinePeople';
 import { growIn, reducedMotion, useCircleReveal, type Origin } from './useCircleReveal';
 import SessionView from '../session/SessionView';
@@ -226,7 +226,6 @@ function VersePage({
   // Tracks, Experts or Team; kept while a track is open, so Back returns to the same tab.
   const [tab, setTab] = useState<DisciplineTab>('tracks');
   const experts = useDisciplineExperts(discipline.name);
-  const team = useDisciplineTeam(discipline.name);
   const { theme } = useTheme();
   const vibe = vibeFor(discipline.name, theme);
   const sessions = sessionsFor(discipline.name);
@@ -413,7 +412,6 @@ function VersePage({
                   <DisciplineTabs
                     vibe={vibe}
                     tab={tab}
-                    counts={{ tracks: sessions.length, experts: Array.isArray(experts) ? experts.length : undefined, team: team.length }}
                     onChange={setTab}
                   />
                   {canEdit && tab === 'tracks' && (

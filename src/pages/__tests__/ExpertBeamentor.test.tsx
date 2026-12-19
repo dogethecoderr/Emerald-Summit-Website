@@ -159,7 +159,7 @@ test('admins see not-verified experts, verify one, and find them under Verified'
   expect(screen.getByText('Pat Lee')).toBeInTheDocument();
 });
 
-test('admins edit every field of an expert before verifying', async () => {
+test('admins edit every field of an expert but their name before verifying', async () => {
   state.profile = { id: 'admin-1', role: 'admin' };
   const photo = 'https://x.supabase.co/storage/v1/object/public/expert_photos/e1/photo-1.jpg';
   state.dashboard.mockResolvedValue([{
@@ -175,9 +175,9 @@ test('admins edit every field of an expert before verifying', async () => {
   expect(dialog).toHaveTextContent('Once you verify them');
   const save = within(dialog).getByRole('button', { name: 'Save' });
   expect(save).toBeDisabled();
-  const name = within(dialog).getByLabelText('Full name');
-  await user.clear(name);
-  await user.type(name, 'Dr. Ana Rivera');
+  // Only the expert changes their name.
+  expect(within(dialog).getByLabelText('Full name')).toHaveValue('Dr. Rivera');
+  expect(within(dialog).getByLabelText('Full name')).toHaveAttribute('readonly');
   const title = within(dialog).getByLabelText('Job title');
   await user.clear(title);
   await user.type(title, 'Engineer');
@@ -191,13 +191,13 @@ test('admins edit every field of an expert before verifying', async () => {
   await user.type(within(dialog).getByLabelText('Their LinkedIn profile link'), 'linkedin.com/in/ana-rivera');
   expect(within(dialog).getByLabelText('Email')).toHaveAttribute('readonly');
   await user.click(save);
-  expect(state.edit).toHaveBeenCalledWith('e1', 'Dr. Ana Rivera', expect.objectContaining({
+  expect(state.edit).toHaveBeenCalledWith('e1', 'Dr. Rivera', expect.objectContaining({
     title: 'Engineer', company: 'Acme', expertise: 'Robotics', bio: 'I build robots', phone: '5551234567', photo_url: '',
     linkedin_visible: 'yes', linkedin_url: 'https://www.linkedin.com/in/ana-rivera',
   }));
   expect(state.removeOther).toHaveBeenCalledWith('e1', null);
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  expect(screen.getByText('Dr. Ana Rivera')).toBeInTheDocument();
+  expect(screen.getByText('Dr. Rivera')).toBeInTheDocument();
   expect(screen.getByText('"I build robots"')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'linkedin.com/in/ana-rivera' })).toBeInTheDocument();
   expect(state.review).not.toHaveBeenCalled();

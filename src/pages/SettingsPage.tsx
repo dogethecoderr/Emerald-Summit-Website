@@ -16,7 +16,7 @@ import DeleteAccountDialog from '../components/DeleteAccountDialog';
 import ThemeToggle from '../components/ThemeToggle';
 import { useRequireProfile } from '../hooks/useRequireProfile';
 import { useAuth } from '../context/AuthContext';
-import { roleByName, roleLabelFor, USER_ROLES } from '../models/roles';
+import { roleByName, roleLabelFor, SUPPORT_EMAIL, USER_ROLES } from '../models/roles';
 import { deleteMyAccount, saveProfileDetails, signOut, type Profile } from '../services/auth';
 import { formFields } from '../models/profileFields';
 import ProfileFieldInput from '../components/ProfileFieldInput';
@@ -166,6 +166,12 @@ function ProfileSettings({ profile, onSaved }: { profile: Profile; onSaved: () =
           <Input id="profile-email" type="email" value={profile.email} readOnly />
         </div>
         <Button onClick={handleSave} disabled={isSaving || photoBusy}>{isSaving ? 'Saving…' : 'Save profile'}</Button>
+        {profile.role === 'expert' && (
+          <p className="border-t border-border/60 pt-4 text-[13px] text-muted-foreground">
+            If something on your profile looks wrong, you can always email{' '}
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="font-medium text-emerald hover:underline">{SUPPORT_EMAIL}</a>.
+          </p>
+        )}
       </div>
     </div>
   );

@@ -120,15 +120,15 @@ test("the Experts tab lists only this discipline's experts, and Team its leads, 
   });
   experts.list = [expert('e1', 'Dr. Rivera', 'techverse'), expert('e2', 'Pat Lee', 'biosphere')];
   openVerse();
-  const expertsTab = screen.getByRole('tab', { name: /^Experts/ });
-  await within(expertsTab).findByText('1');
-  fireEvent.click(expertsTab);
+  // The tabs carry no counts.
+  expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Tracks', 'Experts', 'Team']);
+  fireEvent.click(screen.getByRole('tab', { name: 'Experts' }));
   const panel = screen.getByRole('tabpanel');
-  expect(within(panel).getByText('Dr. Rivera')).toBeInTheDocument();
+  expect(await within(panel).findByText('Dr. Rivera')).toBeInTheDocument();
   expect(within(panel).queryByText('Pat Lee')).toBeNull();
   expect(within(panel).getByText('1 expert is sharing their time in TechVerse tracks.')).toBeInTheDocument();
 
-  fireEvent.click(screen.getByRole('tab', { name: /^Team/ }));
+  fireEvent.click(screen.getByRole('tab', { name: 'Team' }));
   const names = within(screen.getByRole('tabpanel')).getAllByRole('heading', { level: 4 }).map((h) => h.textContent);
   // TechVerse Engineering's leads come before its track leads.
   expect(names.slice(0, 2).sort()).toEqual(['Guhan Bala', 'Markus Leung']);

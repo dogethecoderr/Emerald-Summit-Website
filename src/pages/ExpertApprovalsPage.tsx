@@ -4,10 +4,11 @@
 // sends the expert a notice (app repo expert_beamentor.sql). Until that SQL
 // runs, the page falls back to the old pending list (fetch_expert_requests).
 //
-// Edit profile lets an admin fix anything an expert filled in (name, photo,
-// title, company, expertise, bio, phone, LinkedIn) before verifying, since
+// Edit profile lets an admin fix anything an expert filled in (photo, title,
+// company, expertise, bio, phone, LinkedIn) before verifying, since
 // verifying is what puts them on the public experts page, track pages and
-// discipline pages (app repo admin_edit_expert.sql).
+// discipline pages (app repo admin_edit_expert.sql). The name and email are
+// shown read-only: only the expert changes their name, in Edit profile.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -226,39 +227,42 @@ function EditExpertDialog({ row, onClose, onSaved }: {
     phone: row.phone ?? '', photo_url: row.photoUrl ?? '',
     linkedin_visible: row.linkedInVisible ?? '', linkedin_url: row.linkedInUrl ?? '',
   }), [row]);
-  const [name, setName] = useState(row.fullName);
   const [answers, setAnswers] = useState<Record<string, string>>(start);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const shownName = row.fullName || row.email;
   const set = (key: string, value: string) => setAnswers((a) => ({ ...a, [key]: value }));
-  const changed = name.trim() !== row.fullName
-    || ADMIN_EXPERT_KEYS.some((k) => (answers[k] ?? '').trim() !== (start[k] ?? ''));
+  const changed = ADMIN_EXPERT_KEYS.some((k) => (answers[k] ?? '').trim() !== (start[k] ?? ''));
 
   const save = async () => {
-    if (!name.trim()) return void toast.error('Name is required.');
     const linkedInError = linkedInProblem(answers, { mustChoose: false });
     if (linkedInError) return void toast.error(linkedInError);
     const details = { ...answers, ...linkedInAnswers(answers) };
     setSaving(true);
     try {
-      if (!(await editExpert(row.userId, name, details))) {
+      // The name goes back unchanged: admins do not edit it.
+      if (!(await editExpert(row.userId, row.fullName, details))) {
         toast(`${shownName} is no longer an expert.`);
         onClose();
         return;
       }
       void removeOtherExpertPhotos(row.userId, details.photo_url || null);
-      toast(`Saved ${name.trim()}'s profile.`);
+      toast(`Saved ${shownName}'s profile.`);
       const value = (k: string) => (details[k] ?? '').trim() || null;
       onSaved({
-        ...row, fullName: name.trim(), title: value('title'), company: value('company'), expertise: value('expertise'),
+        ...row, title: value('title'), company: value('company'), expertise: value('expertise'),
         bio: value('bio'), phone: value('phone'), photoUrl: value('photo_url'),
         linkedInVisible: value('linkedin_visible'), linkedInUrl: value('linkedin_url'),
       });
     } catch (e) {
       // Before admin_edit_expert.sql runs, the function is not there.
-      const missing = e instanceof Error && /admin_edit_expert/.test(e.message);
-      toast.error(missing ? 'Editing experts is not switched on yet. The database update for it needs to run first.' : "Couldn't save that. Try again.");
+      const message = e instanceof Error ? e.message : '';
+      toast.error(/admin_edit_expert/.test(message)
+        ? 'Editing experts is not switched on yet. The database update for it needs to run first.'
+        // The database needs a name to save; only the expert can add one.
+        : /name_required/.test(message)
+          ? 'They have not added their name yet. They need to add it in Edit profile before you can save changes.'
+          : "Couldn't save that. Try again.");
     } finally {
       setSaving(false);
     }
@@ -277,10 +281,6 @@ function EditExpertDialog({ row, onClose, onSaved }: {
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
-          <div>
-            <Label htmlFor="expert-name" className="mb-2 block text-[13px] font-semibold">Full name</Label>
-            <Input id="expert-name" value={name} onChange={(e) => setName(e.target.value)} className="h-12 rounded-xl bg-secondary/40 text-[15px]" />
-          </div>
           <ExpertPhotoInput
             value={answers.photo_url}
             onChange={(url) => set('photo_url', url)}
@@ -300,9 +300,13 @@ function EditExpertDialog({ row, onClose, onSaved }: {
           ))}
           <ExpertLinkedInChoice compact answers={answers} onChange={set} audience="admin" />
           <div>
+            <Label htmlFor="expert-name" className="mb-2 block text-[13px] font-semibold">Full name</Label>
+            <Input id="expert-name" value={row.fullName} placeholder="No name given" readOnly className="h-12 rounded-xl text-[15px] text-muted-foreground" />
+          </div>
+          <div>
             <Label htmlFor="expert-email" className="mb-2 block text-[13px] font-semibold">Email</Label>
             <Input id="expert-email" value={row.email} readOnly className="h-12 rounded-xl text-[15px] text-muted-foreground" />
-            <p className="mt-1.5 text-[12px] text-muted-foreground">The email they sign in with cannot be changed here.</p>
+            <p className="mt-1.5 text-[12px] text-muted-foreground">Only they can change their name, in their own Edit profile. The sign-in email cannot be changed.</p>
           </div>
         </div>
         <DialogFooter>

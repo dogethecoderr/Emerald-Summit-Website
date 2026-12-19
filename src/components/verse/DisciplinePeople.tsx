@@ -45,10 +45,9 @@ export function useDisciplineTeam(discipline: string) {
 }
 
 /** The Tracks / Experts / Team switch, in the discipline's colors. */
-export function DisciplineTabs({ vibe, tab, counts, onChange }: {
+export function DisciplineTabs({ vibe, tab, onChange }: {
   vibe: VerseVibe;
   tab: DisciplineTab;
-  counts: Partial<Record<DisciplineTab, number>>;
   onChange: (tab: DisciplineTab) => void;
 }) {
   return (
@@ -73,7 +72,6 @@ export function DisciplineTabs({ vibe, tab, counts, onChange }: {
             style={active ? { background: vibe.accent, color: vibe.background } : { color: vibe.textDim }}
           >
             {t.label}
-            {counts[t.id] != null && <span className="ml-1.5 font-semibold opacity-75">{counts[t.id]}</span>}
           </button>
         );
       })}

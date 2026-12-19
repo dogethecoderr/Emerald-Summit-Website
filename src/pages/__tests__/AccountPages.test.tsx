@@ -85,6 +85,19 @@ describe('unified profile', () => {
     expect(screen.getByLabelText('Email')).toHaveAttribute('readonly');
   });
 
+  test('experts are told to email support if something on their profile looks wrong', () => {
+    const before = state.profile;
+    const route = <MemoryRouter initialEntries={['/account/edit']}><Routes><Route path="/account/:section" element={<SettingsPage />} /></Routes></MemoryRouter>;
+    const { unmount } = render(route);
+    expect(screen.queryByText(/looks wrong/)).not.toBeInTheDocument();
+    unmount();
+    state.profile = { ...before, role: 'expert', details: { phone: '5551234567', linkedin_visible: 'no' } };
+    render(route);
+    expect(screen.getByText(/If something on your profile looks wrong, you can always email/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'support@ehsacademics.org' })).toHaveAttribute('href', 'mailto:support@ehsacademics.org');
+    state.profile = before;
+  });
+
   test('a volunteer can\'t save without a mobile number, and is told who sees it', async () => {
     const user = userEvent.setup();
     render(<MemoryRouter initialEntries={['/account/edit']}><Routes><Route path="/account/:section" element={<SettingsPage />} /></Routes></MemoryRouter>);
