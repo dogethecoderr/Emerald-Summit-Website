@@ -26,6 +26,14 @@ export function expertTrackNotice(trackTitle: string, verified = true): string {
   return `Your profile will be visible to students on the ${trackTitle} page, its discipline page and our Experts page, where we recognize all our experts.`;
 }
 
+/** expertTrackNotice for the sign-up step, where several tracks are picked at once. */
+export function expertTracksNotice(verified = true): string {
+  if (!verified) {
+    return 'Your profile will be visible to students on the pages of the tracks you pick, their discipline pages and our Experts page once a Summit organizer verifies your BeAMentor clearance.';
+  }
+  return 'Your profile will be visible to students on the pages of the tracks you pick, their discipline pages and our Experts page, where we recognize all our experts.';
+}
+
 /**
  * Where an expert's card (and so their LinkedIn) shows, kept short on purpose:
  * the track pages, the discipline pages' Experts tab, and the Experts page on

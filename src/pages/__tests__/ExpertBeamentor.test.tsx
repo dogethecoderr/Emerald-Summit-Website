@@ -17,6 +17,8 @@ const state = vi.hoisted(() => ({
   updateUser: vi.fn(),
   edit: vi.fn(),
   removeOther: vi.fn(),
+  tracks: vi.fn(),
+  setTracks: vi.fn(),
   meta: {} as Record<string, unknown>,
 }));
 vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({
@@ -52,6 +54,8 @@ vi.mock('../../services/organizer', () => ({
   markExpertQueueSeen: async () => {},
   reviewExpert: (id: string, approve: boolean) => state.review(id, approve),
   editExpert: (id: string, name: string, details: unknown) => state.edit(id, name, details),
+  fetchExpertTracks: () => state.tracks(),
+  setExpertTracks: (id: string, ids: string[]) => state.setTracks(id, ids),
   ADMIN_EXPERT_KEYS: ['title', 'company', 'expertise', 'bio', 'phone', 'photo_url', 'linkedin_visible', 'linkedin_url'],
 }));
 vi.mock('../../lib/supabase', () => ({ supabase: { auth: { updateUser: (a: unknown) => state.updateUser(a) } } }));
@@ -70,6 +74,7 @@ beforeEach(() => {
   state.refresh.mockResolvedValue(undefined);
   state.review.mockResolvedValue(true);
   state.updateUser.mockResolvedValue({ data: {}, error: null });
+  state.tracks.mockResolvedValue({});
   state.meta = {};
 });
 
@@ -80,7 +85,7 @@ test('the BeAMentor step links to BeAMentor and continues only once the box is t
   const user = userEvent.setup();
   render(<MemoryRouter initialEntries={['/expert/beamentor']}><Routes>
     <Route path="/expert/beamentor" element={<BeAMentorPage />} />
-    <Route path="/home" element={<div>Home</div>} />
+    <Route path="/expert/tracks" element={<div>Pick your tracks step</div>} />
   </Routes></MemoryRouter>);
   expect(screen.getByRole('link', { name: /Open BeAMentor/ })).toHaveAttribute('href', BEAMENTOR_URL);
   expect(document.body.textContent).not.toMatch(/'2[56]|Summit 2[56]/);
@@ -93,6 +98,23 @@ test('the BeAMentor step links to BeAMentor and continues only once the box is t
   await user.click(screen.getByRole('checkbox', { name: BEAMENTOR_CHECKBOX }));
   await user.click(go);
   expect(state.mark).toHaveBeenCalled();
+  // Then the last step: picking tracks.
+  expect(await screen.findByText('Pick your tracks step')).toBeInTheDocument();
+});
+
+test('an expert who signed up from a track goes Home (and so back to that track) instead of picking tracks', async () => {
+  const { GUEST_EXPERT_POLICY } = await import('../../models/codeOfConduct');
+  const { rememberReturn } = await import('../../lib/returnAfterSignUp');
+  rememberReturn('/sessions/s1', 's1', 'Marketing');
+  state.profile = { ...expert, code_of_conduct_version: GUEST_EXPERT_POLICY.version };
+  const user = userEvent.setup();
+  render(<MemoryRouter initialEntries={['/expert/beamentor']}><Routes>
+    <Route path="/expert/beamentor" element={<BeAMentorPage />} />
+    <Route path="/expert/tracks" element={<div>Pick your tracks step</div>} />
+    <Route path="/home" element={<div>Home</div>} />
+  </Routes></MemoryRouter>);
+  await user.click(screen.getByRole('checkbox', { name: BEAMENTOR_CHECKBOX }));
+  await user.click(screen.getByRole('button', { name: 'Continue to the app' }));
   expect(await screen.findByText('Home')).toBeInTheDocument();
 });
 
@@ -202,4 +224,71 @@ test('admins edit every field of an expert, name included, before verifying', as
   expect(screen.getByText('"I build robots"')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'linkedin.com/in/ana-rivera' })).toBeInTheDocument();
   expect(state.review).not.toHaveBeenCalled();
+});
+
+test('admins see the tracks an expert picked and move them with Edit tracks', async () => {
+  const { MOCK_SESSIONS } = await import('../../models/sessions');
+  const saved = MOCK_SESSIONS.splice(0, MOCK_SESSIONS.length);
+  const track = (id: string, title: string, start: string, end: string) => ({
+    id, title, track: 'techverse', speaker: '', time: start, location: '', duration: '60 min', description: '',
+    capacity: 30, enrolled: 1, start, end,
+  }) as (typeof MOCK_SESSIONS)[number];
+  MOCK_SESSIONS.push(
+    track('s1', 'Marketing', '12:45', '14:15'),
+    track('s2', 'AI Playground', '12:45', '14:15'),
+    track('s3', 'Psychology', '14:15', '15:00'),
+  );
+  try {
+    state.profile = { id: 'admin-1', role: 'admin' };
+    state.dashboard.mockResolvedValue([{
+      userId: 'e1', fullName: 'Dr. Rivera', email: 'rivera@example.com', expertise: null, bio: null, phone: null,
+      title: null, company: null, photoUrl: null, requestedAt: null, stage: 'not_verified',
+      beamentorSubmittedAt: '2026-11-21T10:00:00Z', verifiedAt: null, verifiedByName: null,
+    }]);
+    state.tracks.mockResolvedValue({ e1: [{ id: 's1', title: 'Marketing' }] });
+    state.setTracks.mockResolvedValue({ outcome: 'saved', added: 1, removed: 1 });
+    const user = userEvent.setup();
+    render(<MemoryRouter><ExpertApprovalsPage /></MemoryRouter>);
+    expect(await screen.findByText('Serving in 1 track')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Marketing' })).toHaveAttribute('href', '/sessions/s1');
+
+    await user.click(screen.getByRole('button', { name: /Edit tracks/ }));
+    const dialog = await screen.findByRole('dialog');
+    const save = within(dialog).getByRole('button', { name: 'Save' });
+    expect(save).toBeDisabled();
+    expect(within(dialog).getByRole('checkbox', { name: 'Marketing' })).toBeChecked();
+    // Move: untick Marketing, tick Psychology.
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Marketing' }));
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Psychology' }));
+    await user.click(save);
+    expect(state.setTracks).toHaveBeenCalledWith('e1', ['s3']);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Psychology' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Marketing' })).not.toBeInTheDocument();
+  } finally {
+    MOCK_SESSIONS.splice(0, MOCK_SESSIONS.length, ...saved);
+  }
+});
+
+test('a refused track save says why and keeps the dialog open', async () => {
+  state.profile = { id: 'admin-1', role: 'admin' };
+  state.dashboard.mockResolvedValue([{
+    userId: 'e1', fullName: 'Dr. Rivera', email: 'rivera@example.com', expertise: null, bio: null, phone: null,
+    title: null, company: null, photoUrl: null, requestedAt: null, stage: 'verified',
+    beamentorSubmittedAt: '2026-11-21T10:00:00Z', verifiedAt: '2026-11-22T10:00:00Z', verifiedByName: 'Sam',
+  }]);
+  state.tracks.mockResolvedValue({ e1: [{ id: 'gone', title: 'Old track' }] });
+  state.setTracks.mockResolvedValue({ outcome: 'full', title: 'Mock Trial' });
+  const user = userEvent.setup();
+  render(<MemoryRouter><ExpertApprovalsPage /></MemoryRouter>);
+  await user.click(await screen.findByRole('tab', { name: /^Verified/ }));
+  // A track missing from the catalog still shows by the name the database gave.
+  expect(await screen.findByText('Old track')).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: /Edit tracks/ }));
+  const dialog = await screen.findByRole('dialog');
+  const open = within(dialog).getAllByRole('checkbox').find((c) => !c.hasAttribute('disabled'))!;
+  await user.click(open);
+  await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+  expect(await within(dialog).findByRole('alert')).toHaveTextContent('"Mock Trial" is full.');
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
 });

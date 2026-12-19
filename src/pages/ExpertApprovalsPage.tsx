@@ -9,8 +9,12 @@
 // verifying is what puts them on the public experts page, track pages and
 // discipline pages (app repo admin_edit_expert.sql). Only admins change an
 // expert's name (experts cannot: expert_name_lock.sql); the email is read-only.
+//
+// Each card lists the tracks the expert serves in (picked at sign-up or on
+// track pages), and Edit tracks lets an admin add, remove or move them
+// (ExpertTracksDialog, app repo expert_tracks_admin.sql).
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import AppShell from '../components/AppShell';
 import PageHeader from '../components/PageHeader';
@@ -24,7 +28,12 @@ import ProfileFieldInput from '../components/ProfileFieldInput';
 import ExpertLinkedInChoice from '../components/ExpertLinkedInChoice';
 import { onboardingFields } from '../models/profileFields';
 import { linkedInAnswers, linkedInProblem } from '../models/expertLinkedIn';
-import { Check, CheckCircle2, Clock, Loader2, Mail, Pencil, Phone, UserRound } from '@/components/icons';
+import { CalendarDays, Check, CheckCircle2, Clock, Loader2, Mail, Pencil, Phone, UserRound } from '@/components/icons';
+import ExpertTracksDialog from '../components/ExpertTracksDialog';
+import { disciplineByName } from '../models/disciplines';
+import { trackTimeLabel } from '../models/expertTracks';
+import { MOCK_SESSIONS } from '../models/sessions';
+import { useSummitContent } from '../services/summitContent';
 import ExpertPhotoInput from '../components/ExpertPhotoInput';
 import LinkedInIcon from '../components/LinkedInIcon';
 import { useRequireRole } from '../hooks/useRequireProfile';
@@ -32,8 +41,8 @@ import { useAuth } from '../context/AuthContext';
 import { formatDeadline } from '../models/registration';
 import { removeOtherExpertPhotos } from '../services/auth';
 import {
-  ADMIN_EXPERT_KEYS, editExpert, fetchExpertDashboard, fetchExpertRequests, markExpertQueueSeen, reviewExpert,
-  type ExpertDashboardRow, type ExpertStage,
+  ADMIN_EXPERT_KEYS, editExpert, fetchExpertDashboard, fetchExpertRequests, fetchExpertTracks, markExpertQueueSeen,
+  reviewExpert, type ExpertDashboardRow, type ExpertStage, type ExpertTrackRef,
 } from '../services/organizer';
 import { cn } from '@/lib/utils';
 
@@ -65,11 +74,16 @@ export default function ExpertApprovalsPage() {
   const [tab, setTab] = useState<ExpertStage>('not_verified');
   const [declining, setDeclining] = useState<ExpertDashboardRow | null>(null);
   const [editing, setEditing] = useState<ExpertDashboardRow | null>(null);
+  const [editingTracks, setEditingTracks] = useState<ExpertDashboardRow | null>(null);
+  // Each expert's tracks; null until loaded, or before expert_tracks_admin.sql runs.
+  const [tracks, setTracks] = useState<Record<string, ExpertTrackRef[]> | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  useSummitContent();
 
   const load = useCallback(() => {
     setError(null);
     loadExperts().then(setExperts).catch(() => setError("Couldn't load the experts."));
+    fetchExpertTracks().then(setTracks).catch(() => setTracks(null));
   }, []);
   useEffect(() => {
     if (!ready) return;
@@ -177,11 +191,15 @@ export default function ExpertApprovalsPage() {
                   </p>
                 )}
                 <StageLine row={r} />
+                {tracks && <TrackList tracks={tracks[r.userId] ?? []} />}
               </div>
             </div>
             <div className="mt-3 flex flex-wrap justify-end gap-2">
-              <Button variant="ghost" disabled={busy === r.userId} onClick={() => setEditing(r)} className="mr-auto gap-1.5">
+              <Button variant="ghost" disabled={busy === r.userId} onClick={() => setEditing(r)} className="gap-1.5">
                 <Pencil className="h-4 w-4" /> Edit profile
+              </Button>
+              <Button variant="ghost" disabled={busy === r.userId} onClick={() => setEditingTracks(r)} className="mr-auto gap-1.5">
+                <CalendarDays className="h-4 w-4" /> Edit tracks
               </Button>
               {r.stage !== 'verified' && (
                 <>
@@ -194,6 +212,22 @@ export default function ExpertApprovalsPage() {
         ))}
       </div>
       {editing && <EditExpertDialog row={editing} onClose={() => setEditing(null)} onSaved={saved} />}
+      {editingTracks && (
+        <ExpertTracksDialog
+          userId={editingTracks.userId}
+          name={editingTracks.fullName || editingTracks.email}
+          trackIds={(tracks?.[editingTracks.userId] ?? []).map((t) => t.id)}
+          onClose={() => setEditingTracks(null)}
+          onSaved={(ids) => {
+            const userId = editingTracks.userId;
+            setTracks((all) => ({
+              ...(all ?? {}),
+              [userId]: ids.map((id) => ({ id, title: MOCK_SESSIONS.find((s) => s.id === id)?.title ?? '' })),
+            }));
+            setEditingTracks(null);
+          }}
+        />
+      )}
       <Dialog open={declining != null} onOpenChange={(o) => !o && setDeclining(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
@@ -317,6 +351,36 @@ function EditExpertDialog({ row, onClose, onSaved }: {
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** The tracks an expert serves in, earliest first, each linking to its page. */
+function TrackList({ tracks }: { tracks: ExpertTrackRef[] }) {
+  if (tracks.length === 0) {
+    return <p className="mt-2 text-sm text-muted-foreground">No tracks picked yet.</p>;
+  }
+  const rows = tracks
+    .map((t) => ({ ...t, session: MOCK_SESSIONS.find((s) => s.id === t.id) }))
+    .sort((a, b) => (a.session?.start ?? '99').localeCompare(b.session?.start ?? '99') || a.title.localeCompare(b.title));
+  return (
+    <div className="mt-3">
+      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        {tracks.length === 1 ? 'Serving in 1 track' : `Serving in ${tracks.length} tracks`}
+      </p>
+      <ul className="mt-1.5 space-y-1">
+        {rows.map(({ id, title, session }) => {
+          const color = disciplineByName(session?.track)?.color;
+          const time = session ? trackTimeLabel(session) : null;
+          return (
+            <li key={id} className="flex min-w-0 items-center gap-2 text-sm">
+              <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-muted-foreground" style={color ? { backgroundColor: color } : undefined} />
+              <Link to={`/sessions/${id}`} className="truncate font-medium hover:underline">{session?.title ?? title}</Link>
+              {time && <span className="shrink-0 text-muted-foreground">{time}</span>}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 

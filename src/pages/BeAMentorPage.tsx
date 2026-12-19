@@ -1,7 +1,8 @@
 // The expert's last sign-up step, after the Guest Expert Policy: apply for
 // BeAMentor clearance (a Dublin Unified requirement), then tick that it was
 // submitted. Ticking gives full access; a banner then waits for an organizer
-// to verify it (models/beamentor.ts, app repo expert_beamentor.sql).
+// to verify it (models/beamentor.ts, app repo expert_beamentor.sql). It then
+// goes on to Pick your tracks (/expert/tracks).
 import { useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -15,6 +16,7 @@ import {
 } from '../models/beamentor';
 import AuthLayout, { AUTH_ENTER, authStagger } from '../components/AuthLayout';
 import { roleChangedPath } from '../services/roleChange';
+import { pendingReturn } from '../lib/returnAfterSignUp';
 import { roleByName, USER_ROLES } from '../models/roles';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -63,7 +65,10 @@ export default function BeAMentorPage() {
     try {
       await markBeamentorSubmitted();
       await refreshProfile();
-      navigate('/home', { replace: true });
+      // Then the last step: pick the tracks to serve in (ExpertTracksPage),
+      // unless they signed up from a track's Add to my day: Home sends them
+      // back to that track instead (ReturnAfterSignUp).
+      navigate(pendingReturn() ? '/home' : '/expert/tracks', { replace: true });
     } catch {
       setError("Couldn't save that. Check your connection and try again.");
     } finally {

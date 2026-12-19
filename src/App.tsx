@@ -28,6 +28,7 @@ const VolunteerHoursPage = lazyPage(() => import('./pages/VolunteerHoursPage'));
 const ExpertApprovalsPage = lazyPage(() => import('./pages/ExpertApprovalsPage'));
 const TeamProfilesPage = lazyPage(() => import('./pages/TeamProfilesPage'));
 const BeAMentorPage = lazyPage(() => import('./pages/BeAMentorPage'));
+const ExpertTracksPage = lazyPage(() => import('./pages/ExpertTracksPage'));
 const RoomsPage = lazyPage(() => import('./pages/RoomsPage'));
 const MetricsPage = lazyPage(() => import('./pages/MetricsPage'));
 const SummitFollowupPage = lazyPage(() => import('./pages/SummitFollowupPage'));
@@ -89,6 +90,7 @@ export default function App() {
           <Route path="/admin/experts" element={<ExpertApprovalsPage />} />
           <Route path="/admin/team" element={<TeamProfilesPage />} />
           <Route path="/expert/beamentor" element={<BeAMentorPage />} />
+          <Route path="/expert/tracks" element={<ExpertTracksPage />} />
           <Route path="/admin/rooms" element={<RoomsPage />} />
           <Route path="/admin/metrics" element={<MetricsPage />} />
           <Route path="/admin/photo-permission" element={<PhotoPermissionPage />} />

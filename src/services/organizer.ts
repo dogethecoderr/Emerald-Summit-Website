@@ -4,6 +4,7 @@
 import { supabase } from '../lib/supabase';
 import { conflictKindFrom, parseStringMap, type ConflictKind, type ParticipationType } from '../models/registration';
 import { summitMetricsFrom, type SummitMetrics } from '../models/metrics';
+import { expertTracksResultFrom, type ExpertTracksResult } from '../models/expertTracks';
 
 function client() {
   if (!supabase) throw new Error('This needs the Summit database.');
@@ -325,6 +326,35 @@ export async function editExpert(
     p_user_id: userId, p_full_name: fullName.trim(), p_details: clean,
   });
   return res === 'ok';
+}
+
+/** A track an expert serves in, as admin_expert_tracks lists it. */
+export interface ExpertTrackRef {
+  id: string;
+  title: string;
+}
+
+/**
+ * Every expert's tracks, by expert id (app repo expert_tracks_admin.sql,
+ * admins only). Throws before that SQL has run.
+ */
+export async function fetchExpertTracks(): Promise<Record<string, ExpertTrackRef[]>> {
+  const rows = await rpc<Record<string, unknown>[] | null>('admin_expert_tracks');
+  const byExpert: Record<string, ExpertTrackRef[]> = {};
+  for (const r of rows ?? []) {
+    (byExpert[String(r.user_id)] ??= []).push({ id: String(r.session_id), title: text(r.title) ?? '' });
+  }
+  return byExpert;
+}
+
+/**
+ * Sets the tracks an expert serves in to exactly `sessionIds`, in one save, so
+ * a move is a single call (admin_set_expert_tracks). The expert gets one
+ * notice listing what changed.
+ */
+export async function setExpertTracks(userId: string, sessionIds: string[]): Promise<ExpertTracksResult> {
+  const res = await rpc<unknown>('admin_set_expert_tracks', { p_user_id: userId, p_session_ids: sessionIds });
+  return expertTracksResultFrom(res);
 }
 
 /** Clears the admin's badge for waiting experts. */
