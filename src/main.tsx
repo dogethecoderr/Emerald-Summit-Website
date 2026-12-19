@@ -10,6 +10,7 @@ import { NotificationsProvider } from './context/NotificationsContext';
 import { Toaster } from '@/components/ui/sonner';
 import App from './App';
 import RootErrorBoundary from './components/RootErrorBoundary';
+import ReturnAfterSignUp from './components/ReturnAfterSignUp';
 import { loadSummitContent } from './services/summitContent';
 import { installDiagnostics } from './lib/diagnostics';
 import { installStaleBuildReload } from './lib/staleBuild';
@@ -39,6 +40,8 @@ createRoot(document.getElementById('root')!).render(
           <NotificationsProvider>
             <AnnouncementsProvider>
               <App />
+              {/* Back to the track a signed-out visitor tried to add, once they have signed up. */}
+              <ReturnAfterSignUp />
               <Toaster position="bottom-center" />
             </AnnouncementsProvider>
           </NotificationsProvider>

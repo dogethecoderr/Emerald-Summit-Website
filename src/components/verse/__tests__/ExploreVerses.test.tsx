@@ -3,7 +3,8 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { expect, test, vi } from 'vitest';
 
 vi.mock('../../../lib/supabase', () => ({ supabase: null, isSupabaseConfigured: false }));
-vi.mock('../../../context/AuthContext', () => ({ useAuth: () => ({ profile: null }) }));
+const auth = vi.hoisted(() => ({ session: null as null | { user: { id: string } } }));
+vi.mock('../../../context/AuthContext', () => ({ useAuth: () => ({ profile: null, session: auth.session }) }));
 vi.mock('../../../context/ThemeContext', () => ({ useTheme: () => ({ theme: 'light' }) }));
 vi.mock('../FlowingBorder', () => ({ default: () => null }));
 vi.mock('../../../context/ScheduleContext', () => ({
@@ -87,6 +88,7 @@ test('a Discover chip can open the discipline straight on a session', () => {
 });
 
 test('the Summit logo takes you home from a discipline and from a track inside it', () => {
+  auth.session = { user: { id: 'me' } };
   render(
     <MemoryRouter initialEntries={['/disciplines?verse=techverse']}>
       <Routes>
@@ -111,6 +113,25 @@ test('the Summit logo takes you home from a discipline and from a track inside i
   fireEvent.click(home());
   expect(screen.getByText('dashboard')).toBeInTheDocument();
   expect(screen.queryByRole('dialog')).toBeNull();
+  auth.session = null;
+});
+
+test('signed out (browsing from the landing page), the Summit logo goes to the landing page', () => {
+  render(
+    <MemoryRouter initialEntries={['/?verse=techverse']}>
+      <Routes>
+        <Route
+          path="/"
+          element={
+            <VersePortalProvider mine={new Set()} canSchedule={false}>
+              <p>landing</p>
+            </VersePortalProvider>
+          }
+        />
+      </Routes>
+    </MemoryRouter>,
+  );
+  expect(screen.getByRole('link', { name: 'Emerald Summit ’27, back to home' })).toHaveAttribute('href', '/');
 });
 
 test("the Experts tab lists only this discipline's experts, and Team its leads, discipline leads first", async () => {

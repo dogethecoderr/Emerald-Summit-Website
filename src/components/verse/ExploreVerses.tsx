@@ -247,7 +247,9 @@ function VersePage({
   const [params, setParams] = useSearchParams();
   const sessionId = params.get('session');
   const shown = sessionId ? MOCK_SESSIONS.find((s) => s.id === sessionId) : undefined;
-  const [addFor, setAddFor] = useState<string | null>(null);
+  // Coming back from sign-up (ReturnAfterSignUp) opens "Add to my day" on the track.
+  const [addFor, setAddFor] = useState<string | null>(() =>
+    (location.state as { add?: boolean } | null)?.add && sessionId ? sessionId : null);
   const clickPoint = useRef<Origin | null>(null);
   const listScroll = useRef(0);
   const firstPaint = useRef(true);
@@ -358,7 +360,8 @@ function VersePage({
       role="dialog"
       aria-modal="true"
       aria-label={shown ? shown.title : discipline.label}
-      className="fixed inset-0 z-50 overflow-hidden"
+      // verse-portal: the landing page's navbar hides while this is open (landing.css).
+      className="verse-portal fixed inset-0 z-50 overflow-hidden"
       style={{ background: vibe.background, color: vibe.text }}
     >
       <DisciplineWorld
@@ -387,7 +390,13 @@ function VersePage({
                 <SessionView
                   id={sessionId}
                   wantsAdd={addFor === sessionId}
-                  onAddHandled={() => setAddFor(null)}
+                  onAddHandled={() => {
+                    setAddFor(null);
+                    // Don't open it again on a reload.
+                    if ((location.state as { add?: boolean } | null)?.add) {
+                      navigate({ search: location.search }, { replace: true, state: null });
+                    }
+                  }}
                   onOpenSession={(id, opts) => openSession(id, opts)}
                 />
               </div>

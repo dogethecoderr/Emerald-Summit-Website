@@ -6,7 +6,6 @@ import { markIntroPlayed, shouldPlayIntro } from '../components/introSession';
 import LandingNav from '../components/LandingNav';
 import SkyVideo from '../components/SkyVideo';
 import FaqSection from '../components/FaqSection';
-import OrbitalUniverses from '../components/OrbitalUniverses';
 import PhotoMosaic from '../components/PhotoMosaic';
 import LandingFooter from '../components/LandingFooter';
 import DonateSection from '../landing/DonateSection';
@@ -20,6 +19,7 @@ import { useIsTouchScreen } from '../lib/device';
 import '../landing/landing.css';
 import { SUMMIT_ABOUT, SUMMIT_DATE_LABEL, SUMMIT_HOURS, VENUE } from '../models/summitFacts';
 import LineupPreview from '../landing/LineupPreview';
+import LandingDisciplines from '../landing/LandingDisciplines';
 import { usePageMeta, useJsonLd } from '../lib/pageMeta';
 
 const CONTACT_EMAIL = 'contact@ehsacademics.org';
@@ -495,8 +495,8 @@ export default function WelcomePage() {
           </div>
         </section>
 
-        {/* The lineup: a scroll-driven orbit of the six disciplines and their tracks. */}
-        <OrbitalUniverses />
+        {/* The app's own Disciplines tab: every discipline and track, and a calendar of them, open to everyone. */}
+        <LandingDisciplines />
 
         {/* Who makes the Summit happen: previews of the Lineup page's Keynote, Sponsors, Experts and Team, each opening it. */}
         <LineupPreview />

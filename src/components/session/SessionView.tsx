@@ -3,7 +3,6 @@
 // managers and its editors also get Participants, Experts, Volunteers and
 // Metrics. Every write goes through the same RPCs as the app.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -66,6 +65,7 @@ import { SessionEditorDialog } from '../verse/ContentEditors';
 import { fetchSessionPhotos, splitHero, type SessionPhoto } from '../../services/sessionPhotos';
 import { suggestedSessions } from '../../models/suggested';
 import SuggestedSessionCard from './SuggestedSessionCard';
+import SignUpToAddDialog from './SignUpToAddDialog';
 import { REGISTRATION_CLOSED_MESSAGE, TBD, useSiteSwitches } from '../../services/siteSwitches';
 import { awaitingBeamentorVerification } from '../../models/beamentor';
 import { SCHEDULE_CONFLICT_MESSAGE, useScheduleConflict } from '../../hooks/useScheduleConflict';
@@ -160,6 +160,8 @@ export default function SessionView({
   const [removing, setRemoving] = useState<TeamMember | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [photoSet, setPhotoSet] = useState<{ sessionId: string; photos: SessionPhoto[] } | null>(null);
+  // Signed out: "Add to my day" asks them to sign up first.
+  const [askSignUp, setAskSignUp] = useState(false);
 
   const sessionId = session?.id;
   // Loads can finish out of order (participant, then removed, then participant again);
@@ -207,6 +209,12 @@ export default function SessionView({
   useEffect(() => {
     if (!wantsAdd || !session || schedule.loading || loadingProfile || !switches.loaded) return;
     onAddHandled?.();
+    // Signed out, a + still opens the track: then ask them to sign up.
+    if (auth == null) {
+      if (!switches.registrationOpen) toast(REGISTRATION_CLOSED_MESSAGE);
+      else setAskSignUp(true);
+      return;
+    }
     if (signedIn && !registeredType && !managing && !waitingExpert) {
       if (session && clashes(session) && switches.registrationOpen) toast(SCHEDULE_CONFLICT_MESSAGE);
       else void startAdd();
@@ -602,7 +610,29 @@ export default function SessionView({
       <div className="space-y-3">
         {!signedIn ? (
           auth == null ? (
-            <Button asChild className="mr-3 bg-emerald text-white hover:bg-emerald-deep"><Link to="/roles">Sign in to add this to your day</Link></Button>
+            switches.registrationOpen ? (
+              <Button onClick={() => setAskSignUp(true)} className="mr-3 bg-emerald text-white hover:bg-emerald-deep">
+                <Plus className="h-4 w-4" /> Add to my day
+              </Button>
+            ) : (
+              <span className="group relative mr-3 inline-block">
+                <Button
+                  aria-disabled="true"
+                  aria-describedby="add-blocked-tip"
+                  onClick={() => toast(REGISTRATION_CLOSED_MESSAGE)}
+                  className="cursor-not-allowed bg-muted text-muted-foreground shadow-none hover:bg-muted"
+                >
+                  <Plus className="h-4 w-4" /> Add to my day
+                </Button>
+                <span
+                  id="add-blocked-tip"
+                  role="tooltip"
+                  className="pointer-events-none absolute bottom-full left-0 mb-2 w-max max-w-[18rem] rounded-lg bg-foreground px-2.5 py-1 text-[12px] font-semibold text-background opacity-0 shadow-md transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+                >
+                  {REGISTRATION_CLOSED_MESSAGE}
+                </span>
+              </span>
+            )
           ) : null
         ) : waitingExpert ? (
           <p className="rounded-xl bg-muted/60 px-4 py-3 text-sm">An organizer has to approve your expert account before you can add tracks.</p>
@@ -717,6 +747,7 @@ export default function SessionView({
         </Tabs>
       ) : about}
 
+      <SignUpToAddDialog open={askSignUp} sessionId={s.id} trackTitle={s.title} onClose={() => setAskSignUp(false)} />
       {/* Add to my day: the role's choices, like the app's bottom sheet. */}
       <ExpertTrackDialog
         open={expertConfirm}

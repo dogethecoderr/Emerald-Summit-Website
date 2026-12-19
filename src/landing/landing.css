@@ -18,7 +18,7 @@
 /* Hallmark · dismissed 58 · the hero's second text block is the date, hours and place, which an attend page owes its first screen; the finish review asked for it */
 /* Hallmark · dismissed 54 · the hero section is labelled by its own h1, rendered through motion.h1 */
 /* Hallmark · dismissed F20 · the mosaic's large tile spans both rows, so its 2 + 1 is one tall frame beside two stacked ones, not an orphan */
-/* Hallmark · answered F8 · one scroll pattern on the page: the pinned universe orbit, a scrub through framer-motion's useScroll kept from the owner's OrbitalUniverses; phones and reduced motion get the static index */
+/* Hallmark · answered F8 · the pinned universe orbit is gone: at the owner's request the Disciplines section is now the app's own Disciplines tab (panels and calendar), open to signed-out visitors */
 /* Hallmark · dropped getElementById('about') · the hero's scroll cue, which 66 names; the nav's About link does the same · the owner later asked for a Learn more button beside Get started that scrolls to About */
 /* Hallmark · dropped 1day · the figure is kept as a dl, label in the dt and 1 in the dd, so it reads Day 1 in the markup */
 /* Hallmark · dropped the hero's discipline strip · 63 and 64 name its status dots and mono; the six universes are an index lower down */
@@ -343,96 +343,14 @@
   .lp-mosaic { min-height: 0; }
 }
 
-/* ───────────── Which universe is yours? An index of six ───────────── */
-.lp-universes { border-top: 1px solid var(--color-rule); }
-.lp-uni { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--color-ink); }
-.lp-uni__row { padding-block: var(--space-xl); border-bottom: 1px solid var(--color-rule); align-items: baseline; }
-.lp-uni__name { grid-column: 1 / span 4; font-size: var(--text-3xl); line-height: 1; }
-.lp-uni__name::before { content: ""; display: block; width: var(--space-2xl); height: var(--space-2xs); margin-bottom: var(--space-md); border-radius: var(--radius-pill); background: var(--uni, var(--color-accent)); }
-.lp-uni__desc { grid-column: 5 / span 3; color: var(--color-ink-2); }
-.lp-uni__tracks { grid-column: 8 / span 5; display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-lg); margin: 0; padding: 0; list-style: none; color: var(--color-ink); }
-.lp-uni__tech-tracks { grid-column: 8 / span 5; min-width: 0; }
-/* TechVerse keeps CS left and Engineering right, with matching formats on shared rows. */
-.lp-tech-tracks { width: 100%; table-layout: fixed; border-collapse: collapse; color: var(--color-ink); }
-.lp-tech-tracks th, .lp-tech-tracks td { width: 50%; padding: var(--space-sm) 0; vertical-align: top; text-align: left; overflow-wrap: anywhere; }
-.lp-tech-tracks th:first-child, .lp-tech-tracks td:first-child { padding-right: var(--space-md); }
-.lp-tech-tracks th { color: var(--color-muted); font: 600 var(--text-sm)/1.35 var(--font-body); }
-.lp-tech-tracks td { border-top: 1px solid var(--color-rule); }
-.lp-tech-tracks__other { margin: var(--space-sm) 0 0; padding: 0; list-style: none; }
-.lp-tech-tracks__other li { padding-block: var(--space-sm); border-top: 1px solid var(--color-rule); overflow-wrap: anywhere; }
-@media (max-width: 60rem) {
-  .lp-uni__row { row-gap: var(--space-sm); }
-  .lp-uni__name, .lp-uni__desc, .lp-uni__tracks, .lp-uni__tech-tracks { grid-column: 1 / -1; }
-}
-@media (max-width: 40rem) {
-  .lp-uni__tracks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-xs) var(--space-md); }
-}
+/* ───────────── Disciplines: the app's own Disciplines tab (DisciplinesExplorer), open to everyone ───────────── */
+.lp-disciplines { border-top: 1px solid var(--color-rule); }
+.lp-disciplines .lp-head { margin-bottom: var(--space-xl); }
+.lp-disciplines .lp-head > div:first-child { display: grid; gap: var(--space-sm); }
+/* A discipline or track page opened from here covers the screen: the navbar (z 300) would sit on top of it and its dialogs. */
+body:has(.verse-portal) .lp-nav { visibility: hidden; }
 
-/* ───────────── Which universe is yours? The orbit: pinned while the scroll turns the ring ───────────── */
-.lp-orbit { position: relative; height: 420svh; background: var(--color-night); color: var(--color-night-ink); }
-.lp-orbit__pin { position: sticky; top: var(--bar-h); display: flex; align-items: center; height: calc(100svh - var(--bar-h)); overflow: hidden; }
-/* The discipline's glow: a soft pool of its color behind the planets and a fainter one behind its tracks. --orbit-glow is a
-   registered color, so it fades from one discipline's color to the next (two radial gradients repainted only during that
-   0.7 s fade, nothing while it rests). */
-@property --orbit-glow { syntax: "<color>"; inherits: true; initial-value: transparent; }
-.lp-orbit__pin { transition: --orbit-glow 700ms var(--ease-out); }
-.lp-orbit__pin::before { content: ""; position: absolute; inset: 0; pointer-events: none; background:
-  radial-gradient(55% 60% at 28% 52%, color-mix(in oklab, var(--orbit-glow) 26%, transparent), transparent 72%),
-  radial-gradient(45% 45% at 76% 46%, color-mix(in oklab, var(--orbit-glow) 12%, transparent), transparent 70%); }
-.lp-orbit__inner { position: relative; align-items: center; width: 100%; }
-.lp-orbit__stage { grid-column: 1 / span 6; position: relative; width: min(100%, 560px, calc(100svh - var(--bar-h) - var(--space-3xl))); aspect-ratio: 1; justify-self: center; }
-.lp-orbit__ring { position: absolute; inset: 8%; border: 1px solid color-mix(in oklab, var(--orbit-glow) 35%, var(--color-night-rule)); border-radius: var(--radius-pill); }
-.lp-orbit__wheel { position: absolute; inset: 0; }
-.lp-orbit__planets3d { position: absolute; inset: 0; pointer-events: none; }
-/* The slot is the planet's centre on the ring. The planet (52px, PLANET_RADIUS in OrbitPlanets3D) is centred on it, and the
-   label hangs just below the planet's edge, dropping further when the planet at the top grows to 1.7× (ACTIVE_SCALE), so a
-   planet never covers its own name. The drop is a transform, so it never triggers layout. */
-.lp-orbit__slot { position: absolute; width: 0; height: 0; }
-.lp-orbit__body { position: relative; width: 0; height: 0; }
-.lp-orbit__planet { position: absolute; left: -26px; top: -26px; display: block; width: 52px; height: 52px; border-radius: var(--radius-pill); background: var(--uni); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-night-ink) 25%, transparent); }
-.lp-orbit__label { position: absolute; left: 0; top: 0; font-size: var(--text-sm); color: var(--color-night-muted); white-space: nowrap; transform: translate(-50%, 36px); transition: color var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out); }
-.lp-orbit__label.is-active { color: var(--color-night-ink); transform: translate(-50%, 56px); }
-.lp-orbit__core { position: absolute; left: 50%; top: 50%; width: 22%; aspect-ratio: 1; transform: translate(-50%, -50%); }
-.lp-orbit__panel { grid-column: 8 / span 5; display: grid; gap: var(--space-xl); align-content: center; }
-.lp-orbit__panel h2 { color: var(--color-night-ink); }
-.lp-orbit__index { display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-md); padding-bottom: var(--space-lg); border-bottom: 1px solid var(--color-night-rule); }
-.lp-orbit__pick { min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--color-night-muted); font: 500 var(--text-md)/1 var(--font-body); text-decoration: underline; text-decoration-color: transparent; text-decoration-thickness: 2px; text-underline-offset: 0.45em; cursor: pointer; transition: color var(--dur-short) var(--ease-out), text-decoration-color var(--dur-short) var(--ease-out); }
-.lp-orbit__pick:hover { color: var(--color-night-ink); }
-.lp-orbit__pick:active { transform: translateY(1px); }
-.lp-orbit__pick[aria-current="true"] { color: var(--color-night-ink); text-decoration-color: var(--uni); }
-.lp-orbit__detail { display: grid; gap: var(--space-md); min-height: 300px; align-content: start; }
-.lp-orbit__name { font-size: var(--text-display-s); line-height: 1; color: var(--uni); max-width: none; }
-.lp-orbit__desc { font-size: var(--text-lead); color: var(--color-night-ink-2); }
-.lp-orbit__tracks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--gap-columns); margin: var(--space-xs) 0 0; padding: 0; list-style: none; }
-.lp-orbit__tracks li { padding-block: var(--space-sm); border-top: 1px solid var(--color-night-rule); color: var(--color-night-ink); }
-.lp-orbit__tech-tracks { min-width: 0; }
-.lp-orbit__tech-tracks .lp-tech-tracks { color: var(--color-night-ink); }
-.lp-orbit__tech-tracks .lp-tech-tracks th { color: var(--color-night-ink-2); }
-.lp-orbit__tech-tracks .lp-tech-tracks td, .lp-orbit__tech-tracks .lp-tech-tracks__other li { border-color: var(--color-night-rule); }
-.lp-orbit__tech-tracks .lp-tech-tracks__other { color: var(--color-night-ink); }
-@media (max-width: 60rem) {
-  .lp-orbit__stage { grid-column: 1 / span 5; }
-  .lp-orbit__panel { grid-column: 6 / span 7; gap: var(--space-lg); }
-  .lp-orbit__tracks { grid-template-columns: minmax(0, 1fr); }
-}
-@media (max-width: 48rem) {
-  .lp-orbit__pin { align-items: flex-start; padding-top: var(--space-lg); }
-  .lp-orbit__inner { row-gap: var(--space-md); align-content: start; }
-  .lp-orbit__stage, .lp-orbit__panel { grid-column: 1 / -1; }
-  .lp-orbit__stage { order: 2; width: min(78%, 36svh); margin-top: var(--space-xl); }
-  .lp-orbit__panel { display: contents; }
-  .lp-orbit__panel h2 { order: 1; grid-column: 1 / -1; font-size: var(--text-2xl); }
-  .lp-orbit__index { display: none; }
-  .lp-orbit__detail { order: 3; grid-column: 1 / -1; min-height: 0; gap: var(--space-xs); }
-  .lp-orbit__name { font-size: var(--text-2xl); }
-  .lp-orbit__desc { font-size: var(--text-md); }
-  .lp-orbit__tracks { grid-template-columns: repeat(2, minmax(0, 1fr)); font-size: var(--text-sm); }
-  .lp-orbit__tracks li { padding-block: var(--space-xs); }
-  .lp-orbit__tech-tracks { font-size: var(--text-sm); }
-  .lp-orbit__tech-tracks .lp-tech-tracks th, .lp-orbit__tech-tracks .lp-tech-tracks td { padding-block: var(--space-xs); }
-  .lp-orbit__label { font-size: var(--text-xs); }
-}
-@media (prefers-reduced-motion: reduce) { .lp-orbit__label, .lp-orbit__pick, .lp-roles__list h3 { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .lp-roles__list h3 { transition: none; } }
 
 /* ───────────── What does the day look like? A rail of the owner's photographs ───────────── */
 .lp-rail { display: grid; grid-auto-flow: column; grid-auto-columns: auto; gap: var(--gap-columns); margin: 0; padding: 0 max(var(--gutter), calc((100% - var(--container)) / 2 + var(--gutter))); list-style: none; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: max(var(--gutter), calc((100% - var(--container)) / 2 + var(--gutter))); overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: var(--color-muted) transparent; }
