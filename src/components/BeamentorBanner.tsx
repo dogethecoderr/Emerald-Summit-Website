@@ -3,48 +3,20 @@
 // back: the dismissal is saved on their account (auth user_metadata), so a
 // reload, another browser or another device keeps it hidden. A copy in
 // localStorage hides it at once, before the account save finishes.
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Clock, X } from '@/components/icons';
 import { useAuth } from '../context/AuthContext';
 import { awaitingBeamentorVerification } from '../models/beamentor';
-import { supabase } from '../lib/supabase';
+import { useAccountDismissal } from '../hooks/useAccountDismissal';
 
 /** The user_metadata flag set when an expert closes the banner. */
 export const BANNER_DISMISSED_FLAG = 'beamentor_banner_dismissed';
 
-const dismissedKey = (userId: string) => `${BANNER_DISMISSED_FLAG}:${userId}`;
-// Used when storage is blocked, so the X still holds for this tab.
-const dismissedInMemory = new Set<string>();
-
-function dismissedOnThisBrowser(userId: string): boolean {
-  if (dismissedInMemory.has(userId)) return true;
-  try {
-    return localStorage.getItem(dismissedKey(userId)) === '1';
-  } catch {
-    return false;
-  }
-}
-
 export default function BeamentorBanner() {
-  const { session, profile } = useAuth();
-  const userId = profile?.id ?? '';
-  const onAccount = session?.user?.user_metadata?.[BANNER_DISMISSED_FLAG] === true;
-  const [dismissed, setDismissed] = useState(() => (userId ? dismissedOnThisBrowser(userId) : false));
+  const { profile } = useAuth();
+  const [dismissed, dismiss] = useAccountDismissal(BANNER_DISMISSED_FLAG);
 
-  if (!userId || onAccount || dismissed || !awaitingBeamentorVerification(profile)) return null;
-
-  const dismiss = () => {
-    dismissedInMemory.add(userId);
-    try {
-      localStorage.setItem(dismissedKey(userId), '1');
-    } catch {
-      // Storage blocked: the in-memory copy covers this tab.
-    }
-    setDismissed(true);
-    // Best effort: if this fails, this browser still remembers.
-    void supabase?.auth.updateUser({ data: { [BANNER_DISMISSED_FLAG]: true } }).catch(() => {});
-  };
+  if (dismissed || !awaitingBeamentorVerification(profile)) return null;
 
   return (
     <div role="status" className="mb-6 flex items-start gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm">
