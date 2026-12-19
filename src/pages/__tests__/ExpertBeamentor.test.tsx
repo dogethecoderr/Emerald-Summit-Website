@@ -136,8 +136,10 @@ test('the waiting banner shows until verified, and the X hides it for good, on t
   const user = userEvent.setup();
   const { unmount } = render(<MemoryRouter><BeamentorBanner /></MemoryRouter>);
   expect(screen.getByRole('status')).toHaveTextContent('waiting to be verified by a Summit organizer');
-  expect(screen.getByRole('status')).toHaveTextContent('Until then, you may register for tracks to serve as an expert in.');
-  expect(screen.getByRole('link', { name: 'Register' })).toHaveAttribute('href', '/disciplines');
+  expect(screen.getByRole('status')).toHaveTextContent('You will get a notification once it is verified.');
+  // No Register button or "Until then" line since Dec 19, 2026.
+  expect(screen.getByRole('status')).not.toHaveTextContent('Until then');
+  expect(screen.queryByRole('link', { name: 'Register' })).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Dismiss' }));
   expect(screen.queryByRole('status')).not.toBeInTheDocument();
   expect(state.updateUser).toHaveBeenCalledWith({ data: { beamentor_banner_dismissed: true } });
