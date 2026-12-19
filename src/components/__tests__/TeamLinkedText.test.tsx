@@ -18,12 +18,12 @@ test('renders clickable track names without changing any paragraph characters', 
   expect(screen.getByRole('link', { name: 'CADathon' })).toHaveAttribute('href', '/team/tracks/cadathon');
 });
 
-test('on the public page a discipline opens the landing Disciplines section; in the portal, the discipline itself', () => {
+test('a discipline opens its own page, on the public page too (it no longer needs sign-in)', () => {
   const mentions = [{ text: 'BioSphere', target: 'biosphere' as const }];
   const { unmount } = render(
     <MemoryRouter initialEntries={['/lineup']}><TeamLinkedText text="I lead BioSphere." mentions={mentions} /></MemoryRouter>,
   );
-  expect(screen.getByRole('link', { name: 'BioSphere' })).toHaveAttribute('href', '/');
+  expect(screen.getByRole('link', { name: 'BioSphere' })).toHaveAttribute('href', '/disciplines?verse=biosphere');
   unmount();
   render(<MemoryRouter initialEntries={['/summit-27/team']}><TeamLinkedText text="I lead BioSphere." mentions={mentions} /></MemoryRouter>);
   expect(screen.getByRole('link', { name: 'BioSphere' })).toHaveAttribute('href', '/disciplines?verse=biosphere');

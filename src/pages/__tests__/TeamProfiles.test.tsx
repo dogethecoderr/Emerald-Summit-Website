@@ -19,6 +19,14 @@ const state = vi.hoisted(() => ({
   editMine: vi.fn(),
   upload: vi.fn(),
 }));
+vi.mock('../../models/sessions', async (orig) => ({
+  ...(await orig<typeof import('../../models/sessions')>()),
+  MOCK_SESSIONS: [
+    { id: 'hs-2', title: 'Health Sciences (Part 2)', track: 'biosphere', time: '11:00 AM', capacity: 20, enrolled: 0 },
+    { id: 'hs-1', title: 'Health Sciences (Part 1)', track: 'biosphere', time: '9:30 AM', capacity: 20, enrolled: 0 },
+    { id: 'gen', title: 'Genetics', track: 'biosphere', time: '1:00 PM', capacity: 20, enrolled: 0 },
+  ],
+}));
 vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ profile: state.profile }) }));
 vi.mock('../../components/AppShell', () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
 vi.mock('../../hooks/useRequireProfile', () => ({ useRequireRole: () => ({ ready: true, redirect: null, roleName: 'admin' }) }));
@@ -106,11 +114,16 @@ describe('admin Team profiles page', () => {
     await user.selectOptions(within(dialog).getByLabelText('Section on the Team page'), 'organizers');
     await user.click(within(dialog).getByRole('checkbox', { name: /List them first/ }));
     await user.click(within(dialog).getByRole('checkbox', { name: 'BioSphere (discipline lead)' }));
-    await user.click(within(dialog).getByRole('checkbox', { name: 'Health Sciences' }));
+    // Every track is listed, each Part on its own, by time; the old "Health Sciences" key ticks both Parts.
+    const choices = within(dialog).getAllByRole('checkbox').map((c) => c.closest('label')?.textContent);
+    expect(choices).toEqual(expect.arrayContaining(['Health Sciences (Part 1)', 'Health Sciences (Part 2)', 'Genetics']));
+    expect(within(dialog).getByRole('checkbox', { name: 'Health Sciences (Part 1)' })).toBeChecked();
+    expect(within(dialog).getByRole('checkbox', { name: 'Health Sciences (Part 2)' })).toBeChecked();
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Health Sciences (Part 1)' }));
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
     expect(state.save).toHaveBeenCalledWith('yusuf-othman', {
       name: 'Yusuf Othman', role: 'BioSphere Discipline Lead', section: 'organizers', leads_section: true,
-      photo_url: '', bio: 'Hi', affiliations: ['biosphere', 'future-track'],
+      photo_url: '', bio: 'Hi', affiliations: ['session:hs-2', 'biosphere', 'future-track'],
     });
   });
 

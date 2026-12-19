@@ -795,7 +795,7 @@ export default function SessionView({
             {spectateOnly && addModesForRole(role).includes('participate') && (
               <p className="flex gap-2 pt-1 text-xs text-muted-foreground">
                 <Info className="h-4 w-4 shrink-0" />
-                This track is spectate only, so nobody participates in it. You can still spectate.
+                This track only allows spectating since it is a fireside chat.
               </p>
             )}
             {role === 'volunteer' && (

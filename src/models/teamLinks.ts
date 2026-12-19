@@ -1,5 +1,6 @@
-import type { Session } from './sessions';
-import { TEAM_SECTIONS, type TeamLinkKey, type TeamMember, type TeamMention } from './team';
+import { MOCK_SESSIONS, type Session } from './sessions';
+import { TEAM_SECTIONS, type TeamAffiliation, type TeamLinkKey, type TeamMember, type TeamMention } from './team';
+import { orderTracksByTime } from './trackOrder';
 import { VERSE_VIBES } from './verseVibes';
 
 type TrackTarget = {
@@ -73,11 +74,84 @@ export function teamTarget(key: string): TeamTarget | undefined {
   return Object.prototype.hasOwnProperty.call(TEAM_TARGETS, key) ? TEAM_TARGETS[key as TeamLinkKey] : undefined;
 }
 
-export function teamLinkHref(key: TeamLinkKey): string {
-  const target = TEAM_TARGETS[key];
-  return target.kind === 'discipline'
+// ---------------------------------------------------------------------------
+// Exact tracks (Dec 19, 2026): `session:<id>`, one per Part
+// ---------------------------------------------------------------------------
+
+const SESSION_PREFIX = 'session:';
+
+/** The affiliation for one exact track from the catalog. */
+export const sessionAffiliation = (id: string): TeamAffiliation => `session:${id}`;
+
+/** The track ids an affiliation names: [] for a curated key, several for a joined bio link. */
+export function sessionIdsOf(key: string): string[] {
+  return key.startsWith(SESSION_PREFIX) ? key.slice(SESSION_PREFIX.length).split('+').filter(Boolean) : [];
+}
+
+/** A curated key or an exact-track one; anything else is a key this website does not know. */
+export function isTeamAffiliation(key: unknown): key is TeamAffiliation {
+  return typeof key === 'string' && (teamTarget(key) != null || /^session:[\w-]+(?:\+[\w-]+)*$/.test(key));
+}
+
+/** "Product Design (Part 1)" -> "Product Design": the name a track's Parts share. */
+export function trackBaseTitle(title: string): string {
+  return title.replace(/\s*\((?:part|pt\.?)\s*\d+\)\s*$/i, '').trim();
+}
+
+function sessionsOf<T extends Pick<Session, 'id'>>(key: string, sessions: readonly T[]): T[] {
+  return sessionIdsOf(key).map((id) => sessions.find((s) => s.id === id)).filter((s): s is T => s != null);
+}
+
+/** A discipline lead, or a track (curated or exact). */
+export function affiliationKind(key: TeamAffiliation): 'discipline' | 'track' {
+  return teamTarget(key)?.kind ?? 'track';
+}
+
+/** What the admin's picker calls an affiliation; an exact track uses its own title. */
+export function affiliationLabel(key: TeamAffiliation, sessions: readonly Pick<Session, 'id' | 'title'>[] = MOCK_SESSIONS): string {
+  const t = teamTarget(key);
+  if (t) return t.label;
+  const found = sessionsOf(key, sessions);
+  return found.length === 1 ? found[0].title : found.length ? trackBaseTitle(found[0].title) : 'A track no longer in the catalog';
+}
+
+export function teamLinkHref(key: TeamAffiliation): string {
+  const target = teamTarget(key);
+  return target?.kind === 'discipline'
     ? '/disciplines?verse=' + encodeURIComponent(target.discipline)
-    : '/team/tracks/' + key;
+    : '/team/tracks/' + encodeURIComponent(key);
+}
+
+type SlotSession = TeamSession & Pick<Session, 'time' | 'capacity' | 'enrolled'>;
+
+/**
+ * Where a Team track link lands, never a choice between slots: the earliest
+ * of its tracks with a seat left (Part 1, or Part 2 once Part 1 is full),
+ * else the earliest. An exact-track link picks among the tracks it names; an
+ * older curated key among every slot of that track.
+ */
+export function teamTrackDestination<T extends SlotSession>(key: string, sessions: readonly T[]): T | null {
+  const target = teamTarget(key);
+  const candidates = target ? (target.kind === 'track' ? teamTrackMatches(key as TeamLinkKey, sessions) : []) : sessionsOf(key, sessions);
+  if (!candidates.length) return null;
+  const ordered = orderTracksByTime([...candidates]);
+  return ordered.find((s) => s.enrolled < s.capacity) ?? ordered[0];
+}
+
+/**
+ * The admin's picker keeps exact tracks: an older curated track key on a
+ * profile becomes every slot it matches (so "Product Design" ticks Part 1 and
+ * Part 2), and a joined key splits. A curated key that matches nothing stays.
+ */
+export function expandAffiliations(keys: readonly TeamAffiliation[], sessions: readonly TeamSession[] = MOCK_SESSIONS): TeamAffiliation[] {
+  const out: TeamAffiliation[] = [];
+  for (const key of keys) {
+    const target = teamTarget(key);
+    const ids = target?.kind === 'track' ? teamTrackMatches(key as TeamLinkKey, sessions).map((s) => s.id) : sessionIdsOf(key);
+    if (ids.length) ids.forEach((id) => out.push(sessionAffiliation(id)));
+    else out.push(key);
+  }
+  return [...new Set(out)];
 }
 
 const normalize = (text: string) => text.toLowerCase()
@@ -86,7 +160,7 @@ const normalize = (text: string) => text.toLowerCase()
 export type TeamSession = Pick<Session, 'id' | 'title' | 'track'> & Partial<Pick<Session, 'trackName' | 'time'>>;
 
 /** Use real catalog IDs, prefer exact titles, and never select a different discipline or format. */
-export function teamTrackMatches(key: TeamLinkKey, sessions: readonly TeamSession[]): TeamSession[] {
+export function teamTrackMatches<T extends TeamSession>(key: TeamLinkKey, sessions: readonly T[]): T[] {
   const target = TEAM_TARGETS[key];
   if (target.kind !== 'track') return [];
   const matches = sessions.filter((session) => {
@@ -103,7 +177,7 @@ export function teamTrackMatches(key: TeamLinkKey, sessions: readonly TeamSessio
   return exact.length ? exact : matches;
 }
 
-export interface TeamTextPart { text: string; target?: TeamLinkKey }
+export interface TeamTextPart { text: string; target?: TeamAffiliation }
 
 /** Link only curated phrases, retaining every original character and punctuation mark. */
 export function teamTextParts(text: string, mentions: readonly TeamMention[]): TeamTextPart[] {
@@ -128,8 +202,10 @@ export function teamTextParts(text: string, mentions: readonly TeamMention[]): T
   return parts;
 }
 
-/** The discipline a link belongs to (a track's or the discipline itself). */
-export const disciplineOf = (key: TeamLinkKey) => TEAM_TARGETS[key].discipline;
+/** The discipline a link belongs to (a track's or the discipline itself); '' for a track not in the catalog. */
+export function disciplineOf(key: TeamAffiliation, sessions: readonly Pick<Session, 'id' | 'track'>[] = MOCK_SESSIONS): string {
+  return teamTarget(key)?.discipline ?? sessionsOf(key, sessions)[0]?.track ?? '';
+}
 
 /**
  * The Team's order: event organization leads (no discipline) first, then by
@@ -142,7 +218,7 @@ export function sortTeam(members: readonly TeamMember[]): TeamMember[] {
   const rank = (m: TeamMember) => {
     if (!m.affiliations.length) return [0, 0, 0];
     const first = Math.min(...m.affiliations.map((k) => order.indexOf(disciplineOf(k)) >>> 0));
-    const leads = m.affiliations.some((k) => TEAM_TARGETS[k].kind === 'discipline' && order.indexOf(disciplineOf(k)) === first);
+    const leads = m.affiliations.some((k) => affiliationKind(k) === 'discipline' && order.indexOf(disciplineOf(k)) === first);
     return [1, first, leads ? 0 : 1];
   };
   return [...members].sort((a, b) => {
@@ -163,7 +239,7 @@ export function teamSections(members: readonly TeamMember[]) {
 /** The member's main discipline (see sortTeam), or null for event organization leads. */
 export function mainDiscipline(m: TeamMember): string | null {
   const order = Object.keys(VERSE_VIBES);
-  const ds = m.affiliations.map(disciplineOf).sort((a, b) => (order.indexOf(a) >>> 0) - (order.indexOf(b) >>> 0));
+  const ds = m.affiliations.map((k) => disciplineOf(k)).filter(Boolean).sort((a, b) => (order.indexOf(a) >>> 0) - (order.indexOf(b) >>> 0));
   return ds[0] ?? null;
 }
 
@@ -174,7 +250,7 @@ export function mainDiscipline(m: TeamMember): string | null {
  */
 export function teamForDiscipline(members: readonly TeamMember[], discipline: string): TeamMember[] {
   const inIt = members.filter((m) => m.affiliations.some((k) => disciplineOf(k) === discipline));
-  const leads = (m: TeamMember) => m.affiliations.some((k) => TEAM_TARGETS[k].kind === 'discipline' && disciplineOf(k) === discipline);
+  const leads = (m: TeamMember) => m.affiliations.some((k) => affiliationKind(k) === 'discipline' && disciplineOf(k) === discipline);
   return [...inIt.filter(leads), ...inIt.filter((m) => !leads(m))];
 }
 
@@ -186,18 +262,42 @@ export function teamForDiscipline(members: readonly TeamMember[], discipline: st
  */
 export function teamMentions(
   id: string,
-  affiliations: readonly TeamLinkKey[],
+  affiliations: readonly TeamAffiliation[],
   curated: readonly { id: string; mentions: readonly TeamMention[] }[],
+  sessions: readonly Pick<Session, 'id' | 'title'>[] = MOCK_SESSIONS,
 ): TeamMention[] {
-  const out: TeamMention[] = [...(curated.find((m) => m.id === id)?.mentions ?? [])];
-  const seen = new Set(out.map((m) => m.text.toLowerCase()));
+  // An exact track replaces the curated key it came from, so its bio words
+  // ("Product Design") lead to the member's own Parts.
+  const exactTitles = new Map<string, string[]>();
   for (const key of affiliations) {
-    const t = TEAM_TARGETS[key];
-    for (const text of [t.label, ...(t.kind === 'track' ? t.aliases : [])]) {
-      if (seen.has(text.toLowerCase())) continue;
-      seen.add(text.toLowerCase());
-      out.push({ text, target: key });
+    for (const s of sessionsOf(key, sessions)) {
+      const base = trackBaseTitle(s.title);
+      exactTitles.set(base, [...(exactTitles.get(base) ?? []), s.id]);
     }
+  }
+  const out: TeamMention[] = [];
+  const seen = new Set<string>();
+  const add = (text: string, target: TeamAffiliation) => {
+    if (!text || seen.has(text.toLowerCase())) return;
+    seen.add(text.toLowerCase());
+    out.push({ text, target });
+  };
+  // "Product Design (Part 2)" opens that Part; "Product Design" the member's Parts (Part 1 unless it is full).
+  for (const [base, ids] of exactTitles) {
+    const joined = `session:${[...new Set(ids)].join('+')}` as TeamAffiliation;
+    for (const sid of ids) add(sessions.find((s) => s.id === sid)?.title ?? '', sessionAffiliation(sid));
+    add(base, joined);
+  }
+  for (const m of curated.find((c) => c.id === id)?.mentions ?? []) {
+    // A curated phrase for a track now picked exactly goes to the exact Parts.
+    const t = teamTarget(m.target);
+    const exact = t?.kind === 'track' ? [...exactTitles.entries()].find(([base]) => base.toLowerCase() === t.label.toLowerCase()) : undefined;
+    add(m.text, exact ? (`session:${exact[1].join('+')}` as TeamAffiliation) : m.target);
+  }
+  for (const key of affiliations) {
+    const t = teamTarget(key);
+    if (!t) continue;
+    for (const text of [t.label, ...(t.kind === 'track' ? t.aliases : [])]) add(text, key);
   }
   return out;
 }

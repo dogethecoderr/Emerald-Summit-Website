@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { teamLinkHref, teamTextParts, teamTrackMatches } from '../teamLinks';
+import { expandAffiliations, teamLinkHref, teamMentions, teamTextParts, teamTrackDestination, teamTrackMatches, trackBaseTitle } from '../teamLinks';
 
 test('Engineering Exhibits cannot resolve to a presentation or another discipline', () => {
   expect(teamTrackMatches('engineering-exhibits', [
@@ -79,4 +79,37 @@ test('the Team splits into its five sections, each section lead first', async ()
   expect(ambassadors.slice(0, 2).sort()).toEqual(['deep-shah', 'guhan-bala']);
   expect(sections[0].members[0].id).toBe('riddhi-krishnan');
   expect(sections[0].members.every((m) => m.role === 'Event Organization Lead')).toBe(true);
+});
+
+const PARTS = [
+  { id: 'pd-1', title: 'Product Design (Part 1)', track: 'techverse', time: '9:30 AM', capacity: 20, enrolled: 0 },
+  { id: 'pd-2', title: 'Product Design (Part 2)', track: 'techverse', time: '11:00 AM', capacity: 20, enrolled: 0 },
+];
+
+test('a track link lands on Part 1, or Part 2 once Part 1 is full, never a choice', () => {
+  expect(teamTrackDestination('product-design', PARTS)?.id).toBe('pd-1');
+  expect(teamTrackDestination('session:pd-1+pd-2', PARTS)?.id).toBe('pd-1');
+  const full = [{ ...PARTS[0], enrolled: 20 }, PARTS[1]];
+  expect(teamTrackDestination('product-design', full)?.id).toBe('pd-2');
+  expect(teamTrackDestination('session:pd-1+pd-2', full)?.id).toBe('pd-2');
+  // Both full: the earliest.
+  expect(teamTrackDestination('product-design', [full[0], { ...PARTS[1], enrolled: 20 }])?.id).toBe('pd-1');
+  expect(teamTrackDestination('session:gone', PARTS)).toBeNull();
+});
+
+test('an older track key becomes the exact Parts it matches in the picker', () => {
+  expect(trackBaseTitle('Product Design (Part 2)')).toBe('Product Design');
+  expect(expandAffiliations(['product-design', 'biosphere', 'cadathon'], PARTS)).toEqual(['session:pd-1', 'session:pd-2', 'biosphere', 'cadathon']);
+});
+
+test('a bio names the Parts someone leads: the shared name opens their Parts, each full title its own', () => {
+  const mentions = teamMentions('guhan', ['session:pd-1', 'session:pd-2'], [], PARTS);
+  expect(mentions).toEqual(expect.arrayContaining([
+    { text: 'Product Design', target: 'session:pd-1+pd-2' },
+    { text: 'Product Design (Part 2)', target: 'session:pd-2' },
+  ]));
+  expect(teamLinkHref('session:pd-1+pd-2')).toBe('/team/tracks/session%3Apd-1%2Bpd-2');
+  // A curated phrase for that track follows the exact Parts.
+  const curated = [{ id: 'guhan', mentions: [{ text: 'Product Design', target: 'product-design' as const }] }];
+  expect(teamMentions('guhan', ['session:pd-2'], curated, PARTS)).toEqual(expect.arrayContaining([{ text: 'Product Design', target: 'session:pd-2' }]));
 });

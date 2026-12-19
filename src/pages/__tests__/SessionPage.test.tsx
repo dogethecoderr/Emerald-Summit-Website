@@ -472,7 +472,7 @@ describe('spectate-only tracks', () => {
     expect(screen.queryByRole('button', { name: /Participate/ })).not.toBeInTheDocument();
     // The chooser names the track and says why Participate is missing.
     expect(screen.getByRole('heading', { name: 'Add Robot Showcase to my day' })).toBeInTheDocument();
-    expect(screen.getByText(/This track is spectate only/)).toBeInTheDocument();
+    expect(screen.getByText(/This track only allows spectating since it is a fireside chat/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Spectate/ }));
     await waitFor(() => expect(state.toggle).toHaveBeenCalledWith('s1', expect.objectContaining({ add: true, type: 'spectator' })));
   });
@@ -483,6 +483,6 @@ describe('spectate-only tracks', () => {
     expect(screen.queryByText('Spectate only')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Add Robot Showcase to my day/ }));
     expect(screen.getByRole('button', { name: /Participate/ })).toBeEnabled();
-    expect(screen.queryByText(/This track is spectate only/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/This track only allows spectating since it is a fireside chat/)).not.toBeInTheDocument();
   });
 });

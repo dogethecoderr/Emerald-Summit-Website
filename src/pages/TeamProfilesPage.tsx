@@ -20,8 +20,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Link2, Loader2, Pencil, Plus, Search, UserRound } from '@/components/icons';
 import { useRequireRole } from '../hooks/useRequireProfile';
-import { TEAM_SECTIONS, type TeamLinkKey, type TeamSection } from '../models/team';
-import { TEAM_TARGETS, teamSections } from '../models/teamLinks';
+import { TEAM_SECTIONS, type TeamAffiliation, type TeamLinkKey, type TeamSection } from '../models/team';
+import { TEAM_TARGETS, affiliationLabel, expandAffiliations, sessionAffiliation, teamSections } from '../models/teamLinks';
+import { MOCK_SESSIONS } from '../models/sessions';
+import { orderTracksByTime } from '../models/trackOrder';
+import { useSummitContent } from '../services/summitContent';
 import { USER_DISCIPLINES } from '../models/disciplines';
 import { removeOtherPhotos, TEAM_PHOTO_BUCKET } from '../services/auth';
 import {
@@ -31,18 +34,29 @@ import {
 
 export const TEAM_NOT_READY = 'Team profiles are not switched on yet. The database update for them needs to run first.';
 
-/** The link keys grouped under their discipline, in the site's discipline order. */
-const LINK_GROUPS = USER_DISCIPLINES
-  .map((d) => ({
-    label: d.label,
-    keys: (Object.keys(TEAM_TARGETS) as TeamLinkKey[])
-      .filter((k) => TEAM_TARGETS[k].discipline === d.name)
-      // The discipline itself first, then its tracks.
-      .sort((a, b) => Number(TEAM_TARGETS[a].kind === 'track') - Number(TEAM_TARGETS[b].kind === 'track')),
-  }))
-  .filter((g) => g.keys.length > 0);
+/**
+ * The picker's choices under each discipline, in the site's discipline order:
+ * its discipline lead (where there is one), then every track in the catalog
+ * by start time, each Part on its own (Dec 19, 2026), so a lead of only
+ * Part 2 can be linked to just that.
+ */
+function linkGroups(): { label: string; keys: TeamAffiliation[] }[] {
+  return USER_DISCIPLINES
+    .map((d) => ({
+      label: d.label,
+      keys: [
+        ...(Object.keys(TEAM_TARGETS) as TeamLinkKey[])
+          .filter((k) => TEAM_TARGETS[k].kind === 'discipline' && TEAM_TARGETS[k].discipline === d.name),
+        ...orderTracksByTime(MOCK_SESSIONS.filter((x) => x.track === d.name)).map((x) => sessionAffiliation(x.id)),
+      ],
+    }))
+    .filter((g) => g.keys.length > 0);
+}
 
-const linkLabel = (k: TeamLinkKey) => (TEAM_TARGETS[k].kind === 'discipline' ? `${TEAM_TARGETS[k].label} (discipline lead)` : TEAM_TARGETS[k].label);
+const linkLabel = (k: TeamAffiliation) => {
+  const t = TEAM_TARGETS[k as TeamLinkKey];
+  return t?.kind === 'discipline' ? `${t.label} (discipline lead)` : affiliationLabel(k);
+};
 
 const accountLine = (a: TeamAccount) => [a.name || 'No name', a.email].filter(Boolean).join(' · ');
 
@@ -174,14 +188,16 @@ function TeamMemberDialog({ member, onClose, onSaved }: { member: AdminTeamMembe
   const [leads, setLeads] = useState(member?.leadsSection === true);
   const [photo, setPhoto] = useState(member?.photo ?? '');
   const [bio, setBio] = useState(member?.bio ?? '');
-  const [links, setLinks] = useState<TeamLinkKey[]>([...(member?.affiliations ?? [])]);
+  useSummitContent();
+  // An older track key ("Product Design") ticks every Part it matches; saving keeps the exact Parts ticked.
+  const [links, setLinks] = useState<TeamAffiliation[]>(() => expandAffiliations(member?.affiliations ?? []));
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
   // New people's photos wait in a folder named for the moment the dialog opened.
   const [folder] = useState(() => `members/${member?.id ?? `new-${Date.now()}`}`);
 
-  const toggle = (k: TeamLinkKey) => setLinks((l) => (l.includes(k) ? l.filter((x) => x !== k) : [...l, k]));
+  const toggle = (k: TeamAffiliation) => setLinks((l) => (l.includes(k) ? l.filter((x) => x !== k) : [...l, k]));
 
   const save = async () => {
     if (!name.trim()) return void toast.error('Name is required.');
@@ -273,7 +289,7 @@ function TeamMemberDialog({ member, onClose, onSaved }: { member: AdminTeamMembe
                 <legend className="mb-1 text-[13px] font-semibold">Disciplines and tracks they lead</legend>
                 <p className="mb-2 text-[12px] text-muted-foreground">They show on the Team tab of these disciplines. Leave all empty for event organizers.</p>
                 <div className="space-y-3">
-                  {LINK_GROUPS.map((g) => (
+                  {linkGroups().map((g) => (
                     <div key={g.label}>
                       <p className="text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">{g.label}</p>
                       <div className="mt-1 grid gap-1 sm:grid-cols-2">

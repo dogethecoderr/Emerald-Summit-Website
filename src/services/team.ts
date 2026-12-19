@@ -6,8 +6,8 @@
 // linked member edits their own bio and photo (Edit profile).
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { TEAM_MEMBERS, TEAM_SECTIONS, type TeamLinkKey, type TeamMember, type TeamSection } from '../models/team';
-import { teamMentions, teamTarget } from '../models/teamLinks';
+import { TEAM_MEMBERS, TEAM_SECTIONS, type TeamAffiliation, type TeamMember, type TeamSection } from '../models/team';
+import { isTeamAffiliation, teamMentions } from '../models/teamLinks';
 
 function client() {
   if (!supabase) throw new Error('This needs the Summit database.');
@@ -27,7 +27,7 @@ const SECTION_KEYS = new Set<string>(TEAM_SECTIONS.map((s) => s.key));
 export function teamMemberFromRow(r: Record<string, unknown>): TeamMember {
   const id = String(r.id);
   const affiliations = (Array.isArray(r.affiliations) ? r.affiliations : [])
-    .filter((k): k is TeamLinkKey => typeof k === 'string' && teamTarget(k) != null);
+    .filter((k): k is TeamAffiliation => isTeamAffiliation(k));
   const section = SECTION_KEYS.has(String(r.section)) ? (String(r.section) as TeamSection) : 'ambassadors';
   return {
     id,
@@ -130,7 +130,7 @@ export async function fetchAdminTeam(): Promise<AdminTeamMember[]> {
     account: account(r.user_id, r.account_name, r.account_email, r.account_role),
     suggested: account(r.suggested_user_id, r.suggested_name, r.suggested_email),
     unknownAffiliations: (Array.isArray(r.affiliations) ? r.affiliations : [])
-      .filter((k): k is string => typeof k === 'string' && teamTarget(k) == null),
+      .filter((k): k is string => typeof k === 'string' && !isTeamAffiliation(k)),
   }));
 }
 

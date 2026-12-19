@@ -4,13 +4,15 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { MemoryRouter, Route, Routes, useParams } from 'react-router-dom';
 
 const catalog = vi.hoisted(() => ({
-  sessions: [] as { id: string; title: string; track: string; trackName?: string; time?: string }[],
+  sessions: [] as { id: string; title: string; track: string; trackName?: string; time?: string; capacity?: number; enrolled?: number }[],
   source: 'bundle',
   configured: true,
   load: vi.fn(),
 }));
 vi.mock('../../models/sessions', () => ({ MOCK_SESSIONS: catalog.sessions }));
-vi.mock('../../services/summitContent', () => ({
+vi.mock('../../services/summitContent', async (orig) => ({
+  // The real time parsing, for ordering a track's slots.
+  toMinutes: (await orig<typeof import('../../services/summitContent')>()).toMinutes,
   contentSource: () => catalog.source,
   usesSharedBackend: () => catalog.configured,
   loadSummitContent: catalog.load,
@@ -60,15 +62,35 @@ test('a missing track has a retry action instead of a fabricated destination', a
   expect(await screen.findByText('Opened track new-cad-id')).toBeInTheDocument();
 });
 
-test('two matching slots offer the actual tracks instead of choosing the first arbitrarily', async () => {
+test('two slots never ask which: Part 1 opens while it has seats', async () => {
   catalog.source = 'database';
   catalog.sessions.push(
-    { id: 'morning', title: 'CADathon', track: 'techverse', time: '9:00 AM' },
-    { id: 'afternoon', title: 'CADathon', track: 'techverse', time: '1:00 PM' },
+    { id: 'part-2', title: 'Product Design (Part 2)', track: 'techverse', time: '11:00 AM', capacity: 20, enrolled: 3 },
+    { id: 'part-1', title: 'Product Design (Part 1)', track: 'techverse', time: '9:30 AM', capacity: 20, enrolled: 19 },
   );
-  open();
-  await userEvent.click(await screen.findByRole('link', { name: 'CADathon · 1:00 PM' }));
-  expect(await screen.findByText('Opened track afternoon')).toBeInTheDocument();
+  open('product-design');
+  expect(await screen.findByText('Opened track part-1')).toBeInTheDocument();
+  expect(screen.queryByText(/Choose the track/)).not.toBeInTheDocument();
+});
+
+test('a full Part 1 opens Part 2', async () => {
+  catalog.source = 'database';
+  catalog.sessions.push(
+    { id: 'part-1', title: 'Product Design (Part 1)', track: 'techverse', time: '9:30 AM', capacity: 20, enrolled: 20 },
+    { id: 'part-2', title: 'Product Design (Part 2)', track: 'techverse', time: '11:00 AM', capacity: 20, enrolled: 3 },
+  );
+  open('product-design');
+  expect(await screen.findByText('Opened track part-2')).toBeInTheDocument();
+});
+
+test('a link to the exact Parts someone leads picks among those only', async () => {
+  catalog.source = 'database';
+  catalog.sessions.push(
+    { id: 'cad-1', title: 'CADathon (Part 1)', track: 'techverse', time: '9:30 AM', capacity: 20, enrolled: 0 },
+    { id: 'cad-2', title: 'CADathon (Part 2)', track: 'techverse', time: '11:00 AM', capacity: 20, enrolled: 0 },
+  );
+  open(encodeURIComponent('session:cad-2'));
+  expect(await screen.findByText('Opened track cad-2')).toBeInTheDocument();
 });
 
 test('bundled sample IDs never masquerade as live track destinations', async () => {

@@ -17,10 +17,19 @@ export type TeamLinkKey =
   | 'psychology'
   | 'techverse-engineering';
 
+/**
+ * What a Team profile can link to: a curated key above (a discipline lead, or
+ * an older track key that matches every slot of a track), or one exact track
+ * from the catalog, `session:<id>` (Dec 19, 2026: admins pick Part 1 and Part
+ * 2 separately). A bio link to several of a member's tracks joins their ids
+ * with `+` (`session:<id1>+<id2>`).
+ */
+export type TeamAffiliation = TeamLinkKey | `session:${string}`;
+
 export interface TeamMention {
   /** Exact wording to link without rewriting the surrounding paragraph. */
   text: string;
-  target: TeamLinkKey;
+  target: TeamAffiliation;
 }
 
 export type TeamSection = 'organizers' | 'developers' | 'ambassadors' | 'eaf' | 'parents';
@@ -44,7 +53,7 @@ export interface TeamMember {
   /** Square headshot under /public; members without one get the silhouette placeholder. */
   photo?: string;
   bio: string;
-  affiliations: readonly TeamLinkKey[];
+  affiliations: readonly TeamAffiliation[];
   /** Includes role-label aliases as well as the submitted paragraph wording. */
   mentions: readonly TeamMention[];
 }

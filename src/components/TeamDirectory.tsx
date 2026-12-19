@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
-import type { TeamMember } from '../models/team';
-import { mainDiscipline, teamSections } from '../models/teamLinks';
+import { TEAM_MEMBERS, type TeamMember } from '../models/team';
+import { mainDiscipline, teamMentions, teamSections } from '../models/teamLinks';
+import { useSummitContent } from '../services/summitContent';
 import { useTeamMembers } from '../services/team';
 import { vibeFor } from '../models/verseVibes';
 import { useTheme } from '../context/ThemeContext';
@@ -42,6 +43,9 @@ export default function TeamDirectory({ preview = false }: { preview?: boolean }
 
 /** One Team profile: photo (or a silhouette), name, role in the discipline's accent, and bio. Also on a discipline page's Team tab. */
 export function TeamMemberCard({ member, accent, preview = false }: { member: TeamMember; accent: string; preview?: boolean }) {
+  // Exact tracks are named from the catalog, which may load after the Team: work the links out again once it does.
+  const catalog = useSummitContent();
+  const mentions = useMemo(() => teamMentions(member.id, member.affiliations, TEAM_MEMBERS), [member, catalog]);
   return (
     <li className="min-w-0">
       <article className="h-full space-y-4 rounded-2xl border border-border bg-card p-5 text-card-foreground sm:p-6">
@@ -64,7 +68,7 @@ export function TeamMemberCard({ member, accent, preview = false }: { member: Te
           </div>
         </div>
         <p className={cn('break-words text-[15px] leading-relaxed text-muted-foreground', preview && 'line-clamp-3')}>
-          <TeamLinkedText text={member.bio} mentions={member.mentions} />
+          <TeamLinkedText text={member.bio} mentions={mentions} />
         </p>
       </article>
     </li>
