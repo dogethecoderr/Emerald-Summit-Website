@@ -15,6 +15,8 @@ const state = vi.hoisted(() => ({
   dashboard: vi.fn(),
   review: vi.fn(),
   updateUser: vi.fn(),
+  edit: vi.fn(),
+  removeOther: vi.fn(),
   meta: {} as Record<string, unknown>,
 }));
 vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({
@@ -36,12 +38,20 @@ vi.mock('../../services/auth', () => ({
   needsProfileSetup: () => false,
   markBeamentorSubmitted: () => state.mark(),
   signOut: vi.fn(),
+  expertPhotoProblem: () => null,
+  linkedInDetails: () => null,
+  uploadExpertPhoto: vi.fn(),
+  uploadExpertPhotoFor: vi.fn(),
+  importLinkedInPhoto: vi.fn(),
+  connectLinkedIn: vi.fn(),
+  removeOtherExpertPhotos: (id: string, keep: string | null) => state.removeOther(id, keep),
 }));
 vi.mock('../../services/organizer', () => ({
   fetchExpertDashboard: () => state.dashboard(),
   fetchExpertRequests: async () => [],
   markExpertQueueSeen: async () => {},
   reviewExpert: (id: string, approve: boolean) => state.review(id, approve),
+  editExpertProfile: (id: string, bio: string, photo: string) => state.edit(id, bio, photo),
 }));
 vi.mock('../../lib/supabase', () => ({ supabase: { auth: { updateUser: (a: unknown) => state.updateUser(a) } } }));
 vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
@@ -146,4 +156,33 @@ test('admins see not-verified experts, verify one, and find them under Verified'
   await user.click(screen.getByRole('tab', { name: /^Verified/ }));
   expect(screen.getByText('Dr. Rivera')).toBeInTheDocument();
   expect(screen.getByText('Pat Lee')).toBeInTheDocument();
+});
+
+test('admins fix a bio and remove a photo before verifying', async () => {
+  state.profile = { id: 'admin-1', role: 'admin' };
+  const photo = 'https://x.supabase.co/storage/v1/object/public/expert_photos/e1/photo-1.jpg';
+  state.dashboard.mockResolvedValue([{
+    userId: 'e1', fullName: 'Dr. Rivera', email: 'rivera@example.com', expertise: 'Robotics', bio: 'I build robts', phone: null,
+    title: null, company: null, photoUrl: photo, requestedAt: null, stage: 'not_verified',
+    beamentorSubmittedAt: '2026-11-21T10:00:00Z', verifiedAt: null, verifiedByName: null,
+  }]);
+  state.edit.mockResolvedValue(true);
+  const user = userEvent.setup();
+  render(<MemoryRouter><ExpertApprovalsPage /></MemoryRouter>);
+  await user.click(await screen.findByRole('button', { name: /Edit bio and photo/ }));
+  const dialog = await screen.findByRole('dialog');
+  expect(dialog).toHaveTextContent('Once you verify them');
+  const save = screen.getByRole('button', { name: 'Save' });
+  expect(save).toBeDisabled();
+  const bio = screen.getByLabelText('Short bio');
+  expect(bio).toHaveValue('I build robts');
+  await user.clear(bio);
+  await user.type(bio, 'I build robots');
+  await user.click(screen.getByRole('button', { name: 'Remove' }));
+  await user.click(save);
+  expect(state.edit).toHaveBeenCalledWith('e1', 'I build robots', '');
+  expect(state.removeOther).toHaveBeenCalledWith('e1', null);
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(screen.getByText('"I build robots"')).toBeInTheDocument();
+  expect(state.review).not.toHaveBeenCalled();
 });

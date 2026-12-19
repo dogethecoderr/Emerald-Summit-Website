@@ -6,6 +6,9 @@
 // (copied into expert_photos, since LinkedIn's links expire). On sign-up it is
 // brought in on its own (`autoImport`). Anyone else gets Connect LinkedIn,
 // which leaves for LinkedIn and comes back to `returnPath`.
+//
+// `forExpertId`: an admin editing an expert in Expert verification. Uploads go
+// to that expert's folder, and the LinkedIn buttons (the admin's own) are hidden.
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Loader2, UploadCloud, UserRound } from '@/components/icons';
@@ -13,7 +16,7 @@ import { Button } from '@/components/ui/button';
 import LinkedInIcon from './LinkedInIcon';
 import { useAuth } from '../context/AuthContext';
 import {
-  connectLinkedIn, expertPhotoProblem, importLinkedInPhoto, linkedInDetails, uploadExpertPhoto,
+  connectLinkedIn, expertPhotoProblem, importLinkedInPhoto, linkedInDetails, uploadExpertPhoto, uploadExpertPhotoFor,
 } from '../services/auth';
 
 export default function ExpertPhotoInput({
@@ -22,6 +25,7 @@ export default function ExpertPhotoInput({
   onBusyChange,
   returnPath,
   autoImport = false,
+  forExpertId,
 }: {
   value: string;
   onChange: (url: string) => void;
@@ -30,9 +34,12 @@ export default function ExpertPhotoInput({
   returnPath: string;
   /** Bring in the LinkedIn photo by itself when there is no photo yet. */
   autoImport?: boolean;
+  /** An admin editing this expert's photo. */
+  forExpertId?: string;
 }) {
   const { session, signInError, clearSignInError } = useAuth();
-  const linkedIn = linkedInDetails(session?.user);
+  const forAdmin = forExpertId != null;
+  const linkedIn = forAdmin ? null : linkedInDetails(session?.user);
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState<null | 'upload' | 'linkedin'>(null);
   const [connecting, setConnecting] = useState(false);
@@ -58,7 +65,7 @@ export default function ExpertPhotoInput({
     if (!file) return;
     const problem = expertPhotoProblem(file);
     if (problem) return setError(problem);
-    void run('upload', () => uploadExpertPhoto(file));
+    void run('upload', () => (forExpertId ? uploadExpertPhotoFor(file, forExpertId) : uploadExpertPhoto(file)));
   };
 
   const useLinkedIn = () => {
@@ -100,7 +107,7 @@ export default function ExpertPhotoInput({
           {busy
             ? <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
             : value
-            ? <img src={value} alt="Your photo" className="h-full w-full object-cover" />
+            ? <img src={value} alt={forAdmin ? 'Their photo' : 'Your photo'} className="h-full w-full object-cover" />
             : <UserRound className="h-8 w-8 text-muted-foreground" />}
         </div>
         <div className="space-y-1.5">
@@ -114,7 +121,7 @@ export default function ExpertPhotoInput({
                 {busy === 'linkedin' ? <Loader2 className="h-4 w-4 animate-spin" /> : <LinkedInIcon size={14} />}
                 {busy === 'linkedin' ? 'Getting photo…' : 'Use LinkedIn photo'}
               </Button>
-            ) : !linkedIn && (
+            ) : !linkedIn && !forAdmin && (
               <Button type="button" variant="outline" size="sm" disabled={busy != null || connecting} onClick={() => void connect()} className="gap-1.5">
                 {connecting ? <Loader2 className="h-4 w-4 animate-spin" /> : <LinkedInIcon size={14} />}
                 Connect LinkedIn
@@ -126,7 +133,7 @@ export default function ExpertPhotoInput({
           </div>
           <p className="text-[12px] text-muted-foreground">
             A headshot for the Summit experts page. Any photo works; large ones are made smaller.
-            {!linkedIn && ' Or connect LinkedIn to use your LinkedIn photo.'}
+            {!linkedIn && !forAdmin && ' Or connect LinkedIn to use your LinkedIn photo.'}
             {linkedIn && !linkedIn.photoUrl && ' Your LinkedIn has no photo to use.'}
           </p>
         </div>

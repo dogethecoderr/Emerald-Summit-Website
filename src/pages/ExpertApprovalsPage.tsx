@@ -3,6 +3,10 @@
 // Decline call review_expert, which refuses anyone but an admin; verifying
 // sends the expert a notice (app repo expert_beamentor.sql). Until that SQL
 // runs, the page falls back to the old pending list (fetch_expert_requests).
+//
+// Edit lets an admin fix an expert's bio and photo before verifying, since
+// verifying is what puts them on the public experts page and track pages
+// (app repo admin_edit_expert_profile.sql).
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -11,12 +15,15 @@ import PageHeader from '../components/PageHeader';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Check, CheckCircle2, Clock, Mail, Phone, UserRound } from '@/components/icons';
+import { Textarea } from '@/components/ui/textarea';
+import { Check, CheckCircle2, Clock, Loader2, Mail, Pencil, Phone, UserRound } from '@/components/icons';
+import ExpertPhotoInput from '../components/ExpertPhotoInput';
 import { useRequireRole } from '../hooks/useRequireProfile';
 import { useAuth } from '../context/AuthContext';
 import { formatDeadline } from '../models/registration';
+import { removeOtherExpertPhotos } from '../services/auth';
 import {
-  fetchExpertDashboard, fetchExpertRequests, markExpertQueueSeen, reviewExpert,
+  editExpertProfile, fetchExpertDashboard, fetchExpertRequests, markExpertQueueSeen, reviewExpert,
   type ExpertDashboardRow, type ExpertStage,
 } from '../services/organizer';
 import { cn } from '@/lib/utils';
@@ -48,6 +55,7 @@ export default function ExpertApprovalsPage() {
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<ExpertStage>('not_verified');
   const [declining, setDeclining] = useState<ExpertDashboardRow | null>(null);
+  const [editing, setEditing] = useState<ExpertDashboardRow | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(() => {
@@ -93,6 +101,13 @@ export default function ExpertApprovalsPage() {
     } finally {
       setBusy(null);
     }
+  };
+
+  const saved = (r: ExpertDashboardRow, bio: string, photoUrl: string) => {
+    setExperts((list) => list?.map((x) => x.userId === r.userId
+      ? { ...x, bio: bio.trim() || null, photoUrl: photoUrl.trim() || null }
+      : x) ?? list);
+    setEditing(null);
   };
 
   const shown = (experts ?? []).filter((e) => e.stage === tab);
@@ -149,15 +164,21 @@ export default function ExpertApprovalsPage() {
                 <StageLine row={r} />
               </div>
             </div>
-            {r.stage !== 'verified' && (
-              <div className="mt-3 flex justify-end gap-2">
-                <Button variant="outline" disabled={busy === r.userId} onClick={() => setDeclining(r)}>Decline</Button>
-                <Button disabled={busy === r.userId} onClick={() => void review(r, true)} className="bg-emerald text-white hover:bg-emerald-deep"><Check className="h-4 w-4" /> Verify</Button>
-              </div>
-            )}
+            <div className="mt-3 flex flex-wrap justify-end gap-2">
+              <Button variant="ghost" disabled={busy === r.userId} onClick={() => setEditing(r)} className="mr-auto gap-1.5">
+                <Pencil className="h-4 w-4" /> Edit bio and photo
+              </Button>
+              {r.stage !== 'verified' && (
+                <>
+                  <Button variant="outline" disabled={busy === r.userId} onClick={() => setDeclining(r)}>Decline</Button>
+                  <Button disabled={busy === r.userId} onClick={() => void review(r, true)} className="bg-emerald text-white hover:bg-emerald-deep"><Check className="h-4 w-4" /> Verify</Button>
+                </>
+              )}
+            </div>
           </article>
         ))}
       </div>
+      {editing && <EditExpertDialog row={editing} onClose={() => setEditing(null)} onSaved={saved} />}
       <Dialog open={declining != null} onOpenChange={(o) => !o && setDeclining(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
@@ -173,6 +194,74 @@ export default function ExpertApprovalsPage() {
         </DialogContent>
       </Dialog>
     </AppShell>
+  );
+}
+
+function EditExpertDialog({ row, onClose, onSaved }: {
+  row: ExpertDashboardRow;
+  onClose: () => void;
+  onSaved: (row: ExpertDashboardRow, bio: string, photoUrl: string) => void;
+}) {
+  const [bio, setBio] = useState(row.bio ?? '');
+  const [photoUrl, setPhotoUrl] = useState(row.photoUrl ?? '');
+  const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const name = row.fullName || row.email;
+  const changed = bio.trim() !== (row.bio ?? '') || photoUrl !== (row.photoUrl ?? '');
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      if (!(await editExpertProfile(row.userId, bio, photoUrl))) {
+        toast(`${name} is no longer an expert.`);
+        onClose();
+        return;
+      }
+      void removeOtherExpertPhotos(row.userId, photoUrl || null);
+      toast(`Saved ${name}'s bio and photo.`);
+      onSaved(row, bio, photoUrl);
+    } catch (e) {
+      // Before admin_edit_expert_profile.sql runs, the function is not there.
+      const missing = e instanceof Error && /admin_edit_expert_profile/.test(e.message);
+      toast.error(missing ? 'Editing experts is not switched on yet. The database update for it needs to run first.' : "Couldn't save that. Try again.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && !saving && onClose()}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Edit {name}</DialogTitle>
+          <DialogDescription>
+            {row.stage === 'verified'
+              ? 'This is what the experts page and their track pages show.'
+              : 'Once you verify them, this is what the experts page and their track pages show.'}
+            {' '}They are not told about the change.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4">
+          <ExpertPhotoInput
+            value={photoUrl}
+            onChange={setPhotoUrl}
+            onBusyChange={setUploading}
+            returnPath="/admin/experts"
+            forExpertId={row.userId}
+          />
+          <div>
+            <label htmlFor="expert-bio" className="mb-2 block text-[13px] font-semibold">Short bio</label>
+            <Textarea id="expert-bio" value={bio} onChange={(e) => setBio(e.target.value)} rows={5} maxLength={2000} />
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" disabled={saving} onClick={onClose}>Cancel</Button>
+          <Button disabled={!changed || uploading || saving} onClick={() => void save()} className="bg-emerald text-white hover:bg-emerald-deep">
+            {saving && <Loader2 className="h-4 w-4 animate-spin" />} Save
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

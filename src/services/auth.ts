@@ -761,6 +761,34 @@ export function expertPhotoProblem(file: File): string | null {
  * as details.photo_url.
  */
 export async function uploadExpertPhoto(file: File): Promise<string> {
+  const session = await requireRealSession();
+  return uploadExpertPhotoTo(file, session.user.id, true);
+}
+
+/**
+ * An admin's upload into an expert's folder (admin_edit_expert_profile.sql
+ * lets admins write any expert_photos folder). The expert's current photo is
+ * kept until the edit is saved; then removeOtherExpertPhotos clears the rest.
+ */
+export async function uploadExpertPhotoFor(file: File, expertId: string): Promise<string> {
+  await requireRealSession();
+  return uploadExpertPhotoTo(file, expertId, false);
+}
+
+/** After an admin saves: every file in the expert's folder but `keepUrl` goes. Best effort. */
+export async function removeOtherExpertPhotos(expertId: string, keepUrl: string | null): Promise<void> {
+  try {
+    const bucket = requireSupabase().storage.from(EXPERT_PHOTO_BUCKET);
+    const { data } = await bucket.list(expertId);
+    const stale = (data ?? []).map((o) => `${expertId}/${o.name}`)
+      .filter((path) => !keepUrl?.endsWith(`/${EXPERT_PHOTO_BUCKET}/${path}`));
+    if (stale.length > 0) await bucket.remove(stale);
+  } catch {
+    // ignore: an old photo left behind does no harm
+  }
+}
+
+async function uploadExpertPhotoTo(file: File, folder: string, removeOld: boolean): Promise<string> {
   const problem = expertPhotoProblem(file);
   if (problem) throw new Error(problem);
   const small = await shrinkToJpeg(file, EXPERT_PHOTO_MAX_EDGE);
@@ -773,20 +801,21 @@ export async function uploadExpertPhoto(file: File): Promise<string> {
     throw new Error("This browser can't open that photo. Save it as a JPG or PNG and try again.");
   }
   if (body.size > EXPERT_PHOTO_MAX_BYTES) throw new Error('That photo is over 5 MB. Try a smaller one.');
-  const session = await requireRealSession();
   const bucket = requireSupabase().storage.from(EXPERT_PHOTO_BUCKET);
   const ext = type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : 'jpg';
   const name = `photo-${Date.now()}.${ext}`;
-  const path = `${session.user.id}/${name}`;
+  const path = `${folder}/${name}`;
   const { error } = await bucket.upload(path, body, { contentType: type, upsert: false });
   if (error) throw new Error("Couldn't upload that photo. Try again.");
   // Best effort: an old photo left behind does no harm.
-  try {
-    const { data: old } = await bucket.list(session.user.id);
-    const stale = (old ?? []).map((o) => o.name).filter((n) => n !== name);
-    if (stale.length > 0) await bucket.remove(stale.map((n) => `${session.user.id}/${n}`));
-  } catch {
-    // ignore
+  if (removeOld) {
+    try {
+      const { data: old } = await bucket.list(folder);
+      const stale = (old ?? []).map((o) => o.name).filter((n) => n !== name);
+      if (stale.length > 0) await bucket.remove(stale.map((n) => `${folder}/${n}`));
+    } catch {
+      // ignore
+    }
   }
   return bucket.getPublicUrl(path).data.publicUrl;
 }

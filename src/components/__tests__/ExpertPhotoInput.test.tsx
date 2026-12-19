@@ -8,6 +8,7 @@ const state = vi.hoisted(() => ({
   user: { id: 'u1', identities: [] as unknown[] } as Record<string, unknown>,
   importPhoto: vi.fn(),
   connect: vi.fn(),
+  uploadFor: vi.fn(),
 }));
 vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({
   session: { user: state.user }, signInError: null, clearSignInError: vi.fn(),
@@ -16,6 +17,7 @@ vi.mock('../../services/auth', async (orig) => ({
   ...(await orig<typeof import('../../services/auth')>()),
   importLinkedInPhoto: (url: string) => state.importPhoto(url),
   connectLinkedIn: (path: string) => state.connect(path),
+  uploadExpertPhotoFor: (file: File, id: string) => state.uploadFor(file, id),
 }));
 vi.mock('../../lib/supabase', () => ({ supabase: null, isSupabaseConfigured: false }));
 
@@ -57,4 +59,17 @@ test('without LinkedIn, Connect LinkedIn comes back to the same page', async () 
   render(<ExpertPhotoInput value="" onChange={vi.fn()} returnPath="/account/edit" />);
   await userEvent.setup().click(screen.getByRole('button', { name: /Connect LinkedIn/ }));
   expect(state.connect).toHaveBeenCalledWith('/account/edit');
+});
+
+test("an admin editing an expert uploads to the expert's folder, with no LinkedIn buttons", async () => {
+  state.user = linked({ picture: 'https://media.licdn.com/admin.jpg' });
+  state.uploadFor.mockResolvedValue('https://storage/expert_photos/e1/photo.jpg');
+  const onChange = vi.fn();
+  render(<ExpertPhotoInput value="" onChange={onChange} returnPath="/admin/experts" forExpertId="e1" autoImport />);
+  expect(screen.queryByRole('button', { name: /LinkedIn/ })).not.toBeInTheDocument();
+  expect(state.importPhoto).not.toHaveBeenCalled();
+  const file = new File(['x'], 'face.png', { type: 'image/png' });
+  await userEvent.setup().upload(screen.getByLabelText('Upload photo'), file);
+  await waitFor(() => expect(onChange).toHaveBeenCalledWith('https://storage/expert_photos/e1/photo.jpg'));
+  expect(state.uploadFor).toHaveBeenCalledWith(file, 'e1');
 });

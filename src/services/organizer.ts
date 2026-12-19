@@ -301,6 +301,18 @@ export async function reviewExpert(userId: string, approve: boolean): Promise<bo
   return res !== 'not_pending';
 }
 
+/**
+ * An admin fixes an expert's bio and photo before (or after) verifying them
+ * (admin_edit_expert_profile.sql). Empty removes it. False when the account
+ * is no longer an expert.
+ */
+export async function editExpertProfile(userId: string, bio: string, photoUrl: string): Promise<boolean> {
+  const res = await rpc<unknown>('admin_edit_expert_profile', {
+    p_user_id: userId, p_bio: bio.trim(), p_photo_url: photoUrl.trim(),
+  });
+  return res === 'ok';
+}
+
 /** Clears the admin's badge for waiting experts. */
 export async function markExpertQueueSeen(): Promise<void> {
   const id = await uid();
