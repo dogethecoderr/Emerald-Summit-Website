@@ -31,15 +31,12 @@ export default function SignUpToAddDialog({
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Sign up to add this track</DialogTitle>
-          <DialogDescription>
-            Your day at the Summit is saved to your account. Sign up (or sign in) and we will bring you right back to{' '}
-            <span className="font-semibold text-foreground">{trackTitle}</span> so you can add it.
-          </DialogDescription>
+          <DialogTitle>Sign in to add this track</DialogTitle>
+          <DialogDescription>To add this track to your day, please sign in.</DialogDescription>
         </DialogHeader>
         <DialogFooter className="gap-2 sm:gap-0">
           <Button variant="outline" onClick={onClose}>Not now</Button>
-          <Button className="bg-emerald text-white hover:bg-emerald-deep" onClick={go}>Sign up</Button>
+          <Button className="bg-emerald text-white hover:bg-emerald-deep" onClick={go}>Sign in</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

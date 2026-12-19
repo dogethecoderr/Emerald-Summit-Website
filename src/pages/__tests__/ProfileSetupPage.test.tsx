@@ -139,7 +139,7 @@ test('the grade question says middle schoolers come with an adult', () => {
   state.role = 'participant';
   render(<MemoryRouter><ProfileSetupPage /></MemoryRouter>);
   expect(screen.getByLabelText('Grade')).toHaveAccessibleDescription(
-    '8th graders can participate in some tracks and spectate any of them. Middle schoolers must come with an adult.',
+    '8th graders can participate in workshops and spectate any tracks. Middle schoolers must come with an adult.',
   );
 });
 

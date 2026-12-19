@@ -31,7 +31,7 @@ const PHONE_PRIVACY_NOTE = "Your number won't be shown publicly.";
 const VOLUNTEER_PHONE_NOTE = 'Your phone number will be visible to other volunteers the day of for communication with them.';
 const ADMIN_PHONE_NOTE = 'Your phone number will be visible to volunteers and other organizers the day of for communication with them.';
 const GRADE_NOTE = 'Goes on your volunteer hours record.';
-const STUDENT_GRADE_NOTE = '8th graders can participate in some tracks and spectate any of them. Middle schoolers must come with an adult.';
+const STUDENT_GRADE_NOTE = '8th graders can participate in workshops and spectate any tracks. Middle schoolers must come with an adult.';
 /** Shown to parents and spectators when they sign up. */
 export const SPECTATOR_AGES_NOTE = 'Curious minds of all ages are welcome. Middle schoolers and younger need a parent with them.';
 const STUDENT_ID_NOTE = 'If you have one, it goes on your volunteer hours record.';

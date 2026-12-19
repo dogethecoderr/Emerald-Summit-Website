@@ -95,7 +95,7 @@ export function DisciplineExperts({ label, vibe, experts }: {
     );
   }
   if (experts.length === 0) {
-    return <p style={{ color: vibe.textDim }}>Experts will show up here as they sign up for {label} tracks. Check back soon.</p>;
+    return <p style={{ color: vibe.textDim }}>Expert profiles coming soon, stay tuned!</p>;
   }
   return (
     <div className="space-y-3">

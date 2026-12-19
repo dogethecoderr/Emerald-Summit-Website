@@ -251,6 +251,8 @@ export default function SessionView({
   const left = Math.max(0, s.capacity - s.enrolled);
   // Its time overlaps something already on their day (while conflicts are on).
   const conflict = clashes(s);
+  // Names the track, on the buttons and the chooser's title.
+  const addLabel = `Add ${s.title} to my day`;
   const addBlockedMessage = switches.registrationOpen ? SCHEDULE_CONFLICT_MESSAGE : REGISTRATION_CLOSED_MESSAGE;
   // The explicit hero, or the first photo when none was set, as in the app.
   const photos = photoSet?.sessionId === s.id ? photoSet.photos : [];
@@ -611,8 +613,8 @@ export default function SessionView({
         {!signedIn ? (
           auth == null ? (
             switches.registrationOpen ? (
-              <Button onClick={() => setAskSignUp(true)} className="mr-3 bg-emerald text-white hover:bg-emerald-deep">
-                <Plus className="h-4 w-4" /> Add to my day
+              <Button onClick={() => setAskSignUp(true)} className="h-auto min-h-9 whitespace-normal py-2 text-left mr-3 bg-emerald text-white hover:bg-emerald-deep">
+                <Plus className="h-4 w-4 shrink-0" /> {addLabel}
               </Button>
             ) : (
               <span className="group relative mr-3 inline-block">
@@ -620,9 +622,9 @@ export default function SessionView({
                   aria-disabled="true"
                   aria-describedby="add-blocked-tip"
                   onClick={() => toast(REGISTRATION_CLOSED_MESSAGE)}
-                  className="cursor-not-allowed bg-muted text-muted-foreground shadow-none hover:bg-muted"
+                  className="h-auto min-h-9 whitespace-normal py-2 text-left cursor-not-allowed bg-muted text-muted-foreground shadow-none hover:bg-muted"
                 >
-                  <Plus className="h-4 w-4" /> Add to my day
+                  <Plus className="h-4 w-4 shrink-0" /> {addLabel}
                 </Button>
                 <span
                   id="add-blocked-tip"
@@ -674,9 +676,9 @@ export default function SessionView({
               aria-disabled="true"
               aria-describedby="add-blocked-tip"
               onClick={() => toast(addBlockedMessage)}
-              className="cursor-not-allowed bg-muted text-muted-foreground shadow-none hover:bg-muted"
+              className="h-auto min-h-9 whitespace-normal py-2 text-left cursor-not-allowed bg-muted text-muted-foreground shadow-none hover:bg-muted"
             >
-              <Plus className="h-4 w-4" /> Add to my day
+              <Plus className="h-4 w-4 shrink-0" /> {addLabel}
             </Button>
             <span
               id="add-blocked-tip"
@@ -687,8 +689,8 @@ export default function SessionView({
             </span>
           </span>
         ) : (
-          <Button disabled={busy || schedule.loading} onClick={() => void startAdd()} className="mr-3 bg-emerald text-white hover:bg-emerald-deep">
-            <Plus className="h-4 w-4" /> Add to my day
+          <Button disabled={busy || schedule.loading} onClick={() => void startAdd()} className="h-auto min-h-9 whitespace-normal py-2 text-left mr-3 bg-emerald text-white hover:bg-emerald-deep">
+            <Plus className="h-4 w-4 shrink-0" /> {addLabel}
           </Button>
         )}
         {canEdit && (
@@ -760,7 +762,7 @@ export default function SessionView({
       />
       <Dialog open={choosing} onOpenChange={setChoosing}>
         <DialogContent className="sm:max-w-md">
-          <DialogHeader><DialogTitle>Add to my day</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{addLabel}</DialogTitle></DialogHeader>
           <div className="space-y-2">
             {addModesForRole(role).filter((m) => !(spectateOnly && m === 'participate')).map((m) => {
               const Icon = MODE_TEXT[m].icon;
@@ -790,6 +792,12 @@ export default function SessionView({
                 </button>
               );
             })}
+            {spectateOnly && addModesForRole(role).includes('participate') && (
+              <p className="flex gap-2 pt-1 text-xs text-muted-foreground">
+                <Info className="h-4 w-4 shrink-0" />
+                This track is spectate only, so nobody participates in it. You can still spectate.
+              </p>
+            )}
             {role === 'volunteer' && (
               <p className="flex gap-2 pt-1 text-xs text-muted-foreground">
                 <Info className="h-4 w-4 shrink-0" />
