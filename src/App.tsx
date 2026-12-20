@@ -36,6 +36,7 @@ const ArchiePage = lazyPage(() => import('./pages/ArchiePage'));
 const NotificationsPage = lazyPage(() => import('./pages/NotificationsPage'));
 const PhotoPermissionPage = lazyPage(() => import('./pages/PhotoPermissionPage'));
 const Summit27Page = lazyPage(() => import('./pages/Summit27Page'));
+const KeynotePage = lazyPage(() => import('./pages/KeynotePage'));
 const LineupPage = lazyPage(() => import('./pages/LineupPage'));
 
 /** /keynote-and-team was the Lineup page's address; forward, keeping the section a link asked for. */
@@ -58,6 +59,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<WelcomePage />} />
           <Route path="/lineup" element={<LineupPage />} />
+          <Route path="/keynote" element={<KeynotePage />} />
           {/* The page's old address (until Nov 25, 2026); keeps any section it was sent to. */}
           <Route path="/keynote-and-team" element={<OldLineupAddress />} />
           <Route path="/experts" element={<Navigate to="/lineup" state={{ scrollTo: 'experts' }} replace />} />

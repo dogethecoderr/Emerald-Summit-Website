@@ -490,6 +490,7 @@ html:has(.lp-page), body:has(.lp-page) { background: var(--color-paper); }
 .lp-preview__slide { position: absolute; inset: 0; opacity: 0; visibility: hidden; transform: translateY(14px); transition: opacity 800ms var(--ease-out), transform 800ms var(--ease-out), visibility 0s linear 800ms; }
 .lp-preview__slide.is-active { opacity: 1; visibility: visible; transform: none; transition: opacity 800ms var(--ease-out), transform 800ms var(--ease-out), visibility 0s; }
 .lp-preview__page { padding: var(--space-2xl) var(--space-2xl) 0; transform-origin: top left; pointer-events: none; }
+.lp-preview__slide.is-active .kn-card__link { pointer-events: auto; }
 .lp-preview__heading { font-family: var(--font-display); font-size: var(--text-display-s); font-weight: 700; line-height: 1; color: var(--color-ink); }
 .lp-preview__bar { position: absolute; inset-inline: 0; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-md); padding: var(--space-lg) var(--space-xl); }
 .lp-preview__count { font-size: var(--text-sm); color: var(--color-ink-2); }
@@ -504,9 +505,6 @@ html:has(.lp-page), body:has(.lp-page) { background: var(--color-paper); }
 .lp-tierpin__step { font-size: var(--text-sm); color: var(--color-muted); white-space: nowrap; }
 /* A full-width rule between Keynote and Team, Keynote on top. */
 .lp-lineup .lp-section + .lp-section { border-top: 1px solid var(--color-rule); }
-.lp-soon { display: grid; gap: var(--space-sm); max-width: 46rem; padding: var(--space-xl); border: 1px solid var(--color-rule); border-radius: var(--radius-card); background: var(--color-paper-2); }
-.lp-soon p { color: var(--color-ink-2); font-size: var(--text-lead); line-height: 1.5; }
-.lp-soon .lp-soon__tag { justify-self: start; padding: 4px 12px; border-radius: var(--radius-pill); background: color-mix(in oklab, var(--color-accent) 14%, transparent); color: var(--color-accent-hover); font-size: var(--text-sm); font-weight: 600; }
 
 /* The sponsor and donate buttons on the landing page: bigger and brighter than the portal's
    (SponsorTiers' .sponsor-actions, DonateSection's .lp-donate__actions). */

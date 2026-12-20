@@ -6,15 +6,16 @@ import { EASE_OUT_ARRAY } from '@/lib/motion';
 import { ChevronDown, Menu, X } from '@/components/icons';
 import BrandMark from './BrandMark';
 import { NAV_LOGO_ATTR, playSummit27Intro } from './Summit27Intro';
+import { KEYNOTE_PATH } from '../models/keynote';
 import { cn } from '@/lib/utils';
 
-/** Keynote, Experts and Team live on their own page (KeynoteTeamPage); the rest are sections of "/". */
+/** Sponsors, Experts and Team live on the Lineup page; links without a path are sections of "/". */
 const LINEUP_PATH = '/lineup';
 type SectionLink = { id: string; label: string; path?: string };
 /** Grouped under one "Summit '27" menu so the bar isn't nine links wide. */
 const SUMMIT_LINKS: SectionLink[] = [
-  // All four live on the Lineup page, in its order.
-  { id: 'keynote', label: 'Keynote', path: LINEUP_PATH },
+  // Keynote has its own page; the rest are sections of the Lineup page, in its order.
+  { id: 'keynote', label: 'Keynote', path: KEYNOTE_PATH },
   { id: 'sponsors', label: 'Sponsors', path: LINEUP_PATH },
   { id: 'experts', label: 'Experts', path: LINEUP_PATH },
   { id: 'team', label: 'Team', path: LINEUP_PATH },
@@ -289,12 +290,12 @@ const TRACKED = ['about', 'disciplines', 'lineup', 'faq', 'donate', 'contact'];
 /**
  * Which nav tab the reader is on, so it shows in emerald: the landing section
  * crossing the middle of the screen (one IntersectionObserver, nothing per
- * frame), Summit '27 anywhere on the Lineup page, nothing elsewhere.
+ * frame), Summit '27 anywhere on the Lineup and keynote pages, nothing elsewhere.
  */
 function useCurrentSection(pathname: string): string | null {
   const [here, setHere] = useState<string | null>(null);
   useEffect(() => {
-    setHere(pathname === '/lineup' ? 'summit' : null);
+    setHere(pathname === '/lineup' || pathname === KEYNOTE_PATH ? 'summit' : null);
     if (pathname !== '/' || typeof IntersectionObserver === 'undefined') return;
     const io = new IntersectionObserver(
       (entries) => {
