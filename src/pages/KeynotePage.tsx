@@ -9,7 +9,6 @@ import LandingFooter from '../components/LandingFooter';
 import { ArrowRight } from '@/components/icons';
 import { KEYNOTE, KEYNOTE_PATH, KEYNOTE_STORY, KEYNOTE_WORK } from '../models/keynote';
 import { SUMMIT_DATE_LABEL, VENUE } from '../models/summitFacts';
-import { cn } from '@/lib/utils';
 import { usePageMeta, useJsonLd } from '../lib/pageMeta';
 import { reducedMotion } from '../components/verse/useCircleReveal';
 import type { BridgeScene } from '../landing/bridgeScene';
@@ -118,20 +117,18 @@ export default function KeynotePage() {
           <ol className="container kn-story">
             {KEYNOTE_STORY.map((s) => (
               <li key={s.mark}>
-                <div className={cn('kn-story__stop', s.photos && 'kn-story__stop--photos')}>
-                  {s.photos && (
-                    <div className="kn-story__photos">
-                      {s.photos.map((p) => (
-                        <img key={p.src} src={p.src} alt={p.alt} loading="lazy" />
-                      ))}
-                    </div>
-                  )}
-                  <div className="kn-story__words">
-                    <p className="kn-story__mark">{s.mark}</p>
-                    <h3>{s.title}</h3>
-                    <p className="kn-story__text">{s.text}</p>
-                  </div>
+                <div className="kn-story__stop">
+                  <p className="kn-story__mark">{s.mark}</p>
+                  <h3>{s.title}</h3>
+                  <p className="kn-story__text">{s.text}</p>
                 </div>
+                {s.photos && (
+                  <div className="kn-story__photos">
+                    {s.photos.map((p) => (
+                      <img key={p.src} src={p.src} alt={p.alt} loading="lazy" />
+                    ))}
+                  </div>
+                )}
               </li>
             ))}
           </ol>
