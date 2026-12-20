@@ -3,7 +3,7 @@
 //
 // Experts: the verified experts serving in at least one of the discipline's
 // tracks, from the same public_experts list as the Experts page, with the same
-// cards and See more (bio, tracks, Connect on LinkedIn when they attached it).
+// cards (About, tracks, and a LinkedIn icon when they attached it).
 // Team: the ambassadors, discipline leads and track leads whose Team profile
 // (services/team.ts, from the database) names the discipline or one of its tracks, discipline leads
 // first (teamForDiscipline).
@@ -15,7 +15,7 @@ import type { VerseVibe } from '../../models/verseVibes';
 import { rgba } from '../../models/verseVibes';
 import { fetchPublicExperts, type PublicExpert } from '../../services/experts';
 import { EXPERTS_ERROR } from '../ExpertsDirectory';
-import { ExpertCard, ExpertProfileDialog } from '../session/SessionExperts';
+import { ExpertCard } from '../session/SessionExperts';
 import { TeamMemberCard } from '../TeamDirectory';
 
 export type DisciplineTab = 'tracks' | 'experts' | 'team';
@@ -80,12 +80,10 @@ export function DisciplineTabs({ vibe, tab, onChange }: {
   );
 }
 
-export function DisciplineExperts({ label, vibe, experts }: {
-  label: string;
+export function DisciplineExperts({ vibe, experts }: {
   vibe: VerseVibe;
   experts: PublicExpert[] | null | 'error';
 }) {
-  const [open, setOpen] = useState<PublicExpert | null>(null);
   if (experts === 'error') return <p role="alert" style={{ color: vibe.textDim }}>{EXPERTS_ERROR}</p>;
   if (experts == null) {
     return (
@@ -99,13 +97,9 @@ export function DisciplineExperts({ label, vibe, experts }: {
   }
   return (
     <div className="space-y-3">
-      <p className="text-[15px]" style={{ color: vibe.textDim }}>
-        {experts.length === 1 ? '1 expert is' : `${experts.length} experts are`} sharing their time in {label} tracks.
-      </p>
       <ul className="grid gap-3 sm:grid-cols-2">
-        {experts.map((e) => <ExpertCard key={e.id} expert={e} accent={vibe.accent} onSeeMore={() => setOpen(e)} />)}
+        {experts.map((e) => <ExpertCard key={e.id} expert={e} accent={vibe.accent} />)}
       </ul>
-      <ExpertProfileDialog expert={open} accent={vibe.accent} onClose={() => setOpen(null)} />
     </div>
   );
 }

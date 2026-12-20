@@ -1,9 +1,8 @@
 // The Experts page's list (Nov 23, 2026), on the public /experts page and
 // Summit '27's Experts tab. It fills in by itself from public_experts: every
-// approved expert who serves in at least one track, in name order. Each card
-// shows their About and the tracks they serve in; See more opens the whole
-// profile. Once experts span more
-// than one discipline, chips filter by discipline.
+// approved expert who serves in at least one track, in name order, on the same
+// cards as track and discipline pages. Once experts span more than one
+// discipline, chips filter by discipline.
 import { useEffect, useMemo, useState } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
@@ -11,7 +10,7 @@ import { useTheme } from '../context/ThemeContext';
 import { disciplineByName } from '../models/disciplines';
 import { vibeFor } from '../models/verseVibes';
 import { fetchPublicExperts, type PublicExpert } from '../services/experts';
-import { ExpertCard, ExpertProfileDialog } from './session/SessionExperts';
+import { ExpertCard } from './session/SessionExperts';
 
 /** The line under the Experts heading, on /experts and Summit '27. */
 export const EXPERTS_INTRO = 'Industry professionals, educators and mentors give their time to work with students in the tracks. Meet the experts at Emerald Summit ’27.';
@@ -24,7 +23,6 @@ export default function ExpertsDirectory() {
   const [experts, setExperts] = useState<PublicExpert[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [discipline, setDiscipline] = useState<string | null>(null);
-  const [open, setOpen] = useState<PublicExpert | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -77,9 +75,8 @@ export default function ExpertsDirectory() {
         </div>
       )}
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {shown.map((e) => <ExpertCard key={e.id} expert={e} accent={accent} detailed onSeeMore={() => setOpen(e)} />)}
+        {shown.map((e) => <ExpertCard key={e.id} expert={e} accent={accent} />)}
       </ul>
-      <ExpertProfileDialog expert={open} accent={accent} onClose={() => setOpen(null)} />
     </div>
   );
 }

@@ -147,7 +147,7 @@ test("the Experts tab lists only this discipline's experts, and Team its leads, 
   const panel = screen.getByRole('tabpanel');
   expect(await within(panel).findByText('Dr. Rivera')).toBeInTheDocument();
   expect(within(panel).queryByText('Pat Lee')).toBeNull();
-  expect(within(panel).getByText('1 expert is sharing their time in TechVerse tracks.')).toBeInTheDocument();
+  expect(within(panel).queryByText(/sharing their time/)).toBeNull();
 
   fireEvent.click(screen.getByRole('tab', { name: 'Team' }));
   const names = within(screen.getByRole('tabpanel')).getAllByRole('heading', { level: 4 }).map((h) => h.textContent);

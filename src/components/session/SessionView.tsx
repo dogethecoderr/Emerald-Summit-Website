@@ -251,8 +251,9 @@ export default function SessionView({
   const left = Math.max(0, s.capacity - s.enrolled);
   // Its time overlaps something already on their day (while conflicts are on).
   const conflict = clashes(s);
-  // Names the track, on the buttons and the chooser's title.
-  const addLabel = `Add ${s.title} to my day`;
+  // The buttons say "Add to my day"; the chooser's title names the track.
+  const addLabel = 'Add to my day';
+  const addTitle = `Add ${s.title} to my day`;
   const addBlockedMessage = switches.registrationOpen ? SCHEDULE_CONFLICT_MESSAGE : REGISTRATION_CLOSED_MESSAGE;
   // The explicit hero, or the first photo when none was set, as in the app.
   const photos = photoSet?.sessionId === s.id ? photoSet.photos : [];
@@ -762,7 +763,7 @@ export default function SessionView({
       />
       <Dialog open={choosing} onOpenChange={setChoosing}>
         <DialogContent className="sm:max-w-md">
-          <DialogHeader><DialogTitle>{addLabel}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{addTitle}</DialogTitle></DialogHeader>
           <div className="space-y-2">
             {addModesForRole(role).filter((m) => !(spectateOnly && m === 'participate')).map((m) => {
               const Icon = MODE_TEXT[m].icon;

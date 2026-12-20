@@ -435,7 +435,7 @@ function VersePage({
                 </div>
                 <div role="tabpanel" id={`discipline-panel-${tab}`} aria-labelledby={`discipline-tab-${tab}`}>
                   {tab === 'experts' ? (
-                    <DisciplineExperts label={discipline.label} vibe={vibe} experts={experts} />
+                    <DisciplineExperts vibe={vibe} experts={experts} />
                   ) : tab === 'team' ? (
                     <DisciplineTeam label={discipline.label} vibe={vibe} discipline={discipline.name} />
                   ) : (

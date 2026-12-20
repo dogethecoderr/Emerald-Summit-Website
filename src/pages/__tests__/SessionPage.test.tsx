@@ -138,7 +138,7 @@ describe('while registration is closed and times are hidden', () => {
   test('"Add to my day" is greyed out, explains why, and registers nothing', async () => {
     const user = userEvent.setup();
     page();
-    const add = screen.getByRole('button', { name: /add robot showcase to my day/i });
+    const add = screen.getByRole('button', { name: 'Add to my day' });
     expect(add).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByRole('tooltip')).toHaveTextContent(REGISTRATION_CLOSED_MESSAGE);
     await user.click(add);
@@ -169,7 +169,7 @@ describe('while time conflicts are on', () => {
     state.schedule.spectating = ['s3'];
     const user = userEvent.setup();
     page();
-    const add = screen.getByRole('button', { name: /add robot showcase to my day/i });
+    const add = screen.getByRole('button', { name: 'Add to my day' });
     expect(add).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByRole('tooltip')).toHaveTextContent(SCHEDULE_CONFLICT_MESSAGE);
     await user.click(add);
@@ -180,7 +180,7 @@ describe('while time conflicts are on', () => {
   test('a track that fits stays addable', () => {
     state.schedule.mySchedule = ['s2'];
     page();
-    expect(screen.getByRole('button', { name: /add robot showcase to my day/i })).not.toHaveAttribute('aria-disabled');
+    expect(screen.getByRole('button', { name: 'Add to my day' })).not.toHaveAttribute('aria-disabled');
   });
 });
 
@@ -188,7 +188,7 @@ describe('with time conflicts off', () => {
   test('a clashing track can still be added', () => {
     state.schedule.spectating = ['s3'];
     page();
-    expect(screen.getByRole('button', { name: /add robot showcase to my day/i })).not.toHaveAttribute('aria-disabled');
+    expect(screen.getByRole('button', { name: 'Add to my day' })).not.toHaveAttribute('aria-disabled');
   });
 });
 
@@ -232,7 +232,7 @@ describe('session page', () => {
   test('participating asks the project question and the session\'s questions first', async () => {
     const user = userEvent.setup();
     page();
-    await user.click(screen.getByRole('button', { name: /Add Robot Showcase to my day/ }));
+    await user.click(screen.getByRole('button', { name: 'Add to my day' }));
     await user.click(screen.getByRole('button', { name: /Participate/ }));
     await user.click(screen.getByRole('radio', { name: 'Solo' }));
     await user.click(screen.getByRole('button', { name: 'Confirm and add' }));
@@ -256,7 +256,7 @@ describe('session page', () => {
     state.details = { title: 'Robotics Engineer' };
     const user = userEvent.setup();
     page();
-    await user.click(screen.getByRole('button', { name: /Add Robot Showcase to my day/ }));
+    await user.click(screen.getByRole('button', { name: 'Add to my day' }));
     await user.click(screen.getByRole('button', { name: /Serve as an expert/ }));
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent(expertTrackNotice('Robot Showcase', false));
@@ -287,7 +287,7 @@ describe('session page', () => {
     state.role = 'expert';
     const user = userEvent.setup();
     page();
-    await user.click(screen.getByRole('button', { name: /Add Robot Showcase to my day/ }));
+    await user.click(screen.getByRole('button', { name: 'Add to my day' }));
     await user.click(screen.getByRole('button', { name: /Serve as an expert/ }));
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent(expertTrackNotice('Robot Showcase'));
@@ -305,7 +305,7 @@ describe('session page', () => {
     state.details = { linkedin_visible: 'no', linkedin_url: '' };
     const user = userEvent.setup();
     page();
-    await user.click(screen.getByRole('button', { name: /Add Robot Showcase to my day/ }));
+    await user.click(screen.getByRole('button', { name: 'Add to my day' }));
     await user.click(screen.getByRole('button', { name: /Serve as an expert/ }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByRole('radio', { name: LINKEDIN_CHOICE.no })).toBeChecked();
@@ -319,7 +319,7 @@ describe('session page', () => {
     state.details = { linkedin_visible: 'yes', linkedin_url: 'https://www.linkedin.com/in/robo-expert' };
     const user = userEvent.setup();
     page();
-    await user.click(screen.getByRole('button', { name: /Add Robot Showcase to my day/ }));
+    await user.click(screen.getByRole('button', { name: 'Add to my day' }));
     await user.click(screen.getByRole('button', { name: /Serve as an expert/ }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).queryByRole('radio')).toBeNull();
@@ -338,7 +338,7 @@ describe('session page', () => {
     state.role = 'attendee';
     const user = userEvent.setup();
     page();
-    await user.click(screen.getByRole('button', { name: /Add Robot Showcase to my day/ }));
+    await user.click(screen.getByRole('button', { name: 'Add to my day' }));
     await waitFor(() => expect(state.toggle).toHaveBeenCalledWith('s1', expect.objectContaining({ add: true, type: 'spectator' })));
   });
 
@@ -346,7 +346,7 @@ describe('session page', () => {
     state.toggle.mockResolvedValue({ outcome: 'conflict', conflictingTitle: 'Bio Lab', conflictKind: 'registered' });
     const user = userEvent.setup();
     page();
-    await user.click(screen.getByRole('button', { name: /Add Robot Showcase to my day/ }));
+    await user.click(screen.getByRole('button', { name: 'Add to my day' }));
     await user.click(screen.getByRole('button', { name: /Spectate/ }));
     expect(await screen.findByText('Time conflict')).toBeInTheDocument();
     expect(screen.getByText(/overlaps with "Bio Lab"/)).toBeInTheDocument();
@@ -396,7 +396,7 @@ describe('an admin managing a session they are busy for', () => {
   test('sees what managing replaces, then "Manage instead" replaces it', async () => {
     const user = userEvent.setup();
     page();
-    await user.click(screen.getByRole('button', { name: /Add Robot Showcase to my day/ }));
+    await user.click(screen.getByRole('button', { name: 'Add to my day' }));
     await user.click(screen.getByRole('button', { name: /Manage this track/ }));
     expect(await screen.findByText('Replace what you’re doing?')).toBeInTheDocument();
     expect(screen.getByText(/"Bio Lab", where you're signed up to spectate./)).toBeInTheDocument();
@@ -411,7 +411,7 @@ describe('an admin managing a session they are busy for', () => {
     state.preview.mockResolvedValue([{ ...bioLab, sessionId: 's1', title: 'Robot Showcase', kind: 'registered_this', participationType: 'participant' }]);
     const user = userEvent.setup();
     page();
-    await user.click(screen.getByRole('button', { name: /Add Robot Showcase to my day/ }));
+    await user.click(screen.getByRole('button', { name: 'Add to my day' }));
     await user.click(screen.getByRole('button', { name: /Manage this track/ }));
     expect(await screen.findByText(/Your sign-up to participate in this track. You'll manage it instead./)).toBeInTheDocument();
   });
@@ -420,7 +420,7 @@ describe('an admin managing a session they are busy for', () => {
     state.preview.mockResolvedValue(null);
     const user = userEvent.setup();
     page();
-    await user.click(screen.getByRole('button', { name: /Add Robot Showcase to my day/ }));
+    await user.click(screen.getByRole('button', { name: 'Add to my day' }));
     await user.click(screen.getByRole('button', { name: /Manage this track/ }));
     expect(await screen.findByText(/overlaps with "Bio Lab"/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Manage instead' })).not.toBeInTheDocument();
@@ -432,7 +432,7 @@ describe('8th graders', () => {
     state.grade = '8th';
     const user = userEvent.setup();
     page();
-    await user.click(screen.getByRole('button', { name: /Add Robot Showcase to my day/ }));
+    await user.click(screen.getByRole('button', { name: 'Add to my day' }));
     const participate = screen.getByRole('button', { name: /Participate/ });
     expect(participate).toBeDisabled();
     expect(participate).toHaveTextContent("This track isn't open to 8th graders. You can spectate it.");
@@ -445,7 +445,7 @@ describe('8th graders', () => {
     state.allowEighth = true;
     const user = userEvent.setup();
     page();
-    await user.click(screen.getByRole('button', { name: /Add Robot Showcase to my day/ }));
+    await user.click(screen.getByRole('button', { name: 'Add to my day' }));
     const participate = screen.getByRole('button', { name: /Participate/ });
     expect(participate).toBeEnabled();
     expect(participate).not.toHaveTextContent(/8th/);
@@ -456,7 +456,7 @@ describe('8th graders', () => {
     state.allowEighth = true;
     const user = userEvent.setup();
     page();
-    await user.click(screen.getByRole('button', { name: /Add Robot Showcase to my day/ }));
+    await user.click(screen.getByRole('button', { name: 'Add to my day' }));
     expect(screen.getByRole('button', { name: /Participate/ })).toBeDisabled();
     expect(screen.getByRole('button', { name: /Spectate/ })).toBeEnabled();
   });
@@ -468,7 +468,7 @@ describe('spectate-only tracks', () => {
     const user = userEvent.setup();
     page();
     expect(screen.getByText('Spectate only')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /Add Robot Showcase to my day/ }));
+    await user.click(screen.getByRole('button', { name: 'Add to my day' }));
     expect(screen.queryByRole('button', { name: /Participate/ })).not.toBeInTheDocument();
     // The chooser names the track and says why Participate is missing.
     expect(screen.getByRole('heading', { name: 'Add Robot Showcase to my day' })).toBeInTheDocument();
@@ -481,7 +481,7 @@ describe('spectate-only tracks', () => {
     const user = userEvent.setup();
     page();
     expect(screen.queryByText('Spectate only')).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /Add Robot Showcase to my day/ }));
+    await user.click(screen.getByRole('button', { name: 'Add to my day' }));
     expect(screen.getByRole('button', { name: /Participate/ })).toBeEnabled();
     expect(screen.queryByText(/This track only allows spectating since it is a fireside chat/)).not.toBeInTheDocument();
   });

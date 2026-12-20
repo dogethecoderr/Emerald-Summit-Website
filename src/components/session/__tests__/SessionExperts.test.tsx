@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import SessionExpertsView from '../SessionExperts';
 import type { SessionExpert } from '../../../services/sessionRegistration';
@@ -24,34 +23,29 @@ describe('expert cards on a track page', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  test('each card has the name, title, company and expertise; See more opens the whole profile', async () => {
-    const user = userEvent.setup();
+  test('each card shows the whole public profile: About, tracks and a LinkedIn icon, with no See more', () => {
     render(<MemoryRouter><SessionExpertsView experts={[jane, sam]} accent="#10b981" /></MemoryRouter>);
     expect(screen.getByRole('heading', { name: 'Experts' })).toBeInTheDocument();
     expect(screen.getByText('Robotics Engineer')).toBeInTheDocument();
     expect(screen.getByText('Acme')).toBeInTheDocument();
     expect(screen.getByText('Robotics')).toBeInTheDocument();
     expect(screen.getByText('SL')).toBeInTheDocument(); // no photo: initials
-    expect(screen.queryByText('I build warehouse robots.')).not.toBeInTheDocument();
+    expect(screen.getByText('I build warehouse robots.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /See more/ })).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
 
-    await user.click(screen.getByRole('button', { name: 'See more about Jane Doe' }));
-    const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByText('Robotics Engineer at Acme')).toBeInTheDocument();
-    expect(within(dialog).getByText('I build warehouse robots.')).toBeInTheDocument();
-    expect(within(dialog).getByRole('link', { name: /Connect on LinkedIn/ })).toHaveAttribute('href', 'https://www.linkedin.com/in/jane');
+    const janeCard = screen.getByText('Jane Doe').closest('li')!;
+    expect(within(janeCard).getByRole('link', { name: 'Jane Doe on LinkedIn' })).toHaveAttribute('href', 'https://www.linkedin.com/in/jane');
     // Every track they serve in, each linking to its page.
-    expect(within(dialog).getByText('Serving as an expert in')).toBeInTheDocument();
-    expect(within(dialog).getByRole('link', { name: /CADathon Workshop/ })).toHaveAttribute('href', '/sessions/s1');
-    expect(within(dialog).getByRole('link', { name: /Computer Science Exhibits/ })).toHaveAttribute('href', '/sessions/s2');
+    expect(within(janeCard).getByText('Serving as an expert in')).toBeInTheDocument();
+    expect(within(janeCard).getByRole('link', { name: /CADathon Workshop/ })).toHaveAttribute('href', '/sessions/s1');
+    expect(within(janeCard).getByRole('link', { name: /Computer Science Exhibits/ })).toHaveAttribute('href', '/sessions/s2');
   });
 
-  test('no LinkedIn button when the expert keeps it private', async () => {
-    const user = userEvent.setup();
+  test('no LinkedIn icon when the expert keeps it private', () => {
     render(<MemoryRouter><SessionExpertsView experts={[sam]} accent="#10b981" /></MemoryRouter>);
     expect(screen.getByRole('heading', { name: 'Expert' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'See more about Sam Lee' }));
-    const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByText('Serving as an expert in')).toBeInTheDocument();
-    expect(within(dialog).queryByRole('link', { name: /LinkedIn/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Product Design/ })).toHaveAttribute('href', '/sessions/s3');
+    expect(screen.queryByRole('link', { name: /LinkedIn/ })).not.toBeInTheDocument();
   });
 });

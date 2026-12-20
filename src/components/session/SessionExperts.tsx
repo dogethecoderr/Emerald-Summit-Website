@@ -1,14 +1,12 @@
-// Expert cards (Nov 23, 2026): photo, name, title, company and area of
-// expertise, with See more opening the whole profile (bio, every track they
-// serve in as an expert, and Connect on LinkedIn when they chose to attach it).
-// On the Experts page (detailed) the card also shows their About and their
-// tracks without opening it (Dec 19, 2026).
-// Used on a track page (SessionExperts) and on the Experts page
+// Expert cards (Nov 23, 2026; one card everywhere since Dec 19, 2026): photo,
+// name, title, company, area of expertise, their About (See more only when it
+// is long), every track they serve in as an expert, and a LinkedIn icon in the
+// corner when they chose to attach it. There is no profile popup: the card
+// shows all of their public profile. Used on a track page (SessionExperts),
+// discipline pages (verse/DisciplinePeople.tsx) and the Experts page
 // (components/ExpertsDirectory.tsx).
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ChevronRight } from '@/components/icons';
 import { useTheme } from '../../context/ThemeContext';
 import { disciplineByName } from '../../models/disciplines';
@@ -37,12 +35,6 @@ function ExpertPhoto({ expert, accent, className }: { expert: Expert; accent: st
       {initials(expert.name)}
     </span>
   );
-}
-
-/** "Senior Robotics Engineer at Acme", or whichever half is there. */
-export function expertRole(e: SessionExpert): string | null {
-  if (e.title && e.company) return `${e.title} at ${e.company}`;
-  return e.title ?? e.company;
 }
 
 /** The tracks an expert serves in, each a tile with its discipline's icon. */
@@ -76,18 +68,58 @@ export function ExpertTracks({ tracks }: { tracks: ExpertTrack[] }) {
   );
 }
 
-export function ExpertCard({ expert: e, accent, onSeeMore, detailed = false }: {
-  expert: Expert;
-  accent: string;
-  onSeeMore: () => void;
-  /** Also show their About and their tracks (the Experts page). */
-  detailed?: boolean;
-}) {
+/** The About text: six lines, with See more / See less only when it is cut off. */
+function ExpertAbout({ bio, accent }: { bio: string; accent: string }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [cut, setCut] = useState(false);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => { if (!expanded) setCut(el.scrollHeight > el.clientHeight + 1); };
+    measure();
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    ro?.observe(el);
+    return () => ro?.disconnect();
+  }, [bio, expanded]);
   return (
-    <li className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-3.5 text-card-foreground">
+    <div>
+      <h3 className="mb-1 text-[13px] font-semibold">About</h3>
+      <p ref={ref} className={`whitespace-pre-line text-[14px] leading-relaxed ${expanded ? '' : 'line-clamp-6'}`}>{bio}</p>
+      {(cut || expanded) && (
+        <button
+          type="button"
+          onClick={() => setExpanded((v) => !v)}
+          aria-expanded={expanded}
+          className="mt-1 text-[13px] font-semibold underline-offset-4 hover:underline"
+          style={{ color: accent }}
+        >
+          {expanded ? 'See less' : 'See more'}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** One expert's card, the same on the Experts page, discipline pages and track pages. */
+export function ExpertCard({ expert: e, accent }: { expert: Expert; accent: string }) {
+  return (
+    <li className="relative flex flex-col gap-3 rounded-2xl border border-border bg-card p-3.5 text-card-foreground">
+      {e.linkedInUrl && (
+        <a
+          href={e.linkedInUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`${e.name} on LinkedIn`}
+          title="LinkedIn"
+          className="absolute right-2.5 top-2.5 rounded-md p-1 transition-opacity hover:opacity-80"
+        >
+          <LinkedInIcon size={20} />
+        </a>
+      )}
       <div className="flex gap-3.5">
         <ExpertPhoto expert={e} accent={accent} className="h-16 w-16 shrink-0 rounded-xl text-lg" />
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className={`flex min-w-0 flex-1 flex-col ${e.linkedInUrl ? 'pr-7' : ''}`}>
           <p className="truncate font-semibold leading-snug">{e.name}</p>
           {e.title && <p className="line-clamp-2 text-[13px] leading-snug">{e.title}</p>}
           {e.company && <p className="truncate text-[13px] text-muted-foreground">{e.company}</p>}
@@ -96,86 +128,16 @@ export function ExpertCard({ expert: e, accent, onSeeMore, detailed = false }: {
               {e.expertise}
             </p>
           )}
-          {!detailed && (
-            <button
-              type="button"
-              onClick={onSeeMore}
-              aria-label={`See more about ${e.name}`}
-              className="mt-2 self-start text-[13px] font-semibold underline-offset-4 hover:underline"
-              style={{ color: accent }}
-            >
-              See more
-            </button>
-          )}
         </div>
       </div>
-      {detailed && e.bio && (
-        <div>
-          <h3 className="mb-1 text-[13px] font-semibold">About</h3>
-          <p className="line-clamp-6 whitespace-pre-line text-[14px] leading-relaxed">{e.bio}</p>
-        </div>
-      )}
-      {detailed && e.tracks.length > 0 && (
+      {e.bio && <ExpertAbout bio={e.bio} accent={accent} />}
+      {e.tracks.length > 0 && (
         <div>
           <h3 className="mb-1.5 text-[13px] font-semibold">Serving as an expert in</h3>
           <ExpertTracks tracks={e.tracks} />
         </div>
       )}
-      {detailed && (
-        <button
-          type="button"
-          onClick={onSeeMore}
-          aria-label={`See more about ${e.name}`}
-          className="mt-auto self-start text-[13px] font-semibold underline-offset-4 hover:underline"
-          style={{ color: accent }}
-        >
-          See more
-        </button>
-      )}
     </li>
-  );
-}
-
-export function ExpertProfileDialog({ expert, accent, onClose }: { expert: Expert | null; accent: string; onClose: () => void }) {
-  const role = expert ? expertRole(expert) : null;
-  return (
-    <Dialog open={expert != null} onOpenChange={(v) => { if (!v) onClose(); }}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md sm:rounded-2xl">
-        {expert && (
-          <>
-            <DialogHeader className="items-center text-center sm:text-center">
-              <ExpertPhoto expert={expert} accent={accent} className="h-28 w-28 rounded-2xl text-3xl" />
-              <DialogTitle className="mt-3 font-display text-2xl">{expert.name}</DialogTitle>
-              <DialogDescription className="text-[15px]">{role ?? 'Expert'}</DialogDescription>
-              {expert.expertise && (
-                <p className="rounded-full px-2.5 py-0.5 text-[12px] font-semibold" style={{ background: rgba(accent, 0.14), color: accent }}>
-                  {expert.expertise}
-                </p>
-              )}
-            </DialogHeader>
-            {expert.bio && (
-              <div>
-                <h3 className="mb-1.5 text-sm font-semibold">About</h3>
-                <p className="whitespace-pre-line text-[15px] leading-relaxed">{expert.bio}</p>
-              </div>
-            )}
-            {expert.tracks && expert.tracks.length > 0 && (
-              <div>
-                <h3 className="mb-1.5 text-sm font-semibold">Serving as an expert in</h3>
-                <ExpertTracks tracks={expert.tracks} />
-              </div>
-            )}
-            {expert.linkedInUrl && (
-              <Button asChild variant="outline" className="w-full">
-                <a href={expert.linkedInUrl} target="_blank" rel="noopener noreferrer">
-                  <LinkedInIcon size={18} /> Connect on LinkedIn
-                </a>
-              </Button>
-            )}
-          </>
-        )}
-      </DialogContent>
-    </Dialog>
   );
 }
 
@@ -189,21 +151,19 @@ export default function SessionExperts({ experts, accent, ownPending = null }: {
   /** The signed-in expert's own card while they wait for verification (only they see it). */
   ownPending?: SessionExpert | null;
 }) {
-  const [open, setOpen] = useState<SessionExpert | null>(null);
   const shown = ownPending && !experts.some((e) => e.id === ownPending.id) ? [...experts, ownPending] : experts;
   if (shown.length === 0) return null;
   return (
     <section aria-labelledby="track-experts">
       <h2 id="track-experts" className="mb-3 font-semibold">{shown.length === 1 ? 'Expert' : 'Experts'}</h2>
       <ul className="grid gap-3 sm:grid-cols-2">
-        {shown.map((e) => <ExpertCard key={e.id} expert={e} accent={accent} onSeeMore={() => setOpen(e)} />)}
+        {shown.map((e) => <ExpertCard key={e.id} expert={e} accent={accent} />)}
       </ul>
       {ownPending && shown.includes(ownPending) && (
         <p className="mt-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[13px] leading-snug">
           {OWN_CARD_PENDING_NOTE}
         </p>
       )}
-      <ExpertProfileDialog expert={open} accent={accent} onClose={() => setOpen(null)} />
     </section>
   );
 }

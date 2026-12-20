@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import type { PublicExpert } from '../../services/experts';
@@ -40,9 +40,8 @@ describe('Experts page list', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(EXPERTS_ERROR);
   });
 
-  test('lists every expert with their About and tracks; See more adds LinkedIn', async () => {
+  test('lists every expert with their About, tracks and LinkedIn icon on the card', async () => {
     state.fetch = () => Promise.resolve([ada, ben]);
-    const user = userEvent.setup();
     page();
     expect(await screen.findByText('Ada Park')).toBeInTheDocument();
     expect(screen.getByText('Ben Ruiz')).toBeInTheDocument();
@@ -50,12 +49,9 @@ describe('Experts page list', () => {
     expect(screen.getByText('I build robots.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /CADathon Workshop/ })).toHaveAttribute('href', '/sessions/s1');
     expect(screen.getByRole('link', { name: /Bio Lab/ })).toHaveAttribute('href', '/sessions/s2');
-
-    await user.click(screen.getByRole('button', { name: 'See more about Ada Park' }));
-    const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByText('Serving as an expert in')).toBeInTheDocument();
-    expect(within(dialog).getByRole('link', { name: /CADathon Workshop/ })).toHaveAttribute('href', '/sessions/s1');
-    expect(within(dialog).getByRole('link', { name: /Connect on LinkedIn/ })).toHaveAttribute('href', 'https://www.linkedin.com/in/ada');
+    expect(screen.getByRole('link', { name: 'Ada Park on LinkedIn' })).toHaveAttribute('href', 'https://www.linkedin.com/in/ada');
+    expect(screen.queryByRole('link', { name: 'Ben Ruiz on LinkedIn' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /See more/ })).toBeNull();
   });
 
   test('filters by discipline once experts span more than one', async () => {
