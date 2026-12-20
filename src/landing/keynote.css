@@ -27,7 +27,16 @@ html:has(.kn), body:has(.kn) { background: oklch(17% 0.065 266); }
 .kn-story { display: grid; margin-block: 0; list-style: none; }
 .kn-story li { display: grid; align-content: center; justify-items: start; min-height: 82svh; }
 .kn-story li:nth-child(even) { justify-items: end; }
-.kn-story__stop { width: 100%; max-width: 34rem; padding: var(--space-lg) var(--space-xl) var(--space-xl); border-radius: 20px; background: oklch(17% 0.065 266 / 0.84); }
+.kn-story__stop { width: 100%; max-width: 34rem; overflow: hidden; border-radius: 20px; background: oklch(17% 0.065 266 / 0.84); }
+.kn-story__words { align-self: center; padding: var(--space-lg) var(--space-xl) var(--space-xl); }
+/* Photos run down the card's side, near their real size (about 320px): wider would blur them. */
+.kn-story__stop--photos { display: grid; grid-template-columns: 14.5rem minmax(0, 1fr); max-width: 41rem; }
+.kn-story__stop--photos .kn-story__words { padding-inline: var(--space-lg); }
+.kn-story__stop--photos .kn-story__mark { font-size: clamp(2.25rem, 4vw, 3.25rem); }
+.kn-story__photos { display: grid; gap: 4px; min-height: 18rem; }
+.kn-story__photos img { width: 100%; height: 100%; min-height: 0; object-fit: cover; }
+.kn-story__photos img:not(:only-child) { aspect-ratio: 5 / 4; }
+.kn-story__photos img + img { object-position: 50% 0; }
 .kn-story__mark { color: var(--kn-gold); font: 900 clamp(2.25rem, 5vw, 4.125rem)/1 var(--font-display); letter-spacing: -0.04em; }
 .kn-story h3 { margin-top: var(--space-md); font-size: var(--text-xl); }
 .kn-story__text { margin-top: var(--space-xs); color: var(--kn-soft); font-size: var(--text-lead); line-height: 1.5; }
@@ -64,7 +73,10 @@ html:has(.kn), body:has(.kn) { background: oklch(17% 0.065 266); }
   .kn-roles { font-size: 1.0625rem; gap: var(--space-2xs) var(--space-sm); }
   .kn-roles li + li { padding-left: var(--space-sm); }
   .kn-story li { min-height: 74svh; }
-  .kn-story__stop { padding: var(--space-lg); }
+  .kn-story .kn-story__words { padding: var(--space-lg); }
+  .kn-story__stop--photos { grid-template-columns: minmax(0, 1fr); }
+  .kn-story__photos { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); min-height: 0; }
+  .kn-story__photos img:only-child { aspect-ratio: 4 / 3; object-position: 50% 30%; }
   .kn-actions .lp-btn { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .kn-flyer, .kn-backdrop canvas { transition: none; } .kn-flyer:hover { transform: none; } }
