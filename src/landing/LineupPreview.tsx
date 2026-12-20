@@ -1,10 +1,10 @@
 // "Who makes the Summit happen?" on the landing page: a slideshow of the
 // Lineup page's sections (Keynote, Sponsors, Experts, Team, in its order), each
 // a live, scaled-down copy of the real section fading out toward the bottom,
-// with a "View …" button that opens /lineup on that section.
+// with a "View …" button that opens /lineup on that section (Keynote opens /keynote).
 //
 // Kept light: the copies load only when the section nears the screen (their
-// module is split out), they're static (inert, no buttons, so the sponsor
+// module is split out), they're static (inert except the keynote's link, so the sponsor
 // form never preloads), the slides cross-fade on opacity alone, and the
 // slideshow only advances while it's on screen and the tab is visible (hover
 // and focus don't pause it); never by itself under reduced motion.
@@ -13,6 +13,7 @@ import { useNavigate } from 'react-router-dom';
 import { useReducedMotion } from 'framer-motion';
 import { ArrowRight } from '@/components/icons';
 import { playSummit27Intro } from '../components/Summit27Intro';
+import { KEYNOTE_PATH } from '../models/keynote';
 import { cn } from '@/lib/utils';
 
 const SLIDES = [
@@ -95,7 +96,7 @@ export default function LineupPreview() {
   }, [playing, active]);
 
   // Like the Summit '27 menu's links, the first of these in a browser session plays the Summit '27 intro.
-  const open = (id: SlideId) => playSummit27Intro(() => navigate('/lineup', { state: { scrollTo: id } }));
+  const open = (id: SlideId) => playSummit27Intro(() => (id === 'keynote' ? navigate(KEYNOTE_PATH) : navigate('/lineup', { state: { scrollTo: id } })));
   const current = SLIDES[active];
 
   return (
@@ -128,10 +129,18 @@ export default function LineupPreview() {
         </div>
 
         <div className="lp-preview__frame" ref={frame} id="lineup-slide" role="tabpanel" aria-labelledby={`lineup-tab-${current.id}`}>
-          {/* The copies are pictures, not part of the page: hidden from screen readers and unclickable. */}
-          <div className="lp-preview__slides" aria-hidden ref={(el) => { if (el) el.inert = true; }}>
-            {SLIDES.map((s, i) => (
-              <div key={s.id} className={cn('lp-preview__slide', i === active && 'is-active')}>
+          {/* The copies are pictures, not part of the page: hidden from screen readers and unclickable.
+              Keynote is the exception while it shows, so its Meet button opens the keynote page. */}
+          <div className="lp-preview__slides">
+            {SLIDES.map((s, i) => {
+              const picture = s.id !== 'keynote' || i !== active;
+              return (
+              <div
+                key={s.id}
+                className={cn('lp-preview__slide', i === active && 'is-active')}
+                aria-hidden={picture || undefined}
+                ref={(el) => { if (el) el.inert = picture; }}
+              >
                 <div className="lp-preview__page" style={{ width: fit.width, transform: `scale(${fit.scale})` }}>
                   <div className="lp-head">
                     <p className="lp-preview__heading">{s.title}</p>
@@ -143,7 +152,8 @@ export default function LineupPreview() {
                   )}
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
           <div className="lp-preview__bar">
             <p className="lp-preview__count num" aria-live="polite">

@@ -5,11 +5,15 @@
       "destination": "/lineup.html"
     },
     {
+      "source": "/keynote",
+      "destination": "/keynote.html"
+    },
+    {
       "source": "/roles",
       "destination": "/roles.html"
     },
     {
-      "source": "/((?!assets/|favicon\\.svg|favicon\\.ico|robots\\.txt|sitemap\\.xml|llms\\.txt|\\.well-known/|lineup\\.html|roles\\.html).*)",
+      "source": "/((?!assets/|favicon\\.svg|favicon\\.ico|robots\\.txt|sitemap\\.xml|llms\\.txt|\\.well-known/|lineup\\.html|keynote\\.html|roles\\.html).*)",
       "destination": "/index.html"
     }
   ],

@@ -1,6 +1,7 @@
 // The Lineup page's sections, shared by the page itself (src/pages/LineupPage.tsx)
 // and the landing page's "Who makes the Summit happen?" previews
 // (LineupPreview.tsx), so a preview is always the real thing, never a stale picture.
+import KeynoteCard from './KeynoteCard';
 import ExpertsDirectory, { EXPERTS_INTRO } from './ExpertsDirectory';
 import TeamDirectory from './TeamDirectory';
 import SponsorTiers from './SponsorTiers';
@@ -24,12 +25,7 @@ export const LINEUP_PATH = '/lineup';
 export function LineupBody({ id, focus, preview = false }: { id: LineupId; focus?: number; preview?: boolean }) {
   switch (id) {
     case 'keynote':
-      return (
-        <div className="lp-soon">
-          <p className="lp-soon__tag">Coming soon</p>
-          <p>This year’s keynote speaker will be announced soon.</p>
-        </div>
-      );
+      return <KeynoteCard />;
     case 'sponsors':
       return <SponsorTiers focus={focus} preview={preview} />;
     case 'experts':

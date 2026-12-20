@@ -12,10 +12,10 @@
  * as before once the client bundle loads.
  *
  * `/` is written back to dist/index.html (the file Vercel already serves at
- * the root). `/lineup` and `/roles` are written to sibling `.html` files
- * (dist/lineup.html, dist/roles.html) because the SPA catch-all rewrite in
+ * the root). `/lineup`, `/keynote` and `/roles` are written to sibling `.html` files
+ * (dist/lineup.html and so on) because the SPA catch-all rewrite in
  * vercel.json would otherwise serve dist/index.html for every path; see the
- * explicit rewrites added there for those two routes.
+ * explicit rewrites added there for those routes.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -25,11 +25,12 @@ import { chromium } from 'playwright';
 const ROUTES = [
   { path: '/', out: 'index.html', wait: 'text=Get started' },
   { path: '/lineup', out: 'lineup.html', wait: '#sponsors-title' },
+  { path: '/keynote', out: 'keynote.html', wait: '#keynote-name' },
   { path: '/roles', out: 'roles.html', wait: 'text=Attending the Summit' },
 ];
 
 // The untouched SPA shell, written to any route that didn't prerender: vercel.json
-// rewrites /lineup and /roles to their .html files, so those must always exist.
+// rewrites them to their .html files, so those must always exist.
 const SHELL = readFileSync(path.resolve('dist', 'index.html'), 'utf8');
 const written = new Set();
 
