@@ -15,12 +15,20 @@ export const KEYNOTE = {
 };
 
 /** His story in order, one stop per stretch of the bridge. */
-export const KEYNOTE_STORY = [
+export const KEYNOTE_STORY: { mark: string; title: string; text: string; photos?: { src: string; alt: string }[] }[] = [
   { mark: 'Age 16', title: 'A first basketball', text: 'Festus picked up a basketball for the first time at 16.' },
-  { mark: 'Vanderbilt', title: 'Nigeria to the NBA', text: 'The game took him from Nigeria to Vanderbilt, and from Vanderbilt to the NBA.' },
-  { mark: '2015', title: 'NBA champion', text: 'Nine years after that first basketball, he won a championship with the Golden State Warriors.' },
+  { mark: 'Vanderbilt', title: 'Nigeria to the NBA', text: 'The game took him from Nigeria to Vanderbilt, and from Vanderbilt to the NBA.', photos: [{ src: '/keynote/dunk.jpg', alt: 'Festus Ezeli hanging from the rim after a dunk' }] },
+  {
+    mark: '2015',
+    title: 'NBA champion',
+    text: 'Nine years after that first basketball, he won a championship with the Golden State Warriors.',
+    photos: [
+      { src: '/keynote/champions.jpg', alt: 'The Warriors celebrating with the 2015 championship trophy' },
+      { src: '/keynote/bench.jpg', alt: 'Festus Ezeli and Steph Curry laughing on the bench' },
+    ],
+  },
   { mark: 'The setback', title: 'When the game stopped', text: 'Knee injuries took him off the court and ended the career he’d worked for.' },
-  { mark: 'The comeback', title: 'He started over', text: 'He built a life of purpose: schools, stories and a voice that helps others rise after a fall.' },
+  { mark: 'The comeback', title: 'He started over', text: 'He built a life of purpose: schools, stories and a voice that helps others rise after a fall.', photos: [{ src: '/keynote/speaking.jpg', alt: 'Festus Ezeli smiling on stage with a microphone' }] },
 ];
 
 export const KEYNOTE_WORK = [
