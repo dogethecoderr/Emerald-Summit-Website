@@ -1,14 +1,19 @@
 // Expert cards (Nov 23, 2026): photo, name, title, company and area of
 // expertise, with See more opening the whole profile (bio, every track they
 // serve in as an expert, and Connect on LinkedIn when they chose to attach it).
+// On the Experts page (detailed) the card also shows their About and their
+// tracks without opening it (Dec 19, 2026).
 // Used on a track page (SessionExperts) and on the Experts page
 // (components/ExpertsDirectory.tsx).
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { rgba } from '../../models/verseVibes';
-import type { SessionExpert } from '../../services/sessionRegistration';
+import { ChevronRight } from '@/components/icons';
+import { useTheme } from '../../context/ThemeContext';
+import { disciplineByName } from '../../models/disciplines';
+import { rgba, vibeFor } from '../../models/verseVibes';
+import type { ExpertTrack, SessionExpert } from '../../services/sessionRegistration';
 import LinkedInIcon from '../LinkedInIcon';
 
 type Expert = SessionExpert;
@@ -40,29 +45,93 @@ export function expertRole(e: SessionExpert): string | null {
   return e.title ?? e.company;
 }
 
-export function ExpertCard({ expert: e, accent, onSeeMore }: { expert: Expert; accent: string; onSeeMore: () => void }) {
+/** The tracks an expert serves in, each a tile with its discipline's icon. */
+export function ExpertTracks({ tracks }: { tracks: ExpertTrack[] }) {
+  const { theme } = useTheme();
   return (
-    <li className="flex gap-3.5 rounded-2xl border border-border bg-card p-3.5 text-card-foreground">
-      <ExpertPhoto expert={e} accent={accent} className="h-16 w-16 shrink-0 rounded-xl text-lg" />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <p className="truncate font-semibold leading-snug">{e.name}</p>
-        {e.title && <p className="line-clamp-2 text-[13px] leading-snug">{e.title}</p>}
-        {e.company && <p className="truncate text-[13px] text-muted-foreground">{e.company}</p>}
-        {e.expertise && (
-          <p className="mt-1.5 self-start rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: rgba(accent, 0.14), color: accent }}>
-            {e.expertise}
-          </p>
-        )}
+    <ul className="flex flex-col gap-1.5">
+      {tracks.map((t) => {
+        const vibe = vibeFor(t.discipline, theme);
+        const Icon = vibe.icon;
+        const discipline = disciplineByName(t.discipline)?.label;
+        return (
+          <li key={t.id}>
+            <Link
+              to={`/sessions/${t.id}`}
+              className="group flex items-center gap-2.5 rounded-xl border border-border bg-secondary/40 px-2.5 py-2 transition-colors hover:bg-secondary"
+            >
+              <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-lg" style={{ background: rgba(vibe.accent, 0.16), color: vibe.accent }}>
+                <Icon className="h-4 w-4" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[14px] font-semibold leading-snug">{t.title}</span>
+                {discipline && <span className="block text-[12px] leading-snug text-muted-foreground">{discipline}</span>}
+              </span>
+              <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+export function ExpertCard({ expert: e, accent, onSeeMore, detailed = false }: {
+  expert: Expert;
+  accent: string;
+  onSeeMore: () => void;
+  /** Also show their About and their tracks (the Experts page). */
+  detailed?: boolean;
+}) {
+  return (
+    <li className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-3.5 text-card-foreground">
+      <div className="flex gap-3.5">
+        <ExpertPhoto expert={e} accent={accent} className="h-16 w-16 shrink-0 rounded-xl text-lg" />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <p className="truncate font-semibold leading-snug">{e.name}</p>
+          {e.title && <p className="line-clamp-2 text-[13px] leading-snug">{e.title}</p>}
+          {e.company && <p className="truncate text-[13px] text-muted-foreground">{e.company}</p>}
+          {e.expertise && (
+            <p className="mt-1.5 self-start rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: rgba(accent, 0.14), color: accent }}>
+              {e.expertise}
+            </p>
+          )}
+          {!detailed && (
+            <button
+              type="button"
+              onClick={onSeeMore}
+              aria-label={`See more about ${e.name}`}
+              className="mt-2 self-start text-[13px] font-semibold underline-offset-4 hover:underline"
+              style={{ color: accent }}
+            >
+              See more
+            </button>
+          )}
+        </div>
+      </div>
+      {detailed && e.bio && (
+        <div>
+          <h3 className="mb-1 text-[13px] font-semibold">About</h3>
+          <p className="line-clamp-6 whitespace-pre-line text-[14px] leading-relaxed">{e.bio}</p>
+        </div>
+      )}
+      {detailed && e.tracks.length > 0 && (
+        <div>
+          <h3 className="mb-1.5 text-[13px] font-semibold">Serving as an expert in</h3>
+          <ExpertTracks tracks={e.tracks} />
+        </div>
+      )}
+      {detailed && (
         <button
           type="button"
           onClick={onSeeMore}
           aria-label={`See more about ${e.name}`}
-          className="mt-2 self-start text-[13px] font-semibold underline-offset-4 hover:underline"
+          className="mt-auto self-start text-[13px] font-semibold underline-offset-4 hover:underline"
           style={{ color: accent }}
         >
           See more
         </button>
-      </div>
+      )}
     </li>
   );
 }
@@ -92,18 +161,8 @@ export function ExpertProfileDialog({ expert, accent, onClose }: { expert: Exper
             )}
             {expert.tracks && expert.tracks.length > 0 && (
               <div>
-                <h3 className="mb-1.5 text-sm font-semibold">
-                  Serving as an expert in {expert.tracks.length === 1 ? '1 track' : `${expert.tracks.length} tracks`}
-                </h3>
-                <ul className="list-disc space-y-1 pl-5 text-[15px]" style={{ color: accent }}>
-                  {expert.tracks.map((t) => (
-                    <li key={t.id}>
-                      <Link to={`/sessions/${t.id}`} className="font-medium underline-offset-4 hover:underline" style={{ color: accent }}>
-                        {t.title}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
+                <h3 className="mb-1.5 text-sm font-semibold">Serving as an expert in</h3>
+                <ExpertTracks tracks={expert.tracks} />
               </div>
             )}
             {expert.linkedInUrl && (

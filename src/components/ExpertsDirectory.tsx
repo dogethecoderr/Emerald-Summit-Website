@@ -1,7 +1,8 @@
 // The Experts page's list (Nov 23, 2026), on the public /experts page and
 // Summit '27's Experts tab. It fills in by itself from public_experts: every
-// approved expert who serves in at least one track, in name order. Each card's
-// See more opens the whole profile, with their tracks. Once experts span more
+// approved expert who serves in at least one track, in name order. Each card
+// shows their About and the tracks they serve in; See more opens the whole
+// profile. Once experts span more
 // than one discipline, chips filter by discipline.
 import { useEffect, useMemo, useState } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -45,7 +46,7 @@ export default function ExpertsDirectory() {
   if (experts == null) {
     return (
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true" aria-label="Loading experts">
-        {[0, 1, 2].map((i) => <Skeleton key={i} className="h-[112px] rounded-2xl" />)}
+        {[0, 1, 2].map((i) => <Skeleton key={i} className="h-[220px] rounded-2xl" />)}
       </div>
     );
   }
@@ -65,9 +66,6 @@ export default function ExpertsDirectory() {
 
   return (
     <div className="space-y-5">
-      <p className="text-[15px] text-muted-foreground">
-        {experts.length === 1 ? '1 expert is' : `${experts.length} experts are`} sharing their time with Summit students this year.
-      </p>
       {disciplines.length > 1 && (
         <div role="group" aria-label="Filter by discipline" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
           <button type="button" aria-pressed={discipline == null} onClick={() => setDiscipline(null)} className={chip(discipline == null)}>All</button>
@@ -79,7 +77,7 @@ export default function ExpertsDirectory() {
         </div>
       )}
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {shown.map((e) => <ExpertCard key={e.id} expert={e} accent={accent} onSeeMore={() => setOpen(e)} />)}
+        {shown.map((e) => <ExpertCard key={e.id} expert={e} accent={accent} detailed onSeeMore={() => setOpen(e)} />)}
       </ul>
       <ExpertProfileDialog expert={open} accent={accent} onClose={() => setOpen(null)} />
     </div>

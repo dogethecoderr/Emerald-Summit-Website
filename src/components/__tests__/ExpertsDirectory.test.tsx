@@ -40,18 +40,21 @@ describe('Experts page list', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(EXPERTS_ERROR);
   });
 
-  test('lists every expert; See more shows their tracks and LinkedIn', async () => {
+  test('lists every expert with their About and tracks; See more adds LinkedIn', async () => {
     state.fetch = () => Promise.resolve([ada, ben]);
     const user = userEvent.setup();
     page();
     expect(await screen.findByText('Ada Park')).toBeInTheDocument();
     expect(screen.getByText('Ben Ruiz')).toBeInTheDocument();
-    expect(screen.getByText(/2 experts are sharing their time/)).toBeInTheDocument();
+    expect(screen.queryByText(/sharing their time/)).toBeNull();
+    expect(screen.getByText('I build robots.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /CADathon Workshop/ })).toHaveAttribute('href', '/sessions/s1');
+    expect(screen.getByRole('link', { name: /Bio Lab/ })).toHaveAttribute('href', '/sessions/s2');
 
     await user.click(screen.getByRole('button', { name: 'See more about Ada Park' }));
     const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByText('Serving as an expert in 1 track')).toBeInTheDocument();
-    expect(within(dialog).getByRole('link', { name: 'CADathon Workshop' })).toHaveAttribute('href', '/sessions/s1');
+    expect(within(dialog).getByText('Serving as an expert in')).toBeInTheDocument();
+    expect(within(dialog).getByRole('link', { name: /CADathon Workshop/ })).toHaveAttribute('href', '/sessions/s1');
     expect(within(dialog).getByRole('link', { name: /Connect on LinkedIn/ })).toHaveAttribute('href', 'https://www.linkedin.com/in/ada');
   });
 
