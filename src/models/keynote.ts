@@ -11,7 +11,7 @@ export const KEYNOTE = {
   name: 'Festus Ezeli',
   roles: ['NBA Champion', 'Philanthropist', 'Storyteller'],
   time: '8:30\u00a0AM',
-  message: 'Every setback can be the beginning of a comeback.',
+  message: 'Resilience. Perseverance. Reinvention.',
   short:
     'A 2015 NBA champion with the Golden State Warriors. When knee injuries ended his playing career, he started over, and built a life of purpose.',
   portrait: '/keynote/portrait.jpg',
