@@ -33,7 +33,7 @@ export default function ProfileFieldInput({
       {field.multiline ? (
         <Textarea
           id={id}
-          rows={2}
+          rows={5}
           required={field.required}
           placeholder={field.hint}
           aria-describedby={helperId}

@@ -374,7 +374,7 @@ function EditExpertDialog({ row, onClose, onSaved }: {
             <ProfileFieldInput key={f.key} field={f} value={answers[f.key] ?? ''} onChange={(v) => set(f.key, v)} />
           ))}
           <div>
-            <Label htmlFor="expert-bio" className="mb-2 block text-[13px] font-semibold">Short bio</Label>
+            <Label htmlFor="expert-bio" className="mb-2 block text-[13px] font-semibold">Bio</Label>
             <Textarea id="expert-bio" value={answers.bio} onChange={(e) => set('bio', e.target.value)} rows={6} maxLength={2000} className="rounded-xl bg-secondary/40 text-[15px]" />
           </div>
           {EDIT_FIELDS.filter((f) => f.key === 'phone').map((f) => (

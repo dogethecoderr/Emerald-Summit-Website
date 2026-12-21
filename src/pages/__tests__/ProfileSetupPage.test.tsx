@@ -132,13 +132,13 @@ test('a finished participant with no real school is asked for just the school', 
   expect(state.save).toHaveBeenCalledWith('Summit Team', { school: 'Dublin High School' }, false);
 });
 
-test('experts give their title, company, area of expertise and a short bio', () => {
+test('experts give their title, company, area of expertise and a bio', () => {
   state.role = 'expert';
   render(<MemoryRouter><ProfileSetupPage /></MemoryRouter>);
   expect(screen.getByLabelText('Job title')).toBeRequired();
   expect(screen.getByLabelText('Company or organization')).toBeRequired();
   expect(screen.getByLabelText('Area of expertise')).toBeRequired();
-  expect(screen.getByLabelText('Short bio')).toBeRequired();
+  expect(screen.getByLabelText('Bio')).toBeRequired();
 });
 
 test('the grade question says middle schoolers come with an adult', () => {

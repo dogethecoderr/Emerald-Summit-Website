@@ -137,8 +137,8 @@ test('an expert is asked the same questions as in the app, then for a headshot',
   archieSays("What's your area of expertise?");
   await user.type(screen.getByLabelText('Area of expertise'), 'Music production');
   await next(user);
-  archieSays('Tell students a little about yourself, in a sentence or two.');
-  await user.type(screen.getByLabelText('Short bio'), 'I record bands.');
+  archieSays('Tell students about yourself. Please enter your bio.');
+  await user.type(screen.getByLabelText('Bio'), 'I record bands.');
   await next(user);
   archieSays('Want to add a mobile number? It is optional.');
   await user.click(screen.getByRole('button', { name: 'Skip' }));

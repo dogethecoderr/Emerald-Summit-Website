@@ -54,7 +54,7 @@ export function archieAsk(step: ArchieStep, role: string | undefined): string {
     case 'title': return "What's your job title?";
     case 'company': return 'Where do you work?';
     case 'expertise': return "What's your area of expertise?";
-    case 'bio': return 'Tell students a little about yourself, in a sentence or two.';
+    case 'bio': return 'Tell students about yourself. Please enter your bio.';
     default: return f.label;
   }
 }

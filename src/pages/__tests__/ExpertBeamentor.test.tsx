@@ -259,7 +259,7 @@ test('admins edit every field of an expert, name included, before verifying', as
   const title = within(dialog).getByLabelText('Job title');
   await user.clear(title);
   await user.type(title, 'Engineer');
-  const bio = within(dialog).getByLabelText('Short bio');
+  const bio = within(dialog).getByLabelText('Bio');
   expect(bio).toHaveValue('I build robts');
   await user.clear(bio);
   await user.type(bio, 'I build robots');
