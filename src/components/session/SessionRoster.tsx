@@ -3,8 +3,9 @@
 // participants who haven't shared a project, then spectators and experts.
 // Admins and the session's managers mark attendance; editors only look.
 // Everyone who can see the roster can also remove someone from the session
-// (e.g. an account that looks fake). A removed person can't sign up again
-// until someone taps Allow back in the Removed list at the bottom.
+// (e.g. an account that looks fake). They get a notice and can sign up again
+// if they want; nobody keeps a list of who was removed. Test accounts never
+// show up here: fetch_session_roster leaves them out.
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Switch } from '@/components/ui/switch';
@@ -18,12 +19,7 @@ import { canonicalSchoolName } from '../../models/schools';
 import { detailLabel } from '../../models/profileFields';
 import PhoneActions from '../PhoneActions';
 import { fetchSessionRoster, markSessionAttendance, type RosterEntry } from '../../services/organizer';
-import {
-  allowBackToSession,
-  fetchSessionRemovals,
-  removeFromSession,
-  type SessionRemoval,
-} from '../../services/sessionRemovals';
+import { fetchSessionRemovals, removeFromSession } from '../../services/sessionRemovals';
 
 interface Group {
   title: string;
@@ -92,25 +88,20 @@ export default function SessionRoster({
 }) {
   const [roster, setRoster] = useState<RosterEntry[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // Null until loaded, and while the backend has no removals (the SQL hasn't
-  // been run): the Remove buttons stay hidden then.
-  const [removals, setRemovals] = useState<SessionRemoval[] | null>(null);
+  // False until we know the backend can remove people (fetch_session_removals
+  // exists): the Remove buttons stay hidden until then.
+  const [canRemove, setCanRemove] = useState(false);
   const [removing, setRemoving] = useState<RosterEntry | null>(null);
   const [busy, setBusy] = useState(false);
-
-  const loadRemovals = useCallback(() => {
-    fetchSessionRemovals(session.id)
-      .then((all) => setRemovals(all && all.filter((r) => r.type == null || types.includes(r.type))))
-      .catch(() => setRemovals(null));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session.id]);
 
   const load = useCallback(() => {
     setError(null);
     fetchSessionRoster(session.id)
       .then((all) => setRoster(all.filter((e) => types.includes(e.type))))
       .catch(() => setError("Couldn't load this track's people. Try again."));
-    loadRemovals();
+    fetchSessionRemovals(session.id)
+      .then((all) => setCanRemove(all != null))
+      .catch(() => setCanRemove(false));
     // types is a fixed list per tab.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session.id]);
@@ -141,20 +132,6 @@ export default function SessionRoster({
       }
     } catch {
       toast.error(`Couldn't remove ${who}. Try again.`);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const allowBack = async (r: SessionRemoval) => {
-    const who = r.name || r.email || 'They';
-    setBusy(true);
-    try {
-      await allowBackToSession(session.id, r.userId);
-      toast.success(`${who} can sign up for this track again`);
-      loadRemovals();
-    } catch {
-      toast.error(`Couldn't allow ${who} back. Try again.`);
     } finally {
       setBusy(false);
     }
@@ -220,7 +197,7 @@ export default function SessionRoster({
             onCheckedChange={(v) => void toggle(e, v)}
           />
         )}
-        {removals != null && (
+        {canRemove && (
           <Button
             type="button"
             variant="ghost"
@@ -262,33 +239,13 @@ export default function SessionRoster({
           </section>
         ))
       )}
-      {removals != null && removals.length > 0 && (
-        <section className="rounded-2xl border border-dashed border-border px-4 py-3">
-          <h3 className="font-semibold">Removed</h3>
-          <p className="text-xs text-muted-foreground">Taken off this track by an organizer. They can't sign up again unless you allow them back.</p>
-          <ul className="mt-1 divide-y divide-border">
-            {removals.map((r) => (
-              <li key={r.userId} className="flex items-center gap-3 py-2.5">
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium">{r.name || r.email || 'Deleted account'}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {[r.type ? CHIP_LABEL[r.type] : null, r.removedBy ? `Removed by ${r.removedBy}` : null, r.removedAt ? new Date(r.removedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : null].filter(Boolean).join(' · ')}
-                  </p>
-                  {r.email && r.name && <p className="text-xs text-muted-foreground">{r.email}</p>}
-                </div>
-                <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void allowBack(r)}>Allow back</Button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
 
       <Dialog open={removing != null} onOpenChange={(o) => !o && !busy && setRemoving(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Remove {removing?.name || removing?.email}?</DialogTitle>
             <DialogDescription>
-              They'll be taken off "{session.title}" and get a notice saying an organizer removed them. They can't sign up for it again unless someone allows them back.
+              They'll be taken off "{session.title}" and get a notice saying an organizer removed them. They can sign up again later if they want to.
               {teamNote}
             </DialogDescription>
           </DialogHeader>

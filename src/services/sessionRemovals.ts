@@ -1,8 +1,8 @@
 // Organizers taking someone off a session (app repo,
 // session_participant_removal.sql). Same gate as the roster: an admin, a
 // volunteer assigned to the session, or a session editor for its discipline.
-// A removed person can't sign up for that session again until someone allows
-// them back.
+// A removed person gets a notice and may sign up again
+// (roster_no_tests_no_removal_block.sql dropped the old block).
 import { supabase } from '../lib/supabase';
 import type { ParticipationType } from '../models/registration';
 
@@ -47,7 +47,7 @@ export async function fetchSessionRemovals(sessionId: string): Promise<SessionRe
 
 export type RemoveOutcome = 'removed' | 'not_registered' | 'cannot_remove_self';
 
-/** Deletes their registration, blocks signing back up, and sends them a notice. */
+/** Deletes their registration and sends them a notice. */
 export async function removeFromSession(sessionId: string, userId: string): Promise<RemoveOutcome> {
   const { data, error } = await client().rpc('remove_session_registration', {
     p_session_id: sessionId,
@@ -56,12 +56,6 @@ export async function removeFromSession(sessionId: string, userId: string): Prom
   if (error) throw new Error(error.message);
   const outcome = (data as Record<string, unknown> | null)?.outcome;
   return outcome === 'not_registered' || outcome === 'cannot_remove_self' ? outcome : 'removed';
-}
-
-/** Lifts the block; they can sign up again themselves. */
-export async function allowBackToSession(sessionId: string, userId: string): Promise<void> {
-  const { error } = await client().rpc('allow_back_to_session', { p_session_id: sessionId, p_user_id: userId });
-  if (error) throw new Error(error.message);
 }
 
 /** The error register_for_session raises for someone an organizer removed. */
