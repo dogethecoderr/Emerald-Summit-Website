@@ -19,11 +19,11 @@ export const NO_TRACK_BANNER_TEXT =
 export default function ExpertNoTrackBanner() {
   const { profile } = useAuth();
   const { saved, loading, scheduleError, expertSchedule } = useSchedule();
-  const [dismissed, dismiss] = useAccountDismissal(NO_TRACK_BANNER_DISMISSED_FLAG);
-
   // Only once their saved schedule has loaded, so it never flashes for an expert who has tracks.
   const noTrack = saved && !loading && scheduleError == null && expertSchedule.length === 0;
-  if (dismissed || !noTrack || profile?.role !== 'expert' || profile.expert_status !== 'approved') return null;
+  const shows = noTrack && profile?.role === 'expert' && profile.expert_status === 'approved';
+  const [dismissed, dismiss] = useAccountDismissal(NO_TRACK_BANNER_DISMISSED_FLAG, shows);
+  if (dismissed || !shows) return null;
 
   return (
     <div role="status" className="mb-6 flex items-start gap-3 rounded-2xl border border-emerald/30 bg-emerald/10 px-4 py-3 text-sm">

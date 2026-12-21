@@ -13,9 +13,10 @@ export const BANNER_DISMISSED_FLAG = 'beamentor_banner_dismissed';
 
 export default function BeamentorBanner() {
   const { profile } = useAuth();
-  const [dismissed, dismiss] = useAccountDismissal(BANNER_DISMISSED_FLAG);
+  const waiting = awaitingBeamentorVerification(profile);
+  const [dismissed, dismiss] = useAccountDismissal(BANNER_DISMISSED_FLAG, waiting);
 
-  if (dismissed || !awaitingBeamentorVerification(profile)) return null;
+  if (dismissed || !waiting) return null;
 
   return (
     <div role="status" className="mb-6 flex items-start gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm">

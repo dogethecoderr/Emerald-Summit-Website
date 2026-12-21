@@ -58,7 +58,11 @@ vi.mock('../../services/organizer', () => ({
   setExpertTracks: (id: string, ids: string[]) => state.setTracks(id, ids),
   ADMIN_EXPERT_KEYS: ['title', 'company', 'expertise', 'bio', 'phone', 'photo_url', 'linkedin_visible', 'linkedin_url'],
 }));
-vi.mock('../../lib/supabase', () => ({ supabase: { auth: { updateUser: (a: unknown) => state.updateUser(a) } } }));
+vi.mock('../../lib/supabase', () => ({ supabase: { auth: {
+  updateUser: (a: unknown) => state.updateUser(a),
+  // The banner reads the account again; nothing was closed elsewhere.
+  getUser: async () => ({ data: { user: { id: 'user-1', user_metadata: {} } }, error: null }),
+} } }));
 vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
 
 const expert = {
