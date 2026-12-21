@@ -6,6 +6,12 @@
 // skipped; tracks can be changed later on each track page, and an organizer
 // can change them in Expert verification (app repo expert_tracks_admin.sql).
 // Opening it again later shows the expert's current tracks ticked.
+//
+// Since Dec 20, 2026 it opens in the expert's discipline, in its colors and
+// 3D world (components/DisciplineTrackPicker.tsx): the one their tracks are
+// in, or else the one their area of expertise, job title or bio points to
+// (models/expertDiscipline.ts, the same words as the app). When the answers
+// point to no single discipline, it asks which fits them first.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -13,13 +19,15 @@ import { Info } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import AuthLayout, { AUTH_ENTER, authStagger } from '../components/AuthLayout';
 import ExpertLinkedInChoice from '../components/ExpertLinkedInChoice';
-import ExpertTrackPicker from '../components/ExpertTrackPicker';
+import { DisciplineChoices, DisciplineHero, DisciplineTracks } from '../components/DisciplineTrackPicker';
 import FunFactLoader from '../components/FunFactLoader';
 import LinkedInIcon from '../components/LinkedInIcon';
 import { useAuth } from '../context/AuthContext';
 import { useSchedule } from '../context/ScheduleContext';
 import { needsCodeOfConduct } from '../models/codeOfConduct';
 import { needsBeamentor } from '../models/beamentor';
+import { USER_DISCIPLINES } from '../models/disciplines';
+import { matchExpertDiscipline, matchReason, withinDisciplines, type ExpertDisciplineMatch } from '../models/expertDiscipline';
 import {
   attachedLinkedIn, expertTracksNotice, LINKEDIN_ALREADY_ADDED, LINKEDIN_PLACES, LINKEDIN_URL_KEY, LINKEDIN_VISIBLE_KEY, linkedInAnswers,
   linkedInProblem,
@@ -45,6 +53,11 @@ export default function ExpertTracksPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [problems, setProblems] = useState<string[]>([]);
+  const [discipline, setDiscipline] = useState<string | null>(null);
+  const [why, setWhy] = useState<string | null>(null);
+  const [match, setMatch] = useState<ExpertDisciplineMatch | null>(null);
+  const [choosing, setChoosing] = useState(false);
+  const [showOthers, setShowOthers] = useState<boolean | null>(null);
   const filled = useRef(false);
 
   // Tick their current expert tracks and fill their last LinkedIn answer once,
@@ -58,6 +71,22 @@ export default function ExpertTracksPage() {
       [LINKEDIN_VISIBLE_KEY]: String(d[LINKEDIN_VISIBLE_KEY] ?? ''),
       [LINKEDIN_URL_KEY]: String(d[LINKEDIN_URL_KEY] ?? ''),
     });
+    // Open where their tracks are, or where their sign-up answers point.
+    const names = USER_DISCIPLINES.map((x) => x.name);
+    const serving = MOCK_SESSIONS.find((s) => s.id === schedule.expertSchedule[0])?.track;
+    if (serving && names.includes(serving)) {
+      setDiscipline(serving);
+      setWhy('Where your tracks are');
+      return;
+    }
+    const text = (k: string) => String(d[k] ?? '').trim();
+    const answered = { expertise: text('expertise'), title: text('title'), bio: text('bio') };
+    const m = withinDisciplines(matchExpertDiscipline(answered), names);
+    setMatch(m);
+    if (m.disciplineId) {
+      setDiscipline(m.disciplineId);
+      setWhy(matchReason(m, answered));
+    }
   }, [schedule.loading, schedule.expertSchedule, profile]);
 
   const sessions = MOCK_SESSIONS;
@@ -80,6 +109,7 @@ export default function ExpertTracksPage() {
   const verified = profile.beamentor_verified_at != null;
   const closed = switches.loaded && !switches.registrationOpen;
   const { added, removed } = trackChanges(schedule.expertSchedule, [...picked]);
+  const open = USER_DISCIPLINES.find((x) => x.name === discipline) ?? null;
   const titleOf = (id: string) => sessions.find((s) => s.id === id)?.title ?? 'That track';
 
   const finish = () => navigate('/home', { replace: true });
@@ -145,8 +175,7 @@ export default function ExpertTracksPage() {
       <div style={authStagger(1)} className={AUTH_ENTER}>
         <h1 className="font-display text-4xl font-bold leading-[1.08] tracking-tight">Pick your tracks</h1>
         <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">
-          Choose the tracks you would like to serve in as an expert. You can change them later on each track's page,
-          and a Summit organizer can adjust them for you.
+          Pick the tracks you'd like to serve in as an expert. You can always change this later.
         </p>
       </div>
 
@@ -165,27 +194,37 @@ export default function ExpertTracksPage() {
             Track sign-up is not open yet. Come back once it opens, or a Summit organizer can add your tracks for you.
           </p>
         ) : (
-          <section className="space-y-4 border-t border-border pt-8">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="font-display text-2xl font-bold tracking-tight">Tracks</h2>
-              <p className="text-sm text-muted-foreground" aria-live="polite">
-                {picked.size === 0 ? 'None picked yet' : `${picked.size} picked`}
-              </p>
-            </div>
+          <div className="space-y-8 border-t border-border pt-8">
             {schedule.loading ? (
               <p className="py-6 text-center text-sm text-muted-foreground">Loading tracks…</p>
-            ) : (
-              <ExpertTrackPicker
-                sessions={sessions}
-                picked={picked}
-                onChange={(next) => { setPicked(next); setProblems([]); }}
-                conflictsOn={switches.scheduleConflictsOn}
-                showTimes={switches.showTimes}
-                busy={busy}
-                held={held}
+            ) : choosing || open == null ? (
+              <DisciplineChoices
+                disciplines={USER_DISCIPLINES}
+                fits={open == null ? match?.candidates ?? [] : []}
+                current={open}
+                pickedIn={(name) => sessions.filter((s) => s.track === name && picked.has(s.id)).length}
+                onChoose={(name) => { setDiscipline(name); setWhy(null); setChoosing(false); }}
+                onBack={() => setChoosing(false)}
               />
+            ) : (
+              <>
+                <DisciplineHero discipline={open} why={why} onChange={() => setChoosing(true)} />
+                <DisciplineTracks
+                  discipline={open}
+                  disciplines={USER_DISCIPLINES}
+                  rules={{ all: sessions, picked, busy, held, conflictsOn: switches.scheduleConflictsOn, showTimes: switches.showTimes }}
+                  showOthers={showOthers ?? sessions.some((s) => s.track !== open.name && picked.has(s.id))}
+                  onShowOthers={setShowOthers}
+                  onToggle={(id, on) => {
+                    const next = new Set(picked);
+                    if (on) next.add(id); else next.delete(id);
+                    setPicked(next);
+                    setProblems([]);
+                  }}
+                />
+              </>
             )}
-          </section>
+          </div>
         )}
 
         {!closed && added.length > 0 && (

@@ -59,7 +59,9 @@ beforeEach(async () => {
   state.profile = {
     id: 'user-1', role: 'expert', expert_status: 'approved', profile_setup_complete: true,
     code_of_conduct_version: GUEST_EXPERT_POLICY.version,
-    beamentor_submitted_at: '2026-12-19T10:00:00Z', beamentor_verified_at: null, details: {},
+    beamentor_submitted_at: '2026-12-19T10:00:00Z', beamentor_verified_at: null,
+    // Opens in TechVerse.
+    details: { expertise: 'Software engineering' },
   };
   state.expertSchedule = [];
   state.spectating = [];
@@ -100,6 +102,9 @@ test('an expert picks tracks at sign-up, answers the LinkedIn question once, and
   // A track at the same time is greyed out, and says why.
   expect(screen.getByRole('checkbox', { name: 'AI Playground' })).toBeDisabled();
   expect(screen.getByText(/Overlaps with Marketing/)).toBeInTheDocument();
+  // BioSphere's tracks are under the other disciplines.
+  expect(screen.queryByRole('checkbox', { name: 'Psychology' })).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: /Tracks in other disciplines/ }));
   await user.click(screen.getByRole('checkbox', { name: 'Psychology' }));
   expect(screen.getByText('2 picked')).toBeInTheDocument();
 
@@ -120,10 +125,11 @@ test('a track the server refuses is listed with the reason, and the rest stay pi
   state.toggle.mockImplementation(async (id: string) => (id === 's3'
     ? { outcome: 'full' }
     : { outcome: 'added', teamCode: null, projectName: null }));
-  state.profile = { ...state.profile, details: { linkedin_visible: 'no' } };
+  state.profile = { ...state.profile, details: { expertise: 'Software engineering', linkedin_visible: 'no' } };
   const user = userEvent.setup();
   renderPage();
   await user.click(screen.getByRole('checkbox', { name: 'Marketing' }));
+  await user.click(screen.getByRole('button', { name: /Tracks in other disciplines/ }));
   await user.click(screen.getByRole('checkbox', { name: 'Psychology' }));
   await user.click(screen.getByRole('button', { name: 'Continue to the app' }));
   expect(await screen.findByText(/Some tracks could not be saved/)).toBeInTheDocument();
@@ -175,4 +181,43 @@ test('an expert who has not ticked BeAMentor is sent back to it', () => {
     </MemoryRouter>,
   );
   expect(screen.getByText('BeAMentor step')).toBeInTheDocument();
+});
+
+test('it opens in the discipline their area of expertise points to, in its colors', async () => {
+  const user = userEvent.setup();
+  renderPage();
+  expect(screen.getByText('Your discipline')).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'TechVerse' })).toBeInTheDocument();
+  expect(screen.getByText('Based on your area of expertise: Software engineering')).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Tracks in TechVerse' })).toBeInTheDocument();
+
+  // They can still choose another.
+  await user.click(screen.getByRole('button', { name: 'Not your discipline? Choose another' }));
+  expect(screen.getByRole('heading', { name: 'Which discipline fits you best?' })).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: /^BioSphere/ }));
+  expect(screen.getByRole('heading', { name: 'Tracks in BioSphere' })).toBeInTheDocument();
+  expect(screen.getByRole('checkbox', { name: 'Psychology' })).toBeInTheDocument();
+});
+
+test('where their tracks already are wins', () => {
+  state.expertSchedule = ['s3'];
+  renderPage();
+  expect(screen.getByRole('heading', { name: 'Tracks in BioSphere' })).toBeInTheDocument();
+  expect(screen.getByText('Where your tracks are')).toBeInTheDocument();
+});
+
+test('answers naming two disciplines ask first, with both marked', () => {
+  state.profile = { ...state.profile, details: { expertise: 'Music and marketing', title: 'Founder' } };
+  renderPage();
+  expect(screen.getByRole('heading', { name: 'Which discipline fits you best?' })).toBeInTheDocument();
+  expect(screen.getByText(/Your profile fits more than one/)).toBeInTheDocument();
+  expect(screen.getAllByText('Fits your profile')).toHaveLength(2);
+  expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+});
+
+test('answers it cannot place ask without guessing', () => {
+  state.profile = { ...state.profile, details: { expertise: 'Leadership', title: 'Director' } };
+  renderPage();
+  expect(screen.getByText(/We couldn't tell from your profile/)).toBeInTheDocument();
+  expect(screen.queryByText('Fits your profile')).not.toBeInTheDocument();
 });

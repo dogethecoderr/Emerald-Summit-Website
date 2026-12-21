@@ -1,0 +1,264 @@
+// Pick your tracks, discipline first (Dec 20, 2026; the app's
+// expert_tracks_screen.dart looks the same). The expert's discipline opens in
+// its own colors with its 3D world in a header card, its tracks as cards with
+// a check, and the other disciplines' tracks one click away. When their
+// answers point to no single discipline, it asks which fits them first
+// (DisciplineChoices). The rules for full and same-time tracks are
+// trackBlock's, shared with the admins' ExpertTrackPicker.
+import { Checkbox } from '@/components/ui/checkbox';
+import { ArrowLeftRight, CheckCircle2, ChevronDown, Lock } from '@/components/icons';
+import { cn } from '@/lib/utils';
+import type { DisciplineInfo } from '../models/disciplines';
+import { trackBlock, trackGroups, trackTimeLabel } from '../models/expertTracks';
+import type { Session } from '../models/sessions';
+import { rgba, vibeFor, type VerseVibe } from '../models/verseVibes';
+import { TBD } from '../services/siteSwitches';
+import { useTheme } from '../context/ThemeContext';
+import DisciplineWorld from './verse/DisciplineWorld';
+
+// Where the world sits: the right of the header card, the corner of a choice card.
+const HERO_WORLD = { fx: 0.76, fy: 0.5, fill: 0.86 };
+const CARD_WORLD = { fx: 0.84, fy: 0.42, fill: 0.62 };
+
+interface TrackRules {
+  all: Session[];
+  picked: Set<string>;
+  busy?: Set<string>;
+  held?: Set<string>;
+  conflictsOn: boolean;
+  showTimes: boolean;
+}
+
+/** The discipline the page is open in: its world moving behind its name, tagline and why it was picked. */
+export function DisciplineHero({ discipline, why, onChange }: { discipline: DisciplineInfo; why: string | null; onChange: () => void }) {
+  const { theme } = useTheme();
+  const vibe = vibeFor(discipline.name, theme);
+  return (
+    <div>
+      <div
+        className="relative flex min-h-[230px] flex-col justify-end overflow-hidden rounded-[24px] p-6 sm:min-h-[260px] sm:p-8"
+        style={{
+          background: vibe.background,
+          color: vibe.text,
+          boxShadow: `inset 0 0 0 1px ${rgba(vibe.accent, 0.3)}, 0 18px 44px -18px ${rgba(vibe.accent, 0.35)}`,
+        }}
+      >
+        <DisciplineWorld discipline={discipline.name} vibe={vibe} theme={theme} targets={HERO_WORLD} className="absolute inset-0" />
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-0"
+          style={{ background: `linear-gradient(90deg, ${rgba(vibe.background, 0.95)} 0%, ${rgba(vibe.background, 0.6)} 52%, ${rgba(vibe.background, 0)} 100%)` }}
+        />
+        <span
+          className="relative w-fit rounded-full px-3 py-1 text-xs font-bold"
+          style={{ color: vibe.accent, background: rgba(vibe.accent, 0.16), boxShadow: `inset 0 0 0 1px ${rgba(vibe.accent, 0.4)}` }}
+        >
+          Your discipline
+        </span>
+        <h2 className="relative mt-3 font-display text-4xl font-extrabold tracking-tight sm:text-5xl">{discipline.label}</h2>
+        {discipline.description && (
+          <p className="relative mt-1.5 max-w-sm text-[15px] leading-snug" style={{ color: vibe.textDim }}>{discipline.description}</p>
+        )}
+        {why && (
+          <p className="relative mt-3 flex items-center gap-1.5 text-[13px]" style={{ color: vibe.accent2 }}>
+            <CheckCircle2 className="h-4 w-4 shrink-0" /> {why}
+          </p>
+        )}
+      </div>
+      <button
+        type="button"
+        onClick={onChange}
+        className="mt-2 inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground"
+      >
+        <ArrowLeftRight className="h-4 w-4" /> Not your discipline? Choose another
+      </button>
+    </div>
+  );
+}
+
+/** "Which discipline fits you best?": each discipline as a card in its colors and world. */
+export function DisciplineChoices({
+  disciplines, fits, current, pickedIn, onChoose, onBack,
+}: {
+  disciplines: DisciplineInfo[];
+  /** Disciplines the expert's answers fit (several, so it asks), listed first. */
+  fits: string[];
+  current: DisciplineInfo | null;
+  pickedIn: (name: string) => number;
+  onChoose: (name: string) => void;
+  onBack?: () => void;
+}) {
+  const { theme } = useTheme();
+  const ordered = [...disciplines.filter((d) => fits.includes(d.name)), ...disciplines.filter((d) => !fits.includes(d.name))];
+  const note = current
+    ? 'Pick the one closest to your work.'
+    : fits.length > 0
+      ? 'Your profile fits more than one, so pick the closest.'
+      : "We couldn't tell from your profile, so pick the one closest to your work.";
+  return (
+    <section className="space-y-5" aria-labelledby="discipline-choice">
+      <div>
+        <h2 id="discipline-choice" className="font-display text-2xl font-bold tracking-tight">Which discipline fits you best?</h2>
+        <p className="mt-1.5 text-[15px] leading-relaxed text-muted-foreground">
+          {note} You can still serve in tracks from any discipline.
+        </p>
+      </div>
+      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {ordered.map((d, i) => {
+          const vibe = vibeFor(d.name, theme);
+          const fit = fits.includes(d.name);
+          const tags = [fit && 'Fits your profile', current?.name === d.name && 'Current', pickedIn(d.name) > 0 && `${pickedIn(d.name)} picked`]
+            .filter(Boolean) as string[];
+          return (
+            <li key={d.name}>
+              <button
+                type="button"
+                onClick={() => onChoose(d.name)}
+                className="group relative flex h-full min-h-[150px] w-full flex-col justify-end overflow-hidden rounded-[20px] p-4 text-left outline-none transition-transform duration-200 ease-brand-out hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                style={{
+                  background: vibe.background,
+                  color: vibe.text,
+                  ['--tw-ring-color' as string]: vibe.accent,
+                  boxShadow: `inset 0 0 0 ${fit || current?.name === d.name ? 1.5 : 1}px ${rgba(vibe.accent, fit || current?.name === d.name ? 0.75 : 0.28)}`,
+                }}
+              >
+                <DisciplineWorld discipline={d.name} vibe={vibe} theme={theme} targets={CARD_WORLD} delay={i * 70} className="absolute inset-0" />
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0"
+                  style={{ background: `linear-gradient(180deg, ${rgba(vibe.background, 0)} 20%, ${rgba(vibe.background, 0.92)} 75%)` }}
+                />
+                <span className="relative font-display text-xl font-extrabold tracking-tight">{d.label}</span>
+                {d.description && (
+                  <span className="relative mt-0.5 line-clamp-2 text-[13px] leading-snug" style={{ color: vibe.textDim }}>{d.description}</span>
+                )}
+                {tags.length > 0 && (
+                  <span className="relative mt-2 flex flex-wrap gap-1.5">
+                    {tags.map((t) => (
+                      <span key={t} className="rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ color: vibe.accent, background: rgba(vibe.accent, 0.18) }}>
+                        {t}
+                      </span>
+                    ))}
+                  </span>
+                )}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {onBack && current && (
+        <button type="button" onClick={onBack} className="text-sm font-semibold text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+          Back to {current.label}
+        </button>
+      )}
+    </section>
+  );
+}
+
+/** One discipline's tracks as cards in its colors, earliest first. */
+function TrackCards({ discipline, rules, onToggle }: { discipline: DisciplineInfo; rules: TrackRules; onToggle: (id: string, on: boolean) => void }) {
+  const { theme } = useTheme();
+  const vibe = vibeFor(discipline.name, theme);
+  const tracks = trackGroups(rules.all).find((g) => g.discipline.name === discipline.name)?.tracks ?? [];
+  if (tracks.length === 0) return <p className="py-3 text-sm text-muted-foreground">No tracks in {discipline.label} yet.</p>;
+  return (
+    <ul className="grid gap-2.5 sm:grid-cols-2">
+      {tracks.map((s) => <li key={s.id}><TrackCard session={s} vibe={vibe} rules={rules} onToggle={onToggle} /></li>)}
+    </ul>
+  );
+}
+
+function TrackCard({ session: s, vibe, rules, onToggle }: { session: Session; vibe: VerseVibe; rules: TrackRules; onToggle: (id: string, on: boolean) => void }) {
+  const checked = rules.picked.has(s.id);
+  const block = trackBlock(s, rules);
+  const label = rules.showTimes ? trackTimeLabel(s) : null;
+  const [start, end] = label ? label.split(' – ') : [null, null];
+  const [startTime, startPeriod] = start ? start.split(' ') : [TBD, ''];
+  return (
+    <label
+      className={cn('flex h-full items-center gap-3 rounded-2xl px-4 py-3 transition-[background-color,box-shadow] duration-200', block ? 'cursor-not-allowed opacity-55' : 'cursor-pointer')}
+      style={{
+        background: checked ? `linear-gradient(0deg, ${rgba(vibe.accent, 0.14)}, ${rgba(vibe.accent, 0.14)}), ${vibe.surface}` : vibe.surface,
+        color: vibe.text,
+        boxShadow: `inset 0 0 0 ${checked ? 1.5 : 1}px ${checked ? vibe.accent : rgba(vibe.accent, block ? 0.1 : 0.22)}`,
+      }}
+    >
+      <span className="w-14 shrink-0">
+        <span className="block font-display text-lg font-extrabold leading-tight" style={{ color: checked ? vibe.accent : vibe.text }}>{startTime}</span>
+        {startPeriod && <span className="block text-[11px]" style={{ color: vibe.textDim }}>{startPeriod}</span>}
+      </span>
+      <span aria-hidden className="h-9 w-px shrink-0" style={{ background: rgba(vibe.accent, 0.25) }} />
+      <span className="min-w-0 flex-1">
+        <span className="block text-[15px] font-semibold leading-snug">{s.title}</span>
+        <span className="mt-0.5 block text-[13px] leading-snug" style={{ color: vibe.textDim }}>
+          {block ?? (end ? `Until ${end}` : 'Time to be announced')}
+        </span>
+      </span>
+      {block && !checked
+        ? <Lock aria-hidden className="h-4 w-4 shrink-0" style={{ color: vibe.textDim }} />
+        : null}
+      <Checkbox
+        checked={checked}
+        disabled={block != null}
+        onCheckedChange={(v) => onToggle(s.id, v === true)}
+        aria-label={s.title}
+        className={cn('h-6 w-6 shrink-0 rounded-full', block && !checked && 'sr-only')}
+        style={{ borderColor: rgba(vibe.accent, checked ? 1 : 0.55), background: checked ? vibe.accent : 'transparent', color: vibe.background }}
+      />
+    </label>
+  );
+}
+
+/** The open discipline's tracks, then the rest behind "Tracks in other disciplines". */
+export function DisciplineTracks({
+  discipline, disciplines, rules, showOthers, onShowOthers, onToggle,
+}: {
+  discipline: DisciplineInfo;
+  disciplines: DisciplineInfo[];
+  rules: TrackRules;
+  showOthers: boolean;
+  onShowOthers: (show: boolean) => void;
+  onToggle: (id: string, on: boolean) => void;
+}) {
+  const { theme } = useTheme();
+  const others = disciplines.filter((d) => d.name !== discipline.name && rules.all.some((s) => s.track === d.name));
+  const pickedElsewhere = rules.all.filter((s) => s.track !== discipline.name && rules.picked.has(s.id)).length;
+  return (
+    <section className="space-y-4" aria-labelledby="discipline-tracks">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="discipline-tracks" className="font-display text-2xl font-bold tracking-tight">Tracks in {discipline.label}</h2>
+        <p className="text-sm text-muted-foreground" aria-live="polite">
+          {rules.picked.size === 0 ? 'None picked yet' : `${rules.picked.size} picked`}
+        </p>
+      </div>
+      <TrackCards discipline={discipline} rules={rules} onToggle={onToggle} />
+      {others.length > 0 && (
+        <div className="pt-2">
+          <button
+            type="button"
+            aria-expanded={showOthers}
+            onClick={() => onShowOthers(!showOthers)}
+            className="flex w-full items-center gap-2 rounded-lg py-2 text-left"
+          >
+            <span className="flex-1 font-display text-lg font-bold tracking-tight">Tracks in other disciplines</span>
+            {pickedElsewhere > 0 && <span className="text-sm font-semibold text-emerald">{pickedElsewhere} picked</span>}
+            <ChevronDown className={cn('h-5 w-5 transition-transform duration-200', showOthers && 'rotate-180')} />
+          </button>
+          {showOthers && (
+            <div className="mt-3 space-y-6">
+              {others.map((d) => (
+                <div key={d.name} className="space-y-2.5">
+                  <h3 className="flex items-center gap-2 text-sm font-bold" style={{ color: vibeFor(d.name, theme).accent }}>
+                    <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: vibeFor(d.name, theme).accent }} />
+                    {d.label}
+                  </h3>
+                  <TrackCards discipline={d} rules={rules} onToggle={onToggle} />
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
