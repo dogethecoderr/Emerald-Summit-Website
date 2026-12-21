@@ -1,7 +1,11 @@
-// This year's keynote speaker, shared by the keynote page (/keynote), the Lineup
-// page's Keynote section and the portal's Summit '27 Keynote tab. Every fact here
+// This year's keynote speaker, for the private keynote page only. Every fact here
 // is from the Summit's own flyer (public/keynote/flyer.jpg).
-export const KEYNOTE_PATH = '/keynote';
+//
+// The speaker is not announced yet, so the page is not linked from anywhere: the
+// landing page, the Lineup page and the portal's Keynote tab still say the speaker
+// will be announced soon. Only people sent this address can open it. It is not
+// prerendered, not in the sitemap and asks search engines not to index it.
+export const KEYNOTE_PATH = '/keynote-l3tcqcceuydy';
 
 export const KEYNOTE = {
   name: 'Festus Ezeli',

@@ -1,6 +1,6 @@
-/* The keynote page (/keynote) and the keynote section (KeynoteCard): the flyer's
+/* The private keynote page (KEYNOTE_PATH in src/models/keynote.ts): the flyer's
    navy, sunrise gold, and the Summit's emerald for anything you can press. */
-.kn, .kn-card { --kn-navy: oklch(17% 0.065 266); --kn-gold: oklch(84% 0.145 82); --kn-ink: oklch(97% 0.01 85); --kn-soft: oklch(88% 0.025 265); --kn-rule: oklch(80% 0.06 265 / 0.28); }
+.kn { --kn-navy: oklch(17% 0.065 266); --kn-gold: oklch(84% 0.145 82); --kn-ink: oklch(97% 0.01 85); --kn-soft: oklch(88% 0.025 265); --kn-rule: oklch(80% 0.06 265 / 0.28); }
 .kn { --color-night: oklch(15% 0.055 266); --color-night-2: oklch(22% 0.065 266); --color-night-rule: oklch(36% 0.07 266); position: relative; isolation: isolate; background: var(--kn-navy); color: var(--kn-ink); }
 html:has(.kn), body:has(.kn) { background: oklch(17% 0.065 266); }
 .kn-backdrop { position: fixed; inset: 0; z-index: -1; background: var(--kn-navy) url('/keynote/bridge.jpg') center / cover; }
@@ -78,21 +78,3 @@ html:has(.kn), body:has(.kn) { background: oklch(17% 0.065 266); }
 }
 @media (prefers-reduced-motion: reduce) { .kn-flyer, .kn-backdrop canvas { transition: none; } .kn-flyer:hover { transform: none; } }
 
-/* ───────────── The keynote section ───────────── */
-.kn-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--space-xl); overflow: hidden; padding: var(--space-2xl) var(--space-2xl) 0; border-radius: 20px; background: linear-gradient(90deg, oklch(17% 0.065 266 / 0.94) 20%, oklch(17% 0.065 266 / 0.35)), var(--kn-navy) url('/keynote/bridge.jpg') center / cover; color: var(--kn-ink); }
-.kn-card__words { display: grid; justify-items: start; gap: var(--space-md); padding-bottom: var(--space-2xl); }
-.kn-card__name { margin: 0; color: var(--kn-ink); font: 900 clamp(2.75rem, 6vw, 5.5rem)/0.9 var(--font-display); letter-spacing: -0.04em; }
-.kn-card__roles { margin: 0; color: var(--kn-gold); font-size: var(--text-lg); font-weight: 600; }
-.kn-card__text { margin: 0; max-width: 46ch; color: var(--kn-soft); font-size: var(--text-lead); line-height: 1.5; }
-.kn-card__when { margin: 0; font-weight: 600; }
-.kn-card__link { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 48px; padding: 0 var(--space-lg); border-radius: var(--radius-pill); background: var(--color-night-accent); color: var(--color-night-accent-ink); font-weight: 600; text-decoration: none; transition: background-color var(--dur-short) var(--ease-out); }
-.kn-card__link:hover { background: var(--color-night-accent-hover); }
-.kn-card__link:focus-visible { outline: 2px solid var(--kn-ink); outline-offset: 3px; }
-.kn-card__link svg { width: 18px; height: 18px; }
-.kn-card__photo { display: block; width: clamp(200px, 24vw, 330px); height: auto; border-radius: 999px 999px 0 0; box-shadow: 0 0 0 4px var(--kn-ink); }
-@container (max-width: 44rem) {
-  .kn-card { grid-template-columns: minmax(0, 1fr); padding: var(--space-xl) var(--space-lg) 0; }
-  .kn-card__words { padding-bottom: 0; }
-  .kn-card__photo { width: min(60%, 240px); }
-}
-.kn-card-wrap { container-type: inline-size; }

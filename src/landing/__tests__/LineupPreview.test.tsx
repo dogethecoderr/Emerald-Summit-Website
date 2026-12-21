@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { expect, test, vi } from 'vitest';
 import LineupPreview, { SLIDE_MS } from '../LineupPreview';
 
-vi.mock('../../components/LineupSections', () => ({ LineupBody: ({ id }: { id: string }) => <a href={`/${id}`}>{id} copy</a> }));
+vi.mock('../../components/LineupSections', () => ({ LineupBody: ({ id }: { id: string }) => <div>{id} copy</div> }));
 
 function Lineup() {
   const { state } = useLocation();
@@ -26,13 +26,6 @@ test('tabs pick the slide, and its View button opens that section of the Lineup 
   expect(screen.getByRole('tab', { name: 'Sponsors' })).toHaveAttribute('aria-selected', 'true');
   await userEvent.click(screen.getByRole('button', { name: /View sponsors/ }));
   expect(screen.getByText('Lineup page, section sponsors')).toBeInTheDocument();
-});
-
-test("the keynote slide's link works while it shows; the other slides stay pictures", async () => {
-  render(<MemoryRouter><LineupPreview /></MemoryRouter>);
-  expect((await screen.findByRole('link')).textContent).toBe('keynote copy');
-  await userEvent.click(screen.getByRole('tab', { name: 'Sponsors' }));
-  expect(screen.queryByRole('link')).toBeNull();
 });
 
 test('advances every 6 seconds while on screen, even with the pointer over it', () => {

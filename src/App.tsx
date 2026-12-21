@@ -10,6 +10,7 @@ import { lazyPage } from './lib/staleBuild';
 // dependencies — is loaded on demand, so visiting "/" doesn't pull in code
 // for pages most visitors never open.
 import WelcomePage from './pages/WelcomePage';
+import { KEYNOTE_PATH } from './models/keynote';
 
 const HomePage = lazyPage(() => import('./pages/HomePage'));
 const LoginPage = lazyPage(() => import('./pages/LoginPage'));
@@ -59,7 +60,8 @@ export default function App() {
         <Routes>
           <Route path="/" element={<WelcomePage />} />
           <Route path="/lineup" element={<LineupPage />} />
-          <Route path="/keynote" element={<KeynotePage />} />
+          {/* Unlisted until the speaker is announced: nothing links here (src/models/keynote.ts). */}
+          <Route path={KEYNOTE_PATH} element={<KeynotePage />} />
           {/* The page's old address (until Nov 25, 2026); keeps any section it was sent to. */}
           <Route path="/keynote-and-team" element={<OldLineupAddress />} />
           <Route path="/experts" element={<Navigate to="/lineup" state={{ scrollTo: 'experts' }} replace />} />

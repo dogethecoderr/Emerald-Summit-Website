@@ -88,8 +88,7 @@ describe("Summit '27 page", () => {
     const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
     expect(headings).toEqual(['Keynote', 'Sponsors', 'Experts', 'Team']);
     expect(await screen.findByText(EXPERTS_EMPTY)).toBeInTheDocument();
-    expect(screen.queryByText('Coming soon')).toBeNull();
-    expect(screen.getByRole('link', { name: /Meet Festus/ })).toHaveAttribute('href', '/keynote');
+    expect(screen.getAllByText('Coming soon')).toHaveLength(1);
     expect(['Event Organizers', 'Developers', 'Ambassadors', 'EAF Team'].flatMap((name) => within(screen.getByRole('list', { name })).getAllByRole('listitem'))).toHaveLength(TEAM_MEMBERS.length);
     expect(screen.getByRole('heading', { name: 'Deep Shah' })).toBeInTheDocument();
   });
@@ -103,7 +102,7 @@ describe("Summit '27 page", () => {
 
   test('subtabs (keynote, sponsors, experts, team) switch, with Donate on each', async () => {
     renderAt('/summit-27/keynote');
-    expect(screen.getByRole('link', { name: /Meet Festus/ })).toHaveAttribute('href', '/keynote');
+    expect(screen.getByText(/keynote speaker will be announced soon/)).toBeInTheDocument();
     expect(screen.getByText('Saturday, January 23, 2027 · 9 AM to 5 PM · Emerald High School, Dublin, CA')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Donate/ })).toBeInTheDocument();
 
@@ -130,7 +129,7 @@ describe("Summit '27 page", () => {
   test('an unknown subtab opens Keynote', () => {
     renderAt('/summit-27/nope');
     expect(screen.getByRole('heading', { level: 1, name: "Summit '27" })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Meet Festus/ })).toHaveAttribute('href', '/keynote');
+    expect(screen.getByText(/keynote speaker will be announced soon/)).toBeInTheDocument();
   });
 
   test('sponsors show in their tier, and every tier has a spot for your company logo', () => {

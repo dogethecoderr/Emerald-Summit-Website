@@ -1,4 +1,3 @@
-import { KEYNOTE } from '../models/keynote';
 import { FORMAT_NOTES } from '../models/tracks';
 
 /**
@@ -29,9 +28,9 @@ export const DAY_PARTS: DayPart[] = [
     name: 'Opening keynote',
     points: [
       'The whole Summit together before the tracks begin',
-      `${KEYNOTE.name}, 2015 NBA champion, at ${KEYNOTE.time}`,
       'Last year’s keynote speaker was Sabeer Bhatia',
     ],
+    pending: 'This year’s speaker to be announced',
     photo: { n: 8, alt: 'A speaker addresses the Summit from the gym floor' },
   },
   {

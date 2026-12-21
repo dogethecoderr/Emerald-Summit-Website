@@ -1,4 +1,5 @@
-// The public keynote page (/keynote): this year's speaker over a 3D Golden Gate
+// The private keynote page (KEYNOTE_PATH, unlisted until the speaker is announced;
+// see src/models/keynote.ts): this year's speaker over a 3D Golden Gate
 // Bridge (src/landing/bridgeScene.ts) that the page's scroll crosses, from
 // pre-dawn to sunrise. Words and facts are in src/models/keynote.ts. Always on
 // night colors, whatever the site's theme, because the scene is.
@@ -9,7 +10,7 @@ import LandingFooter from '../components/LandingFooter';
 import { ArrowRight } from '@/components/icons';
 import { KEYNOTE, KEYNOTE_PATH, KEYNOTE_STORY, KEYNOTE_WORK } from '../models/keynote';
 import { SUMMIT_DATE_LABEL, VENUE } from '../models/summitFacts';
-import { usePageMeta, useJsonLd } from '../lib/pageMeta';
+import { usePageMeta } from '../lib/pageMeta';
 import { reducedMotion } from '../components/verse/useCircleReveal';
 import type { BridgeScene } from '../landing/bridgeScene';
 import '../landing/landing.css';
@@ -61,16 +62,14 @@ export default function KeynotePage() {
     description: `${KEYNOTE.name}, 2015 NBA champion, philanthropist and storyteller, opens Emerald Summit on ${SUMMIT_DATE_LABEL} at ${VENUE}. Free to attend.`,
     path: KEYNOTE_PATH,
   });
-  useJsonLd([
-    {
-      '@context': 'https://schema.org',
-      '@type': 'BreadcrumbList',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: 'Emerald Summit', item: 'https://emerald-summit.vercel.app/' },
-        { '@type': 'ListItem', position: 2, name: 'Keynote', item: `https://emerald-summit.vercel.app${KEYNOTE_PATH}` },
-      ],
-    },
-  ]);
+  // Unlisted: ask search engines not to index or follow it, and take the tag away on leaving.
+  useEffect(() => {
+    const tag = document.createElement('meta');
+    tag.name = 'robots';
+    tag.content = 'noindex, nofollow';
+    document.head.appendChild(tag);
+    return () => tag.remove();
+  }, []);
 
   return (
     <div className="lp lp-page lp-night kn">
