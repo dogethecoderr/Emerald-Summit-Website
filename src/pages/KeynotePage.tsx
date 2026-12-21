@@ -174,7 +174,7 @@ export default function KeynotePage() {
               </div>
             </div>
             <a className="kn-flyer" href={KEYNOTE.flyer} target="_blank" rel="noopener noreferrer" aria-label="Open the keynote flyer full size">
-              <img src={KEYNOTE.flyer} alt={`Emerald Summit ’27 flyer welcoming ${KEYNOTE.name}`} width={1223} height={1600} loading="lazy" />
+              <img src={KEYNOTE.flyer} alt={`Emerald Summit ’27 flyer welcoming ${KEYNOTE.name}`} width={1236} height={1600} loading="lazy" />
             </a>
           </div>
         </section>
