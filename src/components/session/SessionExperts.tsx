@@ -143,7 +143,7 @@ export function ExpertCard({ expert: e, accent }: { expert: Expert; accent: stri
 
 /** Under an unverified expert's own card: why nobody else sees it yet. */
 export const OWN_CARD_PENDING_NOTE =
-  'Only you can see your card. It shows to everyone once a Summit organizer verifies your BeAMentor clearance.';
+  'Only you can see your card. It shows to everyone once a Summit organizer verifies your expert profile.';
 
 export default function SessionExperts({ experts, accent, ownPending = null }: {
   experts: SessionExpert[];

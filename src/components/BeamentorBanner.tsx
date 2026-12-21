@@ -1,5 +1,6 @@
 // Shown across the top of the app to an expert who ticked BeAMentor and is
-// waiting for an organizer to verify it. Once they press X it never comes
+// waiting for an organizer to verify their expert profile (not their BeAMentor
+// clearance, which organizers track separately and the expert never sees). Once they press X it never comes
 // back: the dismissal is saved on their account (auth user_metadata), so a
 // reload, another browser or another device keeps it hidden. A copy in
 // localStorage hides it at once, before the account save finishes.
@@ -23,7 +24,7 @@ export default function BeamentorBanner() {
       <Clock className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
       <p className="min-w-0 flex-1 leading-relaxed">
         <span className="font-semibold">BeAMentor submitted.</span>{' '}
-        It is waiting to be verified by a Summit organizer. You will get a notification once it is verified.
+        A Summit organizer will check your expert profile next. You will get a notification once your profile is verified.
       </p>
       <button
         type="button"

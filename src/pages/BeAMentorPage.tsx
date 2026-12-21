@@ -156,7 +156,7 @@ export default function BeAMentorPage() {
           <h2 className="font-display text-2xl font-bold tracking-tight">When you are done</h2>
           <p className="pl-4 text-[15px] text-muted-foreground">
             Come back here and tick the box. If you applied for a past Summit, tick it now. You can use the app straight away,
-            and a Summit organizer will verify your clearance.
+            and a Summit organizer will verify your expert profile.
           </p>
           <label className="flex cursor-pointer items-start gap-3 pl-4 text-base">
             <Checkbox

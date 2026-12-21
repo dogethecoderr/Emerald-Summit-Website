@@ -21,7 +21,7 @@ export const LINKEDIN_URL_KEY = 'linkedin_url';
  */
 export function expertTrackNotice(trackTitle: string, verified = true): string {
   if (!verified) {
-    return `Your profile will be visible to students on the ${trackTitle} page, its discipline page and our Experts page once a Summit organizer verifies your BeAMentor clearance. Until then, only you can see your card on the track page.`;
+    return `Your profile will be visible to students on the ${trackTitle} page, its discipline page and our Experts page once a Summit organizer verifies your expert profile. Until then, only you can see your card on the track page.`;
   }
   return `Your profile will be visible to students on the ${trackTitle} page, its discipline page and our Experts page, where we recognize all our experts.`;
 }
@@ -29,7 +29,7 @@ export function expertTrackNotice(trackTitle: string, verified = true): string {
 /** expertTrackNotice for the sign-up step, where several tracks are picked at once. */
 export function expertTracksNotice(verified = true): string {
   if (!verified) {
-    return 'Your profile will be visible to students on the pages of the tracks you pick, their discipline pages and our Experts page once a Summit organizer verifies your BeAMentor clearance.';
+    return 'Your profile will be visible to students on the pages of the tracks you pick, their discipline pages and our Experts page once a Summit organizer verifies your expert profile.';
   }
   return 'Your profile will be visible to students on the pages of the tracks you pick, their discipline pages and our Experts page, where we recognize all our experts.';
 }

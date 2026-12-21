@@ -260,7 +260,7 @@ describe('session page', () => {
     await user.click(screen.getByRole('button', { name: /Serve as an expert/ }));
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent(expertTrackNotice('Robot Showcase', false));
-    expect(dialog).toHaveTextContent('once a Summit organizer verifies your BeAMentor clearance');
+    expect(dialog).toHaveTextContent('once a Summit organizer verifies your expert profile');
   });
 
   test('on a track they serve in, an unverified expert sees their own card with the reason nobody else does', async () => {

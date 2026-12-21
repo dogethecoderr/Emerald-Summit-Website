@@ -19,6 +19,7 @@ const state = vi.hoisted(() => ({
   removeOther: vi.fn(),
   tracks: vi.fn(),
   setTracks: vi.fn(),
+  setCleared: vi.fn(),
   meta: {} as Record<string, unknown>,
 }));
 vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({
@@ -53,6 +54,7 @@ vi.mock('../../services/organizer', () => ({
   fetchExpertRequests: async () => [],
   markExpertQueueSeen: async () => {},
   reviewExpert: (id: string, approve: boolean) => state.review(id, approve),
+  setBeamentorCleared: (id: string, cleared: boolean) => state.setCleared(id, cleared),
   editExpert: (id: string, name: string, details: unknown) => state.edit(id, name, details),
   fetchExpertTracks: () => state.tracks(),
   setExpertTracks: (id: string, ids: string[]) => state.setTracks(id, ids),
@@ -139,8 +141,8 @@ test('the waiting banner shows until verified, and the X hides it for good, on t
   state.profile = { ...expert, expert_status: 'approved', beamentor_submitted_at: '2026-11-21T10:00:00Z' };
   const user = userEvent.setup();
   const { unmount } = render(<MemoryRouter><BeamentorBanner /></MemoryRouter>);
-  expect(screen.getByRole('status')).toHaveTextContent('waiting to be verified by a Summit organizer');
-  expect(screen.getByRole('status')).toHaveTextContent('You will get a notification once it is verified.');
+  expect(screen.getByRole('status')).toHaveTextContent('once your profile is verified');
+  expect(screen.getByRole('status')).toHaveTextContent('A Summit organizer will check your expert profile next.');
   // No Register button or "Until then" line since Dec 19, 2026.
   expect(screen.getByRole('status')).not.toHaveTextContent('Until then');
   expect(screen.queryByRole('link', { name: 'Register' })).not.toBeInTheDocument();
@@ -185,6 +187,53 @@ test('admins see not-verified experts, verify one, and find them under Verified'
   await user.click(screen.getByRole('tab', { name: /^Verified/ }));
   expect(screen.getByText('Dr. Rivera')).toBeInTheDocument();
   expect(screen.getByText('Pat Lee')).toBeInTheDocument();
+});
+
+test('BeAMentor cleared is its own tick: no Verify, and it ticks and unticks', async () => {
+  state.profile = { id: 'admin-1', role: 'admin' };
+  const row = {
+    userId: 'e1', fullName: 'Dr. Rivera', email: 'rivera@example.com', expertise: null, bio: null, phone: null,
+    title: null, company: null, photoUrl: null, requestedAt: null, stage: 'not_verified',
+    beamentorSubmittedAt: '2026-11-21T10:00:00Z', verifiedAt: null, verifiedByName: null, clearedAt: null, clearedByName: null,
+  };
+  state.dashboard.mockResolvedValue([row]);
+  state.setCleared.mockResolvedValue(true);
+  const user = userEvent.setup();
+  render(<MemoryRouter><ExpertApprovalsPage /></MemoryRouter>);
+  const tick = await screen.findByRole('checkbox', { name: 'BeAMentor cleared' });
+  expect(tick).not.toBeChecked();
+  await user.click(tick);
+  expect(state.setCleared).toHaveBeenCalledWith('e1', true);
+  expect(tick).toBeChecked();
+  expect(screen.getByText(/Ticked .* by you/)).toBeInTheDocument();
+  // Clearing BeAMentor does not verify them: they stay under Not verified.
+  expect(state.review).not.toHaveBeenCalled();
+  expect(screen.getByRole('button', { name: /Verify/ })).toBeInTheDocument();
+  await user.click(tick);
+  expect(state.setCleared).toHaveBeenLastCalledWith('e1', false);
+  expect(tick).not.toBeChecked();
+});
+
+test('verifying leaves BeAMentor cleared unticked, and the tick hides before its SQL runs', async () => {
+  state.profile = { id: 'admin-1', role: 'admin' };
+  const row = {
+    userId: 'e1', fullName: 'Dr. Rivera', email: 'rivera@example.com', expertise: null, bio: null, phone: null,
+    title: null, company: null, photoUrl: null, requestedAt: null, stage: 'not_verified',
+    beamentorSubmittedAt: '2026-11-21T10:00:00Z', verifiedAt: null, verifiedByName: null, clearedAt: null, clearedByName: null,
+  };
+  const { clearedAt: _c, clearedByName: _n, ...beforeSql } = row;
+  state.dashboard.mockResolvedValue([row, { ...beforeSql, userId: 'e2', fullName: 'Pat Lee' }]);
+  state.review.mockResolvedValue(true);
+  const user = userEvent.setup();
+  render(<MemoryRouter><ExpertApprovalsPage /></MemoryRouter>);
+  await screen.findByText('Pat Lee');
+  expect(screen.getAllByRole('checkbox', { name: 'BeAMentor cleared' })).toHaveLength(1);
+  await user.click(screen.getAllByRole('button', { name: /Verify/ })[0]);
+  expect(state.review).toHaveBeenCalledWith('e1', true);
+  await user.click(screen.getByRole('tab', { name: /^Verified/ }));
+  expect(screen.getByText(/Profile verified/)).toBeInTheDocument();
+  expect(screen.getByRole('checkbox', { name: 'BeAMentor cleared' })).not.toBeChecked();
+  expect(state.setCleared).not.toHaveBeenCalled();
 });
 
 test('admins edit every field of an expert, name included, before verifying', async () => {

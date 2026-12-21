@@ -259,7 +259,7 @@ function ProfileHub({ profile }: { profile: Profile }) {
           {canCheckIn && <AppOnlyRow icon={ScanLine} title="Front desk check-in" subtitle="Scanning QR passes needs the phone camera, so check people in from the Emerald Summit app." />}
           {isAdmin && <SettingsRow icon={ChartLine} title="Metrics" subtitle="Who signed up, from which schools, for what" onClick={() => navigate('/admin/metrics')} />}
           {isAdmin && <SettingsRow icon={CameraOff} title="Photo permission" subtitle="Who did not allow photos" onClick={() => navigate('/admin/photo-permission')} />}
-          {isAdmin && <SettingsRow icon={ShieldCheck} title="Expert verification" subtitle="Verify experts' BeAMentor clearance" onClick={() => navigate('/admin/experts')} />}
+          {isAdmin && <SettingsRow icon={ShieldCheck} title="Expert verification" subtitle="Verify experts and track BeAMentor clearance" onClick={() => navigate('/admin/experts')} />}
           {isAdmin && <SettingsRow icon={Team} title="Team profiles" subtitle="The Team page's cards, and which account each belongs to" onClick={() => navigate('/admin/team')} />}
           {isAdmin && <SettingsRow icon={MapPin} title="Manage rooms" subtitle="The rooms tracks can be held in" onClick={() => navigate('/admin/rooms')} />}
           <SettingsRow icon={ArrowLeftRight} title="Change role" subtitle={`Currently ${roleLabel}`} onClick={() => setChangeRoleOpen(true)} />

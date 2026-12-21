@@ -3,7 +3,10 @@
 // Dublin Unified requires every adult volunteer on campus, experts included,
 // to be cleared through BeAMentor. After the Guest Expert Policy, an expert
 // opens BeAMentor, applies, then ticks that they submitted it. That gives full
-// access, with a banner until a Summit organizer verifies the clearance.
+// access, with a banner until a Summit organizer verifies their expert profile.
+// Verifying the profile is not BeAMentor clearance: organizers track that with
+// a separate BeAMentor cleared tick (expert_beamentor_cleared.sql) that the
+// expert never sees.
 
 /** DUSD's BeAMentor page, from the organizers' step-by-step slides. */
 export const BEAMENTOR_URL = 'https://beamentor.org/linkpages/mentorasp/specialprojects/DUSD/';
@@ -54,7 +57,7 @@ export function needsBeamentor(profile: BeamentorProfile): boolean {
     && profile.beamentor_verified_at == null;
 }
 
-/** An expert who ticked the box and is waiting for an organizer to verify it. */
+/** An expert who ticked the box and is waiting for an organizer to verify their profile. */
 export function awaitingBeamentorVerification(profile: BeamentorProfile): boolean {
   return profile != null
     && profile.role === 'expert'

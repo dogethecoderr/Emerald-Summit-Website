@@ -1,8 +1,16 @@
 // Expert verification for admins. Every expert in the app has ticked that they
-// submitted BeAMentor, so there are two tabs: not verified and verified. Verify and
-// Decline call review_expert, which refuses anyone but an admin; verifying
-// sends the expert a notice (app repo expert_beamentor.sql). Until that SQL
-// runs, the page falls back to the old pending list (fetch_expert_requests).
+// submitted BeAMentor, so there are two tabs: not verified and verified.
+//
+// An admin checks two things, separately (since Dec 20, 2026):
+// - Verify: their profile and details look legit. Verify and Decline call
+//   review_expert, which refuses anyone but an admin; verifying sends the
+//   expert a notice that says it is not their BeAMentor clearance (app repo
+//   expert_beamentor.sql, notice words in expert_beamentor_cleared.sql).
+// - BeAMentor cleared: a tick only for the organizers' own tracking, on and
+//   off, with no notice and nothing the expert sees (set_beamentor_cleared,
+//   expert_beamentor_cleared.sql). Hidden until that SQL runs.
+// Until expert_beamentor.sql runs, the page falls back to the old pending
+// list (fetch_expert_requests).
 //
 // Edit profile lets an admin fix anything an expert filled in (name, photo,
 // title, company, expertise, bio, phone, LinkedIn) before verifying, since
@@ -22,6 +30,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import ProfileFieldInput from '../components/ProfileFieldInput';
@@ -42,7 +51,7 @@ import { formatDeadline } from '../models/registration';
 import { removeOtherExpertPhotos } from '../services/auth';
 import {
   ADMIN_EXPERT_KEYS, editExpert, fetchExpertDashboard, fetchExpertRequests, fetchExpertTracks, markExpertQueueSeen,
-  reviewExpert, type ExpertDashboardRow, type ExpertStage, type ExpertTrackRef,
+  reviewExpert, setBeamentorCleared, type ExpertDashboardRow, type ExpertStage, type ExpertTrackRef,
 } from '../services/organizer';
 import { cn } from '@/lib/utils';
 
@@ -126,6 +135,28 @@ export default function ExpertApprovalsPage() {
     }
   };
 
+  const setCleared = async (r: ExpertDashboardRow, cleared: boolean) => {
+    setBusy(r.userId);
+    const name = r.fullName || r.email;
+    try {
+      if (!(await setBeamentorCleared(r.userId, cleared))) {
+        toast(`${name} is no longer an expert.`);
+        load();
+        return;
+      }
+      setExperts((list) => list?.map((x) => x.userId === r.userId
+        ? { ...x, clearedAt: cleared ? new Date().toISOString() : null, clearedByName: cleared ? 'you' : null }
+        : x) ?? list);
+    } catch (e) {
+      const message = e instanceof Error ? e.message : '';
+      toast.error(/set_beamentor_cleared/.test(message)
+        ? 'The BeAMentor cleared tick is not switched on yet. The database update for it needs to run first.'
+        : "Couldn't save that. Try again.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const saved = (r: ExpertDashboardRow) => {
     setExperts((list) => list?.map((x) => (x.userId === r.userId ? r : x)) ?? list);
     setEditing(null);
@@ -138,10 +169,20 @@ export default function ExpertApprovalsPage() {
     <AppShell>
       <PageHeader label="Organizer" title="Expert verification" />
       <div className="mx-auto max-w-3xl space-y-4">
-        <p className="text-sm text-muted-foreground">
-          Experts get into the app by ticking that they submitted BeAMentor. When BeAMentor shows them cleared for EHS,
-          and they are who they say they are, press Verify. They get a notification.
-        </p>
+        <div className="space-y-1.5 text-sm text-muted-foreground">
+          <p>Experts get into the app by ticking that they submitted BeAMentor. There are two separate checks:</p>
+          <ul className="list-disc space-y-1 pl-5">
+            <li>
+              <span className="font-medium text-foreground">Verify</span> when their profile and details look legit. It puts them
+              on the Experts, track and discipline pages, and they get a notification that their profile is verified. It tells them
+              this is not their BeAMentor clearance.
+            </li>
+            <li>
+              Tick <span className="font-medium text-foreground">BeAMentor cleared</span> when BeAMentor shows EHS in their My
+              Activities with a clearance level. It is only for organizers to keep track: they are not told, and nothing changes for them.
+            </li>
+          </ul>
+        </div>
 
         <div role="tablist" aria-label="Experts" className="flex gap-1 rounded-xl bg-muted p-1">
           {TABS.map((t) => (
@@ -191,6 +232,9 @@ export default function ExpertApprovalsPage() {
                   </p>
                 )}
                 <StageLine row={r} />
+                {r.clearedAt !== undefined && (
+                  <ClearedTick row={r} disabled={busy === r.userId} onChange={(v) => void setCleared(r, v)} />
+                )}
                 {tracks && <TrackList tracks={tracks[r.userId] ?? []} />}
               </div>
             </div>
@@ -384,13 +428,42 @@ function TrackList({ tracks }: { tracks: ExpertTrackRef[] }) {
   );
 }
 
+/** The organizers-only BeAMentor cleared tick, with who ticked it and when. */
+function ClearedTick({ row, disabled, onChange }: {
+  row: ExpertDashboardRow;
+  disabled: boolean;
+  onChange: (cleared: boolean) => void;
+}) {
+  const id = `cleared-${row.userId}`;
+  const cleared = row.clearedAt != null;
+  return (
+    <div className="mt-2 flex items-start gap-2 text-sm">
+      <Checkbox
+        id={id}
+        checked={cleared}
+        disabled={disabled}
+        onCheckedChange={(v) => onChange(v === true)}
+        className="mt-0.5"
+      />
+      <div className="min-w-0">
+        <label htmlFor={id} className="cursor-pointer font-medium">BeAMentor cleared</label>
+        <p className="text-xs text-muted-foreground">
+          {cleared
+            ? `Ticked ${when(row.clearedAt ?? null)}${row.clearedByName ? ` by ${row.clearedByName}` : ''}. Only organizers see this.`
+            : 'Tick once BeAMentor shows EHS in their My Activities. Only organizers see this; they are not told.'}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 function StageLine({ row }: { row: ExpertDashboardRow }) {
   const cls = 'mt-2 flex items-center gap-1.5 text-xs text-muted-foreground';
   if (row.stage === 'verified') {
     return (
       <p className={cls}>
         <CheckCircle2 className="h-3.5 w-3.5 text-emerald" />
-        Verified {when(row.verifiedAt)}{row.verifiedByName ? ` by ${row.verifiedByName}` : ''}
+        Profile verified {when(row.verifiedAt)}{row.verifiedByName ? ` by ${row.verifiedByName}` : ''}
       </p>
     );
   }

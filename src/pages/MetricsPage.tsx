@@ -292,7 +292,7 @@ function Experts({ data }: { data: SummitMetrics }) {
       <div className="space-y-2">
         <StatTiles stats={[
           ['Expert accounts', String(e.accounts), 'Signed up as an expert'],
-          ['Verified', String(e.verified), 'Checked by an organizer'],
+          ['Verified', String(e.verified), 'Profile checked by an organizer'],
           ['Not verified', String(e.notVerified), 'Ticked BeAMentor, waiting for an organizer'],
           ['Serving in a track', String(e.serving), 'Experts in at least one track'],
           ['Not in a track yet', String(data.people.filter((p) => p.role === 'expert' && !serving.has(p.id)).length), 'Expert accounts serving in no track'],

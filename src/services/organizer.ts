@@ -250,7 +250,7 @@ export async function fetchExpertRequests(): Promise<ExpertRequest[]> {
   }));
 }
 
-/** An expert in the app has ticked BeAMentor; an organizer has verified it or not yet. */
+/** An expert in the app has ticked BeAMentor; an organizer has verified their profile or not yet. */
 export type ExpertStage = 'not_verified' | 'verified';
 
 export interface ExpertDashboardRow extends ExpertRequest {
@@ -263,6 +263,13 @@ export interface ExpertDashboardRow extends ExpertRequest {
   beamentorSubmittedAt: string | null;
   verifiedAt: string | null;
   verifiedByName: string | null;
+  /**
+   * When an organizer ticked BeAMentor cleared, a check of its own, separate
+   * from Verify (app repo expert_beamentor_cleared.sql). Null when not ticked.
+   * Undefined before that SQL runs, when the tick cannot be shown or saved.
+   */
+  clearedAt?: string | null;
+  clearedByName?: string | null;
 }
 
 const text = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : null);
@@ -295,6 +302,9 @@ export async function fetchExpertDashboard(): Promise<ExpertDashboardRow[]> {
       beamentorSubmittedAt: submittedAt,
       verifiedAt,
       verifiedByName: text(r.verified_by_name),
+      ...('beamentor_cleared_at' in r
+        ? { clearedAt: text(r.beamentor_cleared_at), clearedByName: text(r.cleared_by_name) }
+        : {}),
       stage: verifiedAt ? 'verified' as const : 'not_verified' as const,
     }];
   });
@@ -304,6 +314,16 @@ export async function fetchExpertDashboard(): Promise<ExpertDashboardRow[]> {
 export async function reviewExpert(userId: string, approve: boolean): Promise<boolean> {
   const res = await rpc<unknown>('review_expert', { p_user_id: userId, p_approve: approve });
   return res !== 'not_pending';
+}
+
+/**
+ * Ticks or unticks BeAMentor cleared for an expert (set_beamentor_cleared,
+ * app repo expert_beamentor_cleared.sql). Only for the organizers: the expert
+ * gets no notice and sees no change. False when the account is no longer an expert.
+ */
+export async function setBeamentorCleared(userId: string, cleared: boolean): Promise<boolean> {
+  const res = await rpc<unknown>('set_beamentor_cleared', { p_user_id: userId, p_cleared: cleared });
+  return res === 'ok';
 }
 
 /** The profile keys an admin can edit on an expert (admin_edit_expert.sql allows only these). */
