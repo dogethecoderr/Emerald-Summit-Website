@@ -33,6 +33,12 @@ vi.mock('../../services/roleChange', () => ({
   roleChangedPath: (role: string) => `/profile?changed=${role}`,
 }));
 vi.mock('../../components/ExpertPhotoInput', () => ({ default: () => <p>Headshot</p> }));
+// These cover the one-page form (Change role, the gates, and sign-up with
+// Archie switched off); ArchieSignUp.test.tsx covers sign-up with Archie.
+vi.mock('../../components/ArchieSignUp', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../components/ArchieSignUp')>()),
+  ARCHIE_SIGN_UP: false,
+}));
 vi.mock('../../components/AuthLayout', () => ({
   default: ({ children, backLabel, onBack }: { children: ReactNode; backLabel: string; onBack: () => void }) => (
     <><button type="button" onClick={onBack}>{backLabel}</button>{children}</>

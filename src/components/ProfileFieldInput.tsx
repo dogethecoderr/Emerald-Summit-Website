@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { matchTriValleySchool, TRI_VALLEY_SCHOOLS } from '../models/schools';
+import { matchTriValleySchool, SCHOOL_PICKER_ORDER } from '../models/schools';
 import { gradeOptionLabel, PARTICIPANT_GRADES, type ProfileField } from '../models/profileFields';
 import { gradeLabel } from '../models/metrics';
 
@@ -97,7 +97,7 @@ function SchoolPicker({ field, value, onChange }: { field: ProfileField; value: 
         className="h-12 w-full rounded-xl border border-input bg-secondary/40 px-3 text-[15px]"
       >
         <option value="">{field.required ? 'Choose your school' : 'None'}</option>
-        {TRI_VALLEY_SCHOOLS.map((s) => <option key={s.name} value={s.name}>{s.name} ({s.city})</option>)}
+        {SCHOOL_PICKER_ORDER.map((s) => <option key={s.name} value={s.name}>{s.name} ({s.city})</option>)}
         <option value={OTHER}>Other (not listed)</option>
       </select>
       {other && (

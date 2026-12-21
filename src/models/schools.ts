@@ -9,6 +9,9 @@ export interface TriValleySchool {
   aliases?: string[];
 }
 
+/** The host school, listed first in the school picker (as in the app). */
+export const HOST_SCHOOL = 'Emerald High School';
+
 export const TRI_VALLEY_SCHOOLS: TriValleySchool[] = [
   { name: 'Amador Valley High School', city: 'Pleasanton', aliases: ['avhs', 'amador'] },
   { name: 'California High School', city: 'San Ramon', aliases: ['cal high', 'cal'] },
@@ -64,3 +67,9 @@ export function canonicalSchoolName(raw: string | null | undefined): string | nu
     return w[0].toUpperCase() + w.slice(1).toLowerCase();
   }).join(' ');
 }
+
+/** The picker's order: the host school first, then the rest A to Z. */
+export const SCHOOL_PICKER_ORDER: TriValleySchool[] = [
+  ...TRI_VALLEY_SCHOOLS.filter((s) => s.name === HOST_SCHOOL),
+  ...TRI_VALLEY_SCHOOLS.filter((s) => s.name !== HOST_SCHOOL),
+];

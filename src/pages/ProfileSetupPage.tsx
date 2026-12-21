@@ -8,6 +8,10 @@
 //   The role is only saved by Continue here, so Back leaves nothing changed;
 // - every account agrees to the Code of Conduct once: under the questions at
 //   sign-up, or on its own for an account made before it existed.
+// Since Dec 20, 2026 a new account answers with Archie instead, one question
+// per screen like the app (components/ArchieSignUp.tsx). Its answers are
+// saved first; the Code of Conduct then shows on its own, as in the app.
+// ARCHIE_SIGN_UP false brings back the one-page form.
 import { useEffect, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Info, Mail, User } from '@/components/icons';
@@ -17,6 +21,7 @@ import { agreeToCodeOfConduct, linkedInDetails, needsProfileSetup, saveProfileDe
 import CodeOfConductWindow from '../components/CodeOfConductWindow';
 import { Checkbox } from '@/components/ui/checkbox';
 import ExpertPhotoInput from '../components/ExpertPhotoInput';
+import ArchieSignUp, { ARCHIE_SIGN_UP } from '../components/ArchieSignUp';
 import { needsBeamentor, tracksBeamentor } from '../models/beamentor';
 import { changeRole, roleChangedPath } from '../services/roleChange';
 
@@ -199,6 +204,37 @@ export default function ProfileSetupPage() {
       ? `${roleName === 'attendee' ? 'Spectators' : 'Participants'} tell us their school. Pick it from the list, or choose Other and type its full name.`
       : 'Student volunteers and EAF ambassadors give a grade. It goes on your volunteer hours record.'
     : 'Add your name and the details the Summit team needs.';
+
+  // A new account: Archie asks the questions, one per screen.
+  if (ARCHIE_SIGN_UP && onboarding && !roleChanged && session != null) {
+    return (
+      <AuthLayout
+        fullScreen
+        accent={role.color}
+        icon={role.icon}
+        eyebrow="Set up your profile"
+        title={label}
+        backLabel={isSigningOut ? 'Signing out…' : 'Sign out'}
+        onBack={() => void handleSignOut()}
+      >
+        {prefilled && (
+          <ArchieSignUp
+            userId={session.user.id}
+            role={roleName}
+            fields={formFields(roleName, subtype)}
+            askPhoto={askPhoto}
+            initialName={name}
+            initialAnswers={answers}
+            onFinish={async (n, out) => {
+              await saveProfileDetails(n, out, true);
+              // Now the Code of Conduct shows on its own, or the site opens.
+              await refreshProfile();
+            }}
+          />
+        )}
+      </AuthLayout>
+    );
+  }
 
   const roleFields = fields.map((f) => (
     <ProfileFieldInput
