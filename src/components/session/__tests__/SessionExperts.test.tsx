@@ -23,7 +23,7 @@ describe('expert cards on a track page', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  test('each card shows the whole public profile: About, tracks and a LinkedIn icon, with no See more', () => {
+  test('each card shows the public profile (About and a LinkedIn icon) but not the tracks, with no See more', () => {
     render(<MemoryRouter><SessionExpertsView experts={[jane, sam]} accent="#10b981" /></MemoryRouter>);
     expect(screen.getByRole('heading', { name: 'Experts' })).toBeInTheDocument();
     expect(screen.getByText('Robotics Engineer')).toBeInTheDocument();
@@ -36,16 +36,14 @@ describe('expert cards on a track page', () => {
 
     const janeCard = screen.getByText('Jane Doe').closest('li')!;
     expect(within(janeCard).getByRole('link', { name: 'Jane Doe on LinkedIn' })).toHaveAttribute('href', 'https://www.linkedin.com/in/jane');
-    // Every track they serve in, each linking to its page.
-    expect(within(janeCard).getByText('Serving as an expert in')).toBeInTheDocument();
-    expect(within(janeCard).getByRole('link', { name: /CADathon Workshop/ })).toHaveAttribute('href', '/sessions/s1');
-    expect(within(janeCard).getByRole('link', { name: /Computer Science Exhibits/ })).toHaveAttribute('href', '/sessions/s2');
+    // On a track page the card leaves out the tracks: the page is the track.
+    expect(within(janeCard).queryByText('Serving as an expert in')).toBeNull();
+    expect(within(janeCard).queryByRole('link', { name: /CADathon Workshop/ })).toBeNull();
   });
 
   test('no LinkedIn icon when the expert keeps it private', () => {
     render(<MemoryRouter><SessionExpertsView experts={[sam]} accent="#10b981" /></MemoryRouter>);
     expect(screen.getByRole('heading', { name: 'Expert' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Product Design/ })).toHaveAttribute('href', '/sessions/s3');
     expect(screen.queryByRole('link', { name: /LinkedIn/ })).not.toBeInTheDocument();
   });
 });

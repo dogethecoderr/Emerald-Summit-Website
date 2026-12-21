@@ -1,6 +1,7 @@
 // Expert cards (Nov 23, 2026; one card everywhere since Dec 19, 2026): photo,
 // name, title, company, area of expertise, their About (See more only when it
-// is long), every track they serve in as an expert, and a LinkedIn icon in the
+// is long), every track they serve in as an expert (not on a track page,
+// since that is the track), and a LinkedIn icon in the
 // corner when they chose to attach it. There is no profile popup: the card
 // shows all of their public profile. Used on a track page (SessionExperts),
 // discipline pages (verse/DisciplinePeople.tsx) and the Experts page
@@ -102,7 +103,12 @@ function ExpertAbout({ bio, accent }: { bio: string; accent: string }) {
 }
 
 /** One expert's card, the same on the Experts page, discipline pages and track pages. */
-export function ExpertCard({ expert: e, accent }: { expert: Expert; accent: string }) {
+export function ExpertCard({ expert: e, accent, showTracks = true }: {
+  expert: Expert;
+  accent: string;
+  /** Off on a track page: the track they serve in is the page itself. */
+  showTracks?: boolean;
+}) {
   return (
     <li className="relative flex flex-col gap-3 rounded-2xl border border-border bg-card p-3.5 text-card-foreground">
       {e.linkedInUrl && (
@@ -131,7 +137,7 @@ export function ExpertCard({ expert: e, accent }: { expert: Expert; accent: stri
         </div>
       </div>
       {e.bio && <ExpertAbout bio={e.bio} accent={accent} />}
-      {e.tracks.length > 0 && (
+      {showTracks && e.tracks.length > 0 && (
         <div>
           <h3 className="mb-1.5 text-[13px] font-semibold">Serving as an expert in</h3>
           <ExpertTracks tracks={e.tracks} />
@@ -157,7 +163,7 @@ export default function SessionExperts({ experts, accent, ownPending = null }: {
     <section aria-labelledby="track-experts">
       <h2 id="track-experts" className="mb-3 font-semibold">{shown.length === 1 ? 'Expert' : 'Experts'}</h2>
       <ul className="grid gap-3 sm:grid-cols-2">
-        {shown.map((e) => <ExpertCard key={e.id} expert={e} accent={accent} />)}
+        {shown.map((e) => <ExpertCard key={e.id} expert={e} accent={accent} showTracks={false} />)}
       </ul>
       {ownPending && shown.includes(ownPending) && (
         <p className="mt-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[13px] leading-snug">
