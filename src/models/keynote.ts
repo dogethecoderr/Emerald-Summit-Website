@@ -9,7 +9,7 @@ export const KEYNOTE_PATH = '/keynote-l3tcqcceuydy';
 
 export const KEYNOTE = {
   name: 'Festus Ezeli',
-  roles: ['NBA Champion', 'Philanthropist', 'Storyteller'],
+  roles: ['NBA Champion', 'Philanthropist', 'Mentor'],
   time: '8:30\u00a0AM',
   message: 'Resilience. Perseverance. Reinvention.',
   short:

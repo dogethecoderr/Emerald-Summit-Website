@@ -59,7 +59,7 @@ function BridgeBackdrop() {
 export default function KeynotePage() {
   usePageMeta({
     title: `${KEYNOTE.name}, Keynote Speaker — Emerald Summit 2027`,
-    description: `${KEYNOTE.name}, 2015 NBA champion, philanthropist and storyteller, opens Emerald Summit on ${SUMMIT_DATE_LABEL} at ${VENUE}. Free to attend.`,
+    description: `${KEYNOTE.name}, 2015 NBA champion, philanthropist and mentor, opens Emerald Summit on ${SUMMIT_DATE_LABEL} at ${VENUE}. Free to attend.`,
     path: KEYNOTE_PATH,
   });
   // Unlisted: ask search engines not to index or follow it, and take the tag away on leaving.
