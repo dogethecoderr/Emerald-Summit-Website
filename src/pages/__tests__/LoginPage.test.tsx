@@ -8,6 +8,9 @@ import LoginPage from '../LoginPage';
 const auth = vi.hoisted(() => ({ send: vi.fn(), verify: vi.fn(), google: vi.fn(), linkedin: vi.fn(), isTest: vi.fn(), testSignIn: vi.fn(), needsSignUp: vi.fn(), signOut: vi.fn() }));
 vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ session: null, profile: null, clearSignInError: vi.fn() }) }));
 vi.mock('../../services/auth', () => ({ sendSignInCode: (email: string, role: string, opts?: unknown) => auth.send(email, role, opts), NoAccountError: class NoAccountError extends Error {}, verifySignInCode: (email: string, code: string) => auth.verify(email, code), signInWithGoogle: auth.google, signInWithLinkedIn: (role: string) => auth.linkedin(role), signInWithGoogleIdToken: vi.fn(), isTestAccount: (email: string) => auth.isTest(email), signInWithTestAccount: (email: string, password: string) => auth.testSignIn(email, password), signedInAccountNeedsSignUp: () => auth.needsSignUp(), signOut: () => auth.signOut() }));
+// Most tests use the email box; one checks it is hidden when switched off.
+const flags = vi.hoisted(() => ({ emailCode: true }));
+vi.mock('../../lib/emailCodeSignIn', () => ({ get isEmailCodeSignInEnabled() { return flags.emailCode; } }));
 vi.mock('../../lib/supabase', () => ({ isSupabaseConfigured: true, supabase: null }));
 // Google's script can't load in tests, so the page shows the redirect button.
 vi.mock('../../lib/googleIdentity', () => ({ GOOGLE_WEB_CLIENT_ID: 'web', loadGoogleIdentity: async () => null, makeNonce: async () => ({ raw: 'r', hashed: 'h' }) }));
@@ -15,6 +18,7 @@ vi.mock('../../components/AuthLayout', () => ({ default: ({ children }: { childr
 
 beforeEach(() => {
   vi.clearAllMocks();
+  flags.emailCode = true;
   auth.send.mockResolvedValue(undefined);
   auth.verify.mockResolvedValue(undefined);
   auth.isTest.mockResolvedValue(false);
@@ -154,4 +158,18 @@ test('LinkedIn is the first way in for experts, and only for experts', async () 
   render(<MemoryRouter initialEntries={['/login/participant']}><Routes><Route path="/login/:role" element={<LoginPage />} /></Routes></MemoryRouter>);
   expect(await screen.findByRole('button', { name: 'Continue with Google' })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Continue with LinkedIn' })).not.toBeInTheDocument();
+});
+
+test('with email codes off, role pages show only Google and organizers keep the email box', async () => {
+  flags.emailCode = false;
+  const { unmount } = render(<MemoryRouter initialEntries={['/login/participant']}><Routes><Route path="/login/:role" element={<LoginPage />} /></Routes></MemoryRouter>);
+  expect(await screen.findByRole('button', { name: 'Continue with Google' })).toBeInTheDocument();
+  expect(screen.queryByLabelText('Email')).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Send sign-in code' })).not.toBeInTheDocument();
+  expect(screen.getByText('Continue with Google, using the email on your account.')).toBeInTheDocument();
+  unmount();
+
+  render(<MemoryRouter initialEntries={['/login/admin']}><Routes><Route path="/login/:role" element={<LoginPage />} /></Routes></MemoryRouter>);
+  expect(await screen.findByLabelText('Email')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Send sign-in code' })).toBeInTheDocument();
 });

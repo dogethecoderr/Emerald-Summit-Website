@@ -15,6 +15,7 @@ import {
 } from '../services/auth';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { isValidEmail } from '../lib/email';
+import { isEmailCodeSignInEnabled } from '../lib/emailCodeSignIn';
 import GoogleSignInButton from '../components/GoogleSignInButton';
 import LinkedInSignInButton from '../components/LinkedInSignInButton';
 import ChangeRolePanel from '../components/ChangeRolePanel';
@@ -85,6 +86,9 @@ export default function LoginPage() {
   // sign in" (role admin), which may create an allowlisted admin's account.
   const isOrganizer = role.name === 'admin';
   const signingUp = !isOrganizer && searchParams.get('mode') === 'signup';
+  // The email box is off on role pages for now; organizers (and test
+  // accounts) keep it.
+  const showEmailCode = isEmailCodeSignInEnabled || isOrganizer;
 
   const switchMode = (toSignUp: boolean) => {
     setNoAccount(false);
@@ -197,13 +201,24 @@ export default function LoginPage() {
           {signingUp && (
             <p className="mt-3 text-[15px] text-muted-foreground">
               {role.name === 'expert'
-                ? 'Continue with LinkedIn, Google or your email, then tell us a bit about yourself.'
-                : 'Continue with Google or your email, then tell us a bit about yourself.'}
+                ? showEmailCode
+                  ? 'Continue with LinkedIn, Google or your email, then tell us a bit about yourself.'
+                  : 'Continue with LinkedIn or Google, then tell us a bit about yourself.'
+                : showEmailCode
+                  ? 'Continue with Google or your email, then tell us a bit about yourself.'
+                  : 'Continue with Google, then tell us a bit about yourself.'}
             </p>
           )}
           {isOrganizer && (
             <p className="mt-3 text-[15px] text-muted-foreground">
               For Summit organizers and test accounts.
+            </p>
+          )}
+          {!signingUp && !showEmailCode && (
+            <p className="mt-3 text-[15px] text-muted-foreground">
+              {role.name === 'expert'
+                ? 'Continue with LinkedIn or Google, using the email on your account.'
+                : 'Continue with Google, using the email on your account.'}
             </p>
           )}
         </header>
@@ -230,6 +245,7 @@ export default function LoginPage() {
             onStart={() => { clearSignInError(); setNotSignedUp(null); }}
             onSignedIn={finishSignIn}
           />
+          {showEmailCode && <>
           <div className="py-1 text-center text-xs text-muted-foreground">or use your email</div>
           <form onSubmit={handleEmail} className="space-y-3">
             <label htmlFor="login-email" className="block text-[13px] font-medium">Email</label>
@@ -256,6 +272,7 @@ export default function LoginPage() {
             {testAccount && <button type="button" onClick={leaveTestAccount} disabled={isChecking} className="text-xs font-medium text-muted-foreground underline">Use a different email</button>}
             {codeSent && <button type="button" onClick={() => { setCodeSent(false); setCode(''); }} className="text-xs font-medium text-muted-foreground underline">Use another email or resend code</button>}
           </form>
+          </>}
           {notSignedUp != null && (
             <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-[13.5px]">
               <p className="font-display text-lg font-bold">Couldn't sign you in</p>
