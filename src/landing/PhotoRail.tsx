@@ -9,6 +9,64 @@ export interface RailPhoto {
   height: number;
 }
 
+/** Photos full size, one at a time; `open` is the index shown, or null when closed. */
+export function PhotoViewer({
+  photos,
+  open,
+  onOpenChange,
+}: {
+  photos: RailPhoto[];
+  open: number | null;
+  onOpenChange: (index: number | null) => void;
+}) {
+  const step = (dir: 1 | -1) => {
+    if (open !== null) onOpenChange((open + dir + photos.length) % photos.length);
+  };
+  const current = open === null ? null : photos[open];
+
+  return (
+    <Dialog.Root open={open !== null} onOpenChange={(o) => !o && onOpenChange(null)}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="lp lp-viewer__overlay" />
+        <Dialog.Content
+          className="lp lp-night lp-viewer"
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowRight') step(1);
+            if (e.key === 'ArrowLeft') step(-1);
+          }}
+          aria-describedby={undefined}
+        >
+          {current && (
+            <>
+              <Dialog.Title className="visually-hidden">{current.alt}</Dialog.Title>
+              <figure className="lp-viewer__figure">
+                <img src={current.src} width={current.width} height={current.height} alt={current.alt} />
+                <figcaption className="lp-viewer__caption">
+                  <span>{current.alt}</span>
+                  <span className="num">
+                    {open! + 1} of {photos.length}
+                  </span>
+                </figcaption>
+              </figure>
+              <div className="lp-viewer__bar">
+                <button type="button" className="lp-icon-btn" onClick={() => step(-1)} aria-label="Previous photo">
+                  <ChevronLeft aria-hidden />
+                </button>
+                <button type="button" className="lp-icon-btn" onClick={() => step(1)} aria-label="Next photo">
+                  <ChevronRight aria-hidden />
+                </button>
+                <Dialog.Close className="lp-icon-btn" aria-label="Close">
+                  <X aria-hidden />
+                </Dialog.Close>
+              </div>
+            </>
+          )}
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+
 /**
  * The owner's photographs as a horizontal rail: scrolls by touch, wheel and
  * arrow keys, with Previous/Next for a mouse, and opens any photo full size.
@@ -57,9 +115,6 @@ export default function PhotoRail({
     el.scrollBy({ left: dir * (first.getBoundingClientRect().width + gap), behavior: reduce ? 'auto' : 'smooth' });
   };
 
-  const step = (dir: 1 | -1) =>
-    setOpen((i) => (i === null ? i : (i + dir + photos.length) % photos.length));
-
   const controls = (
     <div className="lp-rail__controls">
       <button
@@ -82,8 +137,6 @@ export default function PhotoRail({
       </button>
     </div>
   );
-
-  const current = open === null ? null : photos[open];
 
   return (
     <>
@@ -117,45 +170,7 @@ export default function PhotoRail({
         </ul>
       </div>
 
-      <Dialog.Root open={open !== null} onOpenChange={(o) => !o && setOpen(null)}>
-        <Dialog.Portal>
-          <Dialog.Overlay className="lp lp-viewer__overlay" />
-          <Dialog.Content
-            className="lp lp-night lp-viewer"
-            onKeyDown={(e) => {
-              if (e.key === 'ArrowRight') step(1);
-              if (e.key === 'ArrowLeft') step(-1);
-            }}
-            aria-describedby={undefined}
-          >
-            {current && (
-              <>
-                <Dialog.Title className="visually-hidden">{current.alt}</Dialog.Title>
-                <figure className="lp-viewer__figure">
-                  <img src={current.src} width={current.width} height={current.height} alt={current.alt} />
-                  <figcaption className="lp-viewer__caption">
-                    <span>{current.alt}</span>
-                    <span className="num">
-                      {open! + 1} of {photos.length}
-                    </span>
-                  </figcaption>
-                </figure>
-                <div className="lp-viewer__bar">
-                  <button type="button" className="lp-icon-btn" onClick={() => step(-1)} aria-label="Previous photo">
-                    <ChevronLeft aria-hidden />
-                  </button>
-                  <button type="button" className="lp-icon-btn" onClick={() => step(1)} aria-label="Next photo">
-                    <ChevronRight aria-hidden />
-                  </button>
-                  <Dialog.Close className="lp-icon-btn" aria-label="Close">
-                    <X aria-hidden />
-                  </Dialog.Close>
-                </div>
-              </>
-            )}
-          </Dialog.Content>
-        </Dialog.Portal>
-      </Dialog.Root>
+      <PhotoViewer photos={photos} open={open} onOpenChange={setOpen} />
     </>
   );
 }

@@ -12,6 +12,7 @@ import { lazyPage } from './lib/staleBuild';
 // for pages most visitors never open.
 import WelcomePage from './pages/WelcomePage';
 import { KEYNOTE_PATH } from './models/keynote';
+import { PAST_SUMMITS_PATH } from './models/pastSummits';
 import { PICK_TRACKS_PATH } from './models/pickTracks';
 
 const HomePage = lazyPage(() => import('./pages/HomePage'));
@@ -41,6 +42,7 @@ const NotificationsPage = lazyPage(() => import('./pages/NotificationsPage'));
 const PhotoPermissionPage = lazyPage(() => import('./pages/PhotoPermissionPage'));
 const Summit27Page = lazyPage(() => import('./pages/Summit27Page'));
 const KeynotePage = lazyPage(() => import('./pages/KeynotePage'));
+const PastSummitsPage = lazyPage(() => import('./pages/PastSummitsPage'));
 const LineupPage = lazyPage(() => import('./pages/LineupPage'));
 
 /** /keynote-and-team was the Lineup page's address; forward, keeping the section a link asked for. */
@@ -65,6 +67,8 @@ export default function App() {
           <Route path="/lineup" element={<LineupPage />} />
           {/* Unlisted until the speaker is announced: nothing links here (src/models/keynote.ts). */}
           <Route path={KEYNOTE_PATH} element={<KeynotePage />} />
+          {/* A test page: nothing links here yet (src/models/pastSummits.ts). */}
+          <Route path={PAST_SUMMITS_PATH} element={<PastSummitsPage />} />
           {/* The page's old address (until Nov 25, 2026); keeps any section it was sent to. */}
           <Route path="/keynote-and-team" element={<OldLineupAddress />} />
           {/* Short links to share (also reached from emeraldsummit27.ehsacademics.org). /disciplines is one too, signed out (VersesPage). */}

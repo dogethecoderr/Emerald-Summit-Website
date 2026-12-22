@@ -1,5 +1,5 @@
 import { beforeEach, expect, test, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { configure, render, screen } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 
 const auth = vi.hoisted(() => ({ session: null as object | null, loadingProfile: false }));
@@ -22,6 +22,9 @@ vi.mock('../../pages/LineupPage', () => ({ default: () => <Where page="lineup" /
 
 import App from '../../App';
 import { jumpToSection } from '../shortLinks';
+
+// The first page's code loads during its test, which can pass the default second when the whole suite runs.
+configure({ asyncUtilTimeout: 4000 });
 
 const open = (path: string) => render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>);
 const at = (page: string, search: string, state: object) => screen.findByText(JSON.stringify({ page, search, state }));
