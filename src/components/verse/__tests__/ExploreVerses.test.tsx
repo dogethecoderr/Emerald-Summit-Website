@@ -160,8 +160,7 @@ test("the Experts tab lists only this discipline's experts, and Team its leads, 
   experts.list = [];
 });
 
-test('a note points to the Summit Schedule until the first switch, then stays away', () => {
-  localStorage.removeItem('summit_schedule_seen');
+test('a note points to the Summit Schedule until the first switch, then stays away until a reload', () => {
   const explorer = <MemoryRouter><DisciplinesExplorer header={() => null} /></MemoryRouter>;
   const { unmount } = render(explorer);
   expect(screen.getByText('switch to see the schedule!')).toBeInTheDocument();

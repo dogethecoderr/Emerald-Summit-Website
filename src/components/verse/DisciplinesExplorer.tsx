@@ -193,26 +193,19 @@ const VIEWS: { id: ExploreView; label: string; hint: string; icon: typeof Calend
   { id: 'calendar', label: 'Summit Schedule', hint: 'See the whole day, hour by hour', icon: CalendarDays },
 ];
 
-/** Set once this browser has shown the Summit Schedule, so the note pointing to it stays away. */
-const SCHEDULE_SEEN_KEY = 'summit_schedule_seen';
-
-function scheduleSeen(): boolean {
-  try {
-    return localStorage.getItem(SCHEDULE_SEEN_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
+/** Whether the Summit Schedule has been opened since the page loaded; a reload brings the note back. */
+let scheduleSeen = false;
 
 /**
- * A pen-sketched arrow to the Summit Schedule tab, until the first switch.
+ * Archie and a pen-sketched arrow to the Summit Schedule tab, until the first switch after the page loads.
  * Hidden from screen readers: the tab already says what it does.
  */
 function ScheduleNote() {
   return (
-    <div aria-hidden className="pointer-events-none mb-1 flex items-end justify-end gap-1 pr-6 text-emerald dark:text-primary xl:absolute xl:bottom-full xl:right-0 xl:pr-14">
-      <span className="mb-5 -rotate-3 whitespace-nowrap font-hand text-[22px] sm:text-[26px] leading-none xl:mb-7 xl:text-[32px]">switch to see the schedule!</span>
-      <svg viewBox="0 0 90 80" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="h-14 w-16 shrink-0 xl:h-20 xl:w-[90px]">
+    <div aria-hidden className="pointer-events-none mb-1 flex items-end justify-end gap-1 pr-2 text-emerald sm:pr-6 dark:text-primary xl:absolute xl:bottom-full xl:right-0 xl:pr-14">
+      <img src="/archie.png" alt="" width={80} height={80} draggable={false} className="hidden h-10 w-10 shrink-0 select-none min-[350px]:block sm:h-14 sm:w-14 xl:h-20 xl:w-20" />
+      <span className="mb-5 -rotate-3 whitespace-nowrap font-hand text-[20px] sm:text-[26px] leading-none xl:mb-7 xl:text-[32px]">switch to see the schedule!</span>
+      <svg viewBox="0 0 90 80" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="h-11 w-12 shrink-0 sm:h-14 sm:w-16 xl:h-20 xl:w-[90px]">
         <path d="M4 33c13-10 29-14 40-9 11 6 8 20-2 20-9-1-9-14 3-20 14-6 27 4 28 21 1 9-1 18-4 27" />
         <path d="M57 60c4 4 8 9 11 14 5-6 10-10 17-13" />
       </svg>
@@ -225,19 +218,10 @@ function ScheduleNote() {
  * two wide tabs right above them, so the schedule is hard to miss.
  */
 function ViewToggle({ view, onChange }: { view: ExploreView; onChange: (v: ExploreView) => void }) {
-  const [seen, setSeen] = useState(scheduleSeen);
-  useEffect(() => {
-    if (view !== 'calendar') return;
-    setSeen(true);
-    try {
-      localStorage.setItem(SCHEDULE_SEEN_KEY, '1');
-    } catch {
-      // Storage is blocked: the note comes back next visit.
-    }
-  }, [view]);
+  if (view === 'calendar') scheduleSeen = true;
   return (
     <div className="relative mb-5">
-      {!seen && view !== 'calendar' && <ScheduleNote />}
+      {!scheduleSeen && <ScheduleNote />}
       <div role="group" aria-label="View" className="grid grid-cols-2 gap-1.5 rounded-[22px] border border-border bg-card p-1.5 shadow-sm">
         {VIEWS.map(({ id, label, hint, icon: Icon }) => {
           const on = view === id;
