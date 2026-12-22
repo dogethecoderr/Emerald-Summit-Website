@@ -95,7 +95,7 @@ test('the BeAMentor step links to BeAMentor and continues only once the box is t
   </Routes></MemoryRouter>);
   expect(screen.getByRole('link', { name: /Open BeAMentor/ })).toHaveAttribute('href', BEAMENTOR_URL);
   expect(document.body.textContent).not.toMatch(/'2[56]|Summit 2[56]/);
-  const go = screen.getByRole('button', { name: 'Continue to the app' });
+  const go = screen.getByRole('button', { name: 'Continue' });
   expect(go).toBeDisabled();
   expect(screen.getByText('Been a Summit expert before?')).toBeInTheDocument();
   expect(document.body.textContent).toContain('you do not need to apply again');
@@ -120,7 +120,7 @@ test('an expert who signed up from a track goes Home (and so back to that track)
     <Route path="/home" element={<div>Home</div>} />
   </Routes></MemoryRouter>);
   await user.click(screen.getByRole('checkbox', { name: BEAMENTOR_CHECKBOX }));
-  await user.click(screen.getByRole('button', { name: 'Continue to the app' }));
+  await user.click(screen.getByRole('button', { name: 'Continue' }));
   expect(await screen.findByText('Home')).toBeInTheDocument();
 });
 

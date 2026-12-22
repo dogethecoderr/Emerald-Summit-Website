@@ -196,3 +196,38 @@ test('while registration is closed it only says so', async () => {
   expect(screen.getByText(/Track sign-up is not open yet/)).toBeInTheDocument();
   expect(screen.queryByText('How the Summit works')).not.toBeInTheDocument();
 });
+
+test('Details opens a track\'s description in its card, one at a time, and picks nothing', async () => {
+  const user = userEvent.setup();
+  MOCK_SESSIONS[0].description = 'Learn about prompt engineering.';
+  MOCK_SESSIONS[1].description = 'Ask the experts anything.';
+  await openTechVerse(user);
+  const ai = screen.getByRole('button', { name: 'Details for AI Playground' });
+  expect(screen.getByText('Learn about prompt engineering.')).not.toBeVisible();
+  // No description, no Details.
+  expect(screen.queryByRole('button', { name: 'Details for CADathon' })).toBeNull();
+
+  await user.click(ai);
+  expect(ai).toHaveAttribute('aria-expanded', 'true');
+  expect(screen.getByText('Learn about prompt engineering.')).toBeVisible();
+  await user.click(screen.getByText('Learn about prompt engineering.'));
+  expect(screen.getByText('None picked yet')).toBeInTheDocument();
+
+  await user.click(screen.getByRole('button', { name: 'Details for Fireside Chat' }));
+  expect(screen.getByText('Ask the experts anything.')).toBeVisible();
+  expect(screen.getByText('Learn about prompt engineering.')).not.toBeVisible();
+
+  // The title still picks the track.
+  await user.click(screen.getByText('AI Playground', { selector: 'label' }));
+  expect(screen.getByRole('checkbox', { name: 'AI Playground' })).toBeChecked();
+});
+
+test('a locked track can still be read', async () => {
+  const user = userEvent.setup();
+  state.mySchedule = ['ai'];
+  MOCK_SESSIONS[0].description = 'Learn about prompt engineering.';
+  await openTechVerse(user);
+  expect(screen.getByRole('checkbox', { name: 'AI Playground' })).toBeDisabled();
+  await user.click(screen.getByRole('button', { name: 'Details for AI Playground' }));
+  expect(screen.getByText('Learn about prompt engineering.')).toBeVisible();
+});

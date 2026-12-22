@@ -238,7 +238,8 @@ test('an existing expert with BeAMentor still to do is not told the policy is th
   state.conduct = { code_of_conduct_version: null };
   state.extra = BEAMENTOR_DUE;
   render(<MemoryRouter><ProfileSetupPage /></MemoryRouter>);
-  expect(screen.getByText('One more step')).toBeInTheDocument();
+  expect(screen.getByText('Three steps left')).toBeInTheDocument();
+  expect(screen.getByText('After this: BeAMentor clearance, then picking your tracks.')).toBeInTheDocument();
   expect(screen.queryByText('One last step')).toBeNull();
 });
 

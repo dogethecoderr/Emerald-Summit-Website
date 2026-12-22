@@ -177,7 +177,7 @@ export default function BeAMentorPage() {
           className="glow-emerald h-12 w-full rounded-xl bg-primary text-[15px] font-semibold hover:bg-emerald"
           disabled={!submitted || saving}
         >
-          {saving ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/40 border-t-white" /> : 'Continue to the app'}
+          {saving ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/40 border-t-white" /> : 'Continue'}
         </Button>
         <button
           type="button"

@@ -6,7 +6,9 @@
 // (DisciplineChoices). The rules for full and same-time tracks are
 // trackBlock's, shared with the admins' ExpertTrackPicker. PickTracksPage uses
 // it for every other role, where a ticked track also has a Participate or
-// Spectate switch (rules.joinOf).
+// Spectate switch (rules.joinOf). Details on a card opens the track's
+// description inside it, one track at a time (Dec 22, 2026).
+import { useId, useState } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ArrowLeftRight, CheckCircle2, ChevronDown, Eye, Lock, User } from '@/components/icons';
 import { cn } from '@/lib/utils';
@@ -163,19 +165,50 @@ export function DisciplineChoices({
 }
 
 /** One discipline's tracks as cards in its colors, earliest first. */
-function TrackCards({ discipline, rules, onToggle }: { discipline: DisciplineInfo; rules: TrackRules; onToggle: (id: string, on: boolean) => void }) {
+interface TrackCardsProps {
+  discipline: DisciplineInfo;
+  rules: TrackRules;
+  onToggle: (id: string, on: boolean) => void;
+  /** The track whose description is showing. */
+  detailsOf: string | null;
+  onDetails: (id: string | null) => void;
+}
+
+function TrackCards({ discipline, rules, onToggle, detailsOf, onDetails }: TrackCardsProps) {
   const { theme } = useTheme();
   const vibe = vibeFor(discipline.name, theme);
   const tracks = trackGroups(rules.all).find((g) => g.discipline.name === discipline.name)?.tracks ?? [];
   if (tracks.length === 0) return <p className="py-3 text-sm text-muted-foreground">No tracks in {discipline.label} yet.</p>;
   return (
-    <ul className="grid gap-2.5 sm:grid-cols-2">
-      {tracks.map((s) => <li key={s.id}><TrackCard session={s} vibe={vibe} rules={rules} onToggle={onToggle} /></li>)}
+    // Side by side, cards match in height, except while one is open: the card next to it stays its own size.
+    <ul className={cn('grid gap-2.5 sm:grid-cols-2', tracks.some((s) => s.id === detailsOf) && 'items-start')}>
+      {tracks.map((s) => (
+        <li key={s.id}>
+          <TrackCard
+            session={s}
+            vibe={vibe}
+            rules={rules}
+            onToggle={onToggle}
+            showDetails={detailsOf === s.id}
+            onDetails={(show) => onDetails(show ? s.id : null)}
+          />
+        </li>
+      ))}
     </ul>
   );
 }
 
-function TrackCard({ session: s, vibe, rules, onToggle }: { session: Session; vibe: VerseVibe; rules: TrackRules; onToggle: (id: string, on: boolean) => void }) {
+/** The title's label covers the card, so a click anywhere but Details, the description and the switch ticks it. */
+function TrackCard({ session: s, vibe, rules, onToggle, showDetails, onDetails }: {
+  session: Session;
+  vibe: VerseVibe;
+  rules: TrackRules;
+  onToggle: (id: string, on: boolean) => void;
+  showDetails: boolean;
+  onDetails: (show: boolean) => void;
+}) {
+  const id = useId();
+  const about = (s.description ?? '').trim();
   const checked = rules.picked.has(s.id);
   const block = rules.onDay?.has(s.id) ? 'Already on your day' : trackBlock(s, rules);
   const join = checked ? rules.joinOf?.(s.id) : undefined;
@@ -184,29 +217,49 @@ function TrackCard({ session: s, vibe, rules, onToggle }: { session: Session; vi
   const [startTime, startPeriod] = start ? start.split(' ') : [TBD, ''];
   return (
     <div
-      className={cn('h-full rounded-2xl transition-[background-color,box-shadow] duration-200', block && 'opacity-55')}
+      className={cn('relative h-full rounded-2xl transition-[background-color,box-shadow] duration-200', block && !showDetails && 'opacity-55')}
       style={{
         background: checked ? `linear-gradient(0deg, ${rgba(vibe.accent, 0.14)}, ${rgba(vibe.accent, 0.14)}), ${vibe.surface}` : vibe.surface,
         color: vibe.text,
         boxShadow: `inset 0 0 0 ${checked ? 1.5 : 1}px ${checked ? vibe.accent : rgba(vibe.accent, block ? 0.1 : 0.22)}`,
       }}
     >
-      <label className={cn('flex items-center gap-3 px-4 py-3', !join && 'h-full', block ? 'cursor-not-allowed' : 'cursor-pointer')}>
+      <div className="flex items-center gap-3 px-4 py-3">
         <span className="w-14 shrink-0">
           <span className="block font-display text-lg font-extrabold leading-tight" style={{ color: checked ? vibe.accent : vibe.text }}>{startTime}</span>
           {startPeriod && <span className="block text-[11px]" style={{ color: vibe.textDim }}>{startPeriod}</span>}
         </span>
         <span aria-hidden className="h-9 w-px shrink-0" style={{ background: rgba(vibe.accent, 0.25) }} />
         <span className="min-w-0 flex-1">
-          <span className="block text-[15px] font-semibold leading-snug">{s.title}</span>
-          <span className="mt-0.5 block text-[13px] leading-snug" style={{ color: vibe.textDim }}>
+          <label
+            htmlFor={`${id}-check`}
+            className={cn('block text-[15px] font-semibold leading-snug after:absolute after:inset-0 after:rounded-2xl', block ? 'cursor-not-allowed' : 'cursor-pointer')}
+          >
+            {s.title}
+          </label>
+          <span className="mt-0.5 flex flex-wrap items-center gap-x-3 text-[13px] leading-snug" style={{ color: vibe.textDim }}>
             {block ?? (end ? `Until ${end}` : 'Time to be announced')}
+            {about && (
+              <button
+                type="button"
+                aria-expanded={showDetails}
+                aria-controls={`${id}-details`}
+                aria-label={`Details for ${s.title}`}
+                onClick={() => onDetails(!showDetails)}
+                className="relative z-10 -mx-1.5 -my-1 inline-flex min-h-8 items-center gap-0.5 rounded-md px-1.5 font-semibold underline-offset-4 outline-none hover:underline focus-visible:ring-2"
+                style={{ color: vibe.accent, ['--tw-ring-color' as string]: vibe.accent }}
+              >
+                Details
+                <ChevronDown aria-hidden className={cn('h-4 w-4 transition-transform duration-200 motion-reduce:transition-none', showDetails && 'rotate-180')} />
+              </button>
+            )}
           </span>
         </span>
         {block && !checked
           ? <Lock aria-hidden className="h-4 w-4 shrink-0" style={{ color: vibe.textDim }} />
           : null}
         <Checkbox
+          id={`${id}-check`}
           checked={checked}
           disabled={block != null}
           onCheckedChange={(v) => onToggle(s.id, v === true)}
@@ -214,7 +267,16 @@ function TrackCard({ session: s, vibe, rules, onToggle }: { session: Session; vi
           className={cn('h-6 w-6 shrink-0 rounded-full', block && !checked && 'sr-only')}
           style={{ borderColor: rgba(vibe.accent, checked ? 1 : 0.55), background: checked ? vibe.accent : 'transparent', color: vibe.background }}
         />
-      </label>
+      </div>
+      {about && (
+        <p
+          id={`${id}-details`}
+          hidden={!showDetails}
+          className="relative z-10 animate-fade-in cursor-auto whitespace-pre-line px-4 pb-4 text-[14px] leading-relaxed motion-reduce:animate-none"
+        >
+          {about}
+        </p>
+      )}
       {join && <JoinSwitch title={s.title} join={join} vibe={vibe} onJoin={(type) => rules.onJoin?.(s.id, type)} />}
     </div>
   );
@@ -232,13 +294,13 @@ const JOIN_OPTIONS: { type: JoinType; label: string; icon: typeof User }[] = [
 function JoinSwitch({ title, join, vibe, onJoin }: { title: string; join: TrackJoin; vibe: VerseVibe; onJoin: (type: JoinType) => void }) {
   if (!join.choice) {
     return (
-      <p className="flex items-center gap-1.5 px-4 pb-3.5 text-[13px] font-semibold">
+      <p className="relative z-10 flex items-center gap-1.5 px-4 pb-3.5 text-[13px] font-semibold">
         <Eye aria-hidden className="h-4 w-4 shrink-0" style={{ color: vibe.accent }} /> You'll spectate this track.
       </p>
     );
   }
   return (
-    <div className="px-4 pb-3.5">
+    <div className="relative z-10 px-4 pb-3.5">
       <div role="radiogroup" aria-label={`How to join ${title}`} className="flex gap-1 rounded-xl p-1" style={{ background: rgba(vibe.accent, 0.12) }}>
         {JOIN_OPTIONS.map(({ type, label, icon: Icon }) => {
           const on = join.type === type;
@@ -279,6 +341,7 @@ export function DisciplineTracks({
   onToggle: (id: string, on: boolean) => void;
 }) {
   const { theme } = useTheme();
+  const [detailsOf, setDetailsOf] = useState<string | null>(null);
   const others = disciplines.filter((d) => d.name !== discipline.name && rules.all.some((s) => s.track === d.name));
   const pickedElsewhere = rules.all.filter((s) => s.track !== discipline.name && rules.picked.has(s.id)).length;
   return (
@@ -289,7 +352,7 @@ export function DisciplineTracks({
           {rules.picked.size === 0 ? 'None picked yet' : `${rules.picked.size} picked`}
         </p>
       </div>
-      <TrackCards discipline={discipline} rules={rules} onToggle={onToggle} />
+      <TrackCards discipline={discipline} rules={rules} onToggle={onToggle} detailsOf={detailsOf} onDetails={setDetailsOf} />
       {others.length > 0 && (
         <div className="pt-2">
           <button
@@ -310,7 +373,7 @@ export function DisciplineTracks({
                     <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: vibeFor(d.name, theme).accent }} />
                     {d.label}
                   </h3>
-                  <TrackCards discipline={d} rules={rules} onToggle={onToggle} />
+                  <TrackCards discipline={d} rules={rules} onToggle={onToggle} detailsOf={detailsOf} onDetails={setDetailsOf} />
                 </div>
               ))}
             </div>
