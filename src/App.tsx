@@ -67,7 +67,7 @@ export default function App() {
           <Route path={KEYNOTE_PATH} element={<KeynotePage />} />
           {/* The page's old address (until Nov 25, 2026); keeps any section it was sent to. */}
           <Route path="/keynote-and-team" element={<OldLineupAddress />} />
-          {/* Short links to share (also reached from emeraldsummit.ehsacademics.org). /disciplines is one too, signed out (VersesPage). */}
+          {/* Short links to share (also reached from emeraldsummit27.ehsacademics.org). /disciplines is one too, signed out (VersesPage). */}
           <Route path="/keynote" element={<Navigate to="/lineup" state={{ scrollTo: 'keynote' }} replace />} />
           <Route path="/calendar" element={<ToLandingDisciplines view="calendar" />} />
           <Route path="/experts" element={<Navigate to="/lineup" state={{ scrollTo: 'experts' }} replace />} />

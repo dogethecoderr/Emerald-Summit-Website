@@ -506,7 +506,7 @@ Since Dec 22, 2026, addresses to share (`src/landing/shortLinks.tsx`). Each skip
 - `/disciplines`: the landing page's Disciplines section. Signed in, it is still the portal's **Explore** tab.
 - `/calendar`: the landing page's Disciplines section with the **Calendar** view open.
 
-`emeraldsummit.ehsacademics.org` is a forward set in Squarespace, not part of this project. For `emeraldsummit.ehsacademics.org/keynote` and the others to work, that forward has to point at `https://emerald-summit.vercel.app` and keep the path.
+`emeraldsummit27.ehsacademics.org` is a Squarespace forward to `https://emerald-summit.vercel.app/`, not part of this project. As of Dec 22, 2026 it drops the path, so `emeraldsummit27.ehsacademics.org/keynote` opens the home page. Turning on **Maintain paths** for that forward in Squarespace makes all three work there too.
 
 ## Browsing signed out
 
