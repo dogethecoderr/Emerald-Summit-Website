@@ -12,6 +12,9 @@
 // in, or else the one their area of expertise, job title or bio points to
 // (models/expertDiscipline.ts, the same words as the app). When the answers
 // point to no single discipline, it asks which fits them first.
+//
+// "How the Summit works" (Dec 22, 2026) sits above it, for experts new to the
+// Summit: disciplines, then tracks, then their own schedule.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -21,6 +24,7 @@ import AuthLayout, { AUTH_ENTER, authStagger } from '../components/AuthLayout';
 import ExpertLinkedInChoice from '../components/ExpertLinkedInChoice';
 import { DisciplineChoices, DisciplineHero, DisciplineTracks } from '../components/DisciplineTrackPicker';
 import FunFactLoader from '../components/FunFactLoader';
+import HowTheSummitWorks from '../components/HowTheSummitWorks';
 import LinkedInIcon from '../components/LinkedInIcon';
 import { useAuth } from '../context/AuthContext';
 import { useSchedule } from '../context/ScheduleContext';
@@ -195,6 +199,14 @@ export default function ExpertTracksPage() {
           </p>
         ) : (
           <div className="space-y-8 border-t border-border pt-8">
+            {!schedule.loading && (
+              <HowTheSummitWorks
+                audience="expert"
+                discipline={open?.name}
+                current={choosing || open == null ? 1 : 2}
+                className="border-b border-border pb-8"
+              />
+            )}
             {schedule.loading ? (
               <p className="py-6 text-center text-sm text-muted-foreground">Loading tracks…</p>
             ) : choosing || open == null ? (

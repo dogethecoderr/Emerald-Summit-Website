@@ -345,8 +345,8 @@
 
 /* ───────────── Disciplines: the app's own Disciplines tab (DisciplinesExplorer), open to everyone ───────────── */
 .lp-disciplines { border-top: 1px solid var(--color-rule); }
-.lp-disciplines .lp-head { margin-bottom: var(--space-xl); }
-.lp-disciplines .lp-head > div:first-child { display: grid; gap: var(--space-sm); }
+.lp-disciplines .lp-head { margin-bottom: var(--space-lg); }
+.lp-how { margin-block: var(--space-lg) var(--space-2xl); }
 /* A discipline or track page opened from here covers the screen: the navbar (z 300) would sit on top of it and its dialogs. */
 body:has(.verse-portal) .lp-nav { visibility: hidden; }
 

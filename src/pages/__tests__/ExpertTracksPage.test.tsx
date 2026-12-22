@@ -191,6 +191,9 @@ test('it opens in the discipline their area of expertise points to, in its color
   expect(screen.getByText('Based on your area of expertise: Software engineering')).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'Tracks in TechVerse' })).toBeInTheDocument();
 
+  // New to the Summit: how it works sits above, on step 2.
+  expect(screen.getByRole('heading', { name: 'How the Summit works' })).toBeInTheDocument();
+  expect(screen.getByText('Choose some tracks').closest('li')).toHaveAttribute('aria-current', 'step');
   // They can still choose another.
   await user.click(screen.getByRole('button', { name: 'Not your discipline? Choose another' }));
   expect(screen.getByRole('heading', { name: 'Which discipline fits you best?' })).toBeInTheDocument();
@@ -219,5 +222,6 @@ test('answers it cannot place ask without guessing', () => {
   state.profile = { ...state.profile, details: { expertise: 'Leadership', title: 'Director' } };
   renderPage();
   expect(screen.getByText(/We couldn't tell from your profile/)).toBeInTheDocument();
+  expect(screen.getByText('Choose a discipline').closest('li')).toHaveAttribute('aria-current', 'step');
   expect(screen.queryByText('Fits your profile')).not.toBeInTheDocument();
 });
