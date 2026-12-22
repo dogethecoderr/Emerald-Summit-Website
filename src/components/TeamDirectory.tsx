@@ -27,7 +27,13 @@ export default function TeamDirectory({ preview = false }: { preview?: boolean }
         <section key={section.key} className="space-y-4" aria-labelledby={`team-${section.key}`}>
           <h3 id={`team-${section.key}`} className="font-display text-2xl font-semibold">{section.title}</h3>
           {section.members.length ? (
-            <ul className={preview ? 'grid gap-4 sm:grid-cols-2 md:grid-cols-4' : 'grid gap-4 sm:grid-cols-2 xl:grid-cols-3'} aria-label={section.title}>
+            <ul
+              className={cn(
+                preview ? 'grid gap-4 sm:grid-cols-2 md:grid-cols-4' : 'grid gap-4 sm:grid-cols-2 xl:grid-cols-3',
+                // The EAF Team's last row is centred, so the two principals sit in the middle.
+                !preview && section.key === 'eaf' && 'xl:flex xl:flex-wrap xl:justify-center xl:[&>li]:w-[calc((100%-2rem)/3)]',
+              )}
+              aria-label={section.title}>
               {section.members.map((member) => (
                 <TeamMemberCard key={member.id} member={member} accent={accent(mainDiscipline(member))} preview={preview} />
               ))}

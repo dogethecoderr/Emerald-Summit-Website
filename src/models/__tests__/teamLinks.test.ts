@@ -81,6 +81,15 @@ test('the Team splits into its five sections, each section lead first', async ()
   expect(sections[0].members.every((m) => m.role === 'Event Organization Lead')).toBe(true);
 });
 
+test('the EAF Team: president, treasurer and secretary first, the principals last, anyone else between', async () => {
+  const { teamSections } = await import('../teamLinks');
+  const eaf = (id: string) => ({ id, name: id, role: '', section: 'eaf' as const, bio: '', affiliations: [], mentions: [] });
+  const members = ['ms-deepa', 'jennifer-ng', 'jennifer-nikki', 'someone-new', 'lenni-velez', 'mr-paliwal', 'reshma-kantesh'].map(eaf);
+  expect(teamSections(members).find((s) => s.key === 'eaf')!.members.map((m) => m.id)).toEqual([
+    'mr-paliwal', 'ms-deepa', 'reshma-kantesh', 'jennifer-ng', 'someone-new', 'jennifer-nikki', 'lenni-velez',
+  ]);
+});
+
 const PARTS = [
   { id: 'pd-1', title: 'Product Design (Part 1)', track: 'techverse', time: '9:30 AM', capacity: 20, enrolled: 0 },
   { id: 'pd-2', title: 'Product Design (Part 2)', track: 'techverse', time: '11:00 AM', capacity: 20, enrolled: 0 },

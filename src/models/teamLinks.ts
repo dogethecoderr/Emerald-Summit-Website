@@ -227,11 +227,18 @@ export function sortTeam(members: readonly TeamMember[]): TeamMember[] {
   });
 }
 
-/** The Team split into its sections in display order: section leads first, then sortTeam's order. */
+/** The EAF Team's order, as its president asked (Dec 22, 2026): these three first, the principals last, anyone else between. */
+const EAF_FIRST = ['mr-paliwal', 'ms-deepa', 'reshma-kantesh'];
+const EAF_LAST = ['jennifer-nikki', 'lenni-velez'];
+const eafRank = (m: TeamMember) =>
+  EAF_FIRST.includes(m.id) ? EAF_FIRST.indexOf(m.id) - EAF_FIRST.length : EAF_LAST.indexOf(m.id) + 1;
+
+/** The Team split into its sections in display order: section leads first, then sortTeam's order (the EAF Team has its own). */
 export function teamSections(members: readonly TeamMember[]) {
   const sorted = sortTeam(members);
   return TEAM_SECTIONS.map((s) => {
     const inSection = sorted.filter((m) => m.section === s.key);
+    if (s.key === 'eaf') return { ...s, members: inSection.sort((a, b) => eafRank(a) - eafRank(b)) };
     return { ...s, members: [...inSection.filter((m) => m.leadsSection), ...inSection.filter((m) => !m.leadsSection)] };
   });
 }
