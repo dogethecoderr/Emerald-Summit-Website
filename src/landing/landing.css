@@ -119,6 +119,13 @@
 .lp-hero [data-sky-fade] { display: none; }
 .lp-hero__scrim { position: absolute; inset: auto 0 0; height: 62%; z-index: 1; background: linear-gradient(to top, var(--color-scrim) 0%, transparent 100%); pointer-events: none; }
 .lp-hero__inner { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: var(--space-lg); padding-top: calc(var(--bar-h) + var(--space-md)); padding-bottom: calc(var(--space-lg) + 2svh); text-align: center; }
+/* The countdown, first thing in the sky. Digits share one width, so nothing shifts as it ticks. */
+.lp-countdown { display: flex; justify-content: center; margin-bottom: var(--space-sm); color: var(--color-night-ink); text-shadow: 0 0 6px rgb(2 12 9 / 0.95), 0 0 16px rgb(2 12 9 / 0.85); }
+.lp-countdown > div { display: grid; justify-items: center; gap: var(--space-2xs); min-width: 5.5rem; padding-inline: var(--space-md); }
+.lp-countdown > div + div { border-left: 1px solid oklch(96% 0.012 161 / 0.28); }
+.lp-countdown__n { font: 700 clamp(1.75rem, 4.2svh, 2.5rem)/1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.lp-countdown__u { font: 500 var(--text-sm)/1.2 var(--font-body); color: var(--color-night-ink-2); }
+@media (max-width: 40rem) { .lp-countdown > div { min-width: 4.25rem; padding-inline: var(--space-xs); } }
 .lp-hero__title { max-width: none; font-family: var(--font-outlier); font-weight: 400; font-size: var(--text-poster); line-height: 0.98; letter-spacing: 0; color: var(--color-night-ink); }
 .lp-hero__title span { display: block; }
 /* The wordmark's colour: white easing to pale emerald, then pale emerald running to green, with one highlight that travels across both lines. */
@@ -150,6 +157,9 @@
   .lp-hero__aside::before { inset: calc(-1 * var(--space-lg)) calc(-1 * var(--space-md)); }
   .lp-hero__when span + span::before { display: none; }
 }
+
+/* Short laptops: the countdown takes the room the button's gap had. */
+@media (min-width: 40.01rem) and (max-height: 46rem) { .lp-hero__actions { margin-top: var(--space-xl); } }
 
 /* The arrival: the hero sits over the page while the sun crosses, with a ground below it the page fades in from. */
 .lp-hero--intro { z-index: var(--z-raised); }

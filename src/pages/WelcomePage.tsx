@@ -9,6 +9,7 @@ import FaqSection from '../components/FaqSection';
 import PhotoMosaic from '../components/PhotoMosaic';
 import LandingFooter from '../components/LandingFooter';
 import DonateSection from '../landing/DonateSection';
+import HeroCountdown from '../landing/HeroCountdown';
 import PhotoRail from '../landing/PhotoRail';
 import HairlineFigure from '../landing/HairlineFigure';
 import { SIGN_IN_ROLES } from '../models/roles';
@@ -406,6 +407,9 @@ export default function WelcomePage() {
             animate={revealed ? 'show' : 'hidden'}
             custom={playingIntro ? AFTER_INTRO_DELAY : 0.1}
           >
+            <motion.div variants={rise}>
+              <HeroCountdown />
+            </motion.div>
             <motion.p className="lp-hero__lede" variants={rise}>
               The Tri-Valley’s largest student-led conference
             </motion.p>

@@ -4,7 +4,8 @@
 html, body { overflow-x: clip; }
 html { scroll-padding-top: var(--space-3xl); }
 html:has(.lp-page) { scrollbar-color: var(--color-muted) var(--color-paper); }
-.lp-page { min-height: 100svh; background: var(--color-paper); color: var(--color-ink); font-family: var(--font-body); font-size: var(--text-md); line-height: 1.55; -webkit-font-smoothing: antialiased; caret-color: var(--color-accent); }
+.lp-page :is(input, textarea) { caret-color: var(--color-accent); }
+.lp-page { min-height: 100svh; background: var(--color-paper); color: var(--color-ink); font-family: var(--font-body); font-size: var(--text-md); line-height: 1.55; -webkit-font-smoothing: antialiased; }
 .lp-page ::selection { background: color-mix(in oklab, var(--color-accent) 22%, transparent); color: var(--color-ink); }
 :where(.lp) :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 :where(.lp) a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.16em; }

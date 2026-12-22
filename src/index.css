@@ -92,6 +92,11 @@
   }
   body {
     @apply bg-background text-foreground font-sans antialiased;
+    /* Chrome's caret browsing (F7) draws a text cursor wherever you click, which read as a stray line in our headings. */
+    caret-color: transparent;
+  }
+  input, textarea, [contenteditable]:not([contenteditable='false']) {
+    caret-color: auto;
   }
   ::selection {
     background: hsl(158 62% 40% / 0.3);
