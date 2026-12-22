@@ -219,7 +219,7 @@ test('an existing expert who has not agreed sees only the Guest Expert Policy', 
   state.conduct = { code_of_conduct_version: null };
   const user = userEvent.setup();
   render(<MemoryRouter><ProfileSetupPage /></MemoryRouter>);
-  expect(screen.getByText('One last step')).toBeInTheDocument();
+  expect(screen.getByRole('heading', { level: 1, name: 'Guest Expert Policy' })).toBeInTheDocument();
   expect(screen.queryByLabelText('Area of expertise')).toBeNull();
   expect(screen.getAllByText(GUEST_EXPERT_POLICY.title).length).toBeGreaterThan(0);
   expect(screen.getByRole('button', { name: 'Agree and continue' })).toBeDisabled();
@@ -232,15 +232,14 @@ test('an existing expert who has not agreed sees only the Guest Expert Policy', 
 
 const BEAMENTOR_DUE = { beamentor_submitted_at: null, beamentor_verified_at: null };
 
-test('an existing expert with BeAMentor still to do is not told the policy is the last step', () => {
+test('the policy on its own page is titled by its name, with no count of steps left', () => {
   state.role = 'expert';
   state.onboarding = false;
   state.conduct = { code_of_conduct_version: null };
   state.extra = BEAMENTOR_DUE;
   render(<MemoryRouter><ProfileSetupPage /></MemoryRouter>);
-  expect(screen.getByText('Three steps left')).toBeInTheDocument();
-  expect(screen.getByText('After this: BeAMentor clearance, then picking your tracks.')).toBeInTheDocument();
-  expect(screen.queryByText('One last step')).toBeNull();
+  expect(screen.getByRole('heading', { level: 1, name: 'Guest Expert Policy' })).toBeInTheDocument();
+  expect(screen.queryByText(/last step|steps left/i)).toBeNull();
 });
 
 test('switching to expert asks for the headshot and the Guest Expert Policy on one page', async () => {

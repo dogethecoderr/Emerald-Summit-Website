@@ -24,10 +24,9 @@ import CodeOfConductWindow from '../components/CodeOfConductWindow';
 import { Checkbox } from '@/components/ui/checkbox';
 import ExpertPhotoInput from '../components/ExpertPhotoInput';
 import ArchieSignUp, { ARCHIE_SIGN_UP } from '../components/ArchieSignUp';
-import { needsBeamentor, tracksBeamentor } from '../models/beamentor';
+import { tracksBeamentor } from '../models/beamentor';
 import { signInName } from '../lib/signInName';
 import { pendingReturn } from '../lib/returnAfterSignUp';
-import { stepsAfterLine, stepsLeftTitle } from '../models/signUpSteps';
 import { afterSignUpPath } from '../models/pickTracks';
 import { changeRole, roleChangedPath } from '../services/roleChange';
 
@@ -201,16 +200,8 @@ export default function ProfileSetupPage() {
     }
   };
 
-  // What still comes after the agreement: BeAMentor for an expert, and Pick
-  // your tracks for a new account or an expert, unless they go back to the
-  // track they signed up from.
-  const beamentorNext = needsBeamentor(profile);
-  const stepsAfter = [
-    beamentorNext && 'BeAMentor clearance',
-    (beamentorNext || (signingUp && roleName !== 'expert')) && pendingReturn() == null && 'picking your tracks',
-  ].filter((x): x is string => typeof x === 'string');
   const title = conductOnly
-    ? stepsLeftTitle(stepsAfter)
+    ? agreement.name
     : gateOnly
     ? gate === 'phone' ? 'Add your number' : gate === 'school' ? 'Add your school' : 'Add your grade'
     : roleChanged ? `Your details as ${/^[aeiou]/i.test(label) ? 'an' : 'a'} ${label}` : 'Tell us a bit about yourself';
@@ -277,7 +268,6 @@ export default function ProfileSetupPage() {
     >
       <div style={authStagger(1)} className={AUTH_ENTER}>
         <h1 className="font-display text-4xl font-bold leading-[1.08] tracking-tight">{title}</h1>
-        {conductOnly && stepsAfterLine(stepsAfter) && <p className="mt-2 text-[15px] font-semibold">{stepsAfterLine(stepsAfter)}</p>}
         <p className="mt-2 text-sm text-muted-foreground">{intro}</p>
         {roleName === 'attendee' && !gateOnly && (
           <p className="mt-4 flex gap-2 rounded-xl bg-secondary/60 px-3.5 py-3 text-sm">
@@ -337,7 +327,8 @@ export default function ProfileSetupPage() {
         {askConduct && (
           <div className="space-y-16 pb-8">
             <section className={cn(SECTION_RULE, 'space-y-4')}>
-              <h2 className={SECTION_HEADING}>{agreement.name}</h2>
+              {/* On its own page the title already names it. */}
+              {!conductOnly && <h2 className={SECTION_HEADING}>{agreement.name}</h2>}
               <CodeOfConductWindow agreement={agreement} />
               <label className="flex cursor-pointer items-start gap-3 text-base">
                 <Checkbox

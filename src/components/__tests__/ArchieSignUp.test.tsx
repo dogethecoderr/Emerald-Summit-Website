@@ -261,11 +261,9 @@ test.each([
     </MemoryRouter>,
   );
   while (screen.queryByRole('progressbar')) await next(user);
-  // Everyone but experts (BeAMentor columns not in this row) picks tracks next, so this isn't the last step.
-  if (role !== 'expert') {
-    expect(screen.getByText('Two steps left')).toBeInTheDocument();
-    expect(screen.getByText('After this: picking your tracks.')).toBeInTheDocument();
-  }
+  // The page is titled by the agreement, with no count of steps left.
+  expect(screen.getByRole('heading', { level: 1, name: agreementFor(role).name })).toBeInTheDocument();
+  expect(screen.queryByText(/last step|steps left/i)).toBeNull();
   await user.click(screen.getByRole('checkbox', { name: agreementFor(role).checkbox }));
   const photo = screen.queryAllByRole('radio');
   if (photo.length) await user.click(photo[0]);
@@ -273,7 +271,7 @@ test.each([
   expect(await screen.findByText(page)).toBeInTheDocument();
 });
 
-test('an account from before that only agrees to the Code of Conduct goes Home, and is told it is the last step', async () => {
+test('an account from before that only agrees to the Code of Conduct goes Home', async () => {
   state.onboarding = false;
   state.name = 'Maya Chen';
   state.details = { school: 'Emerald High School', grade: '10' };
@@ -287,7 +285,6 @@ test('an account from before that only agrees to the Code of Conduct goes Home, 
       </Routes>
     </MemoryRouter>,
   );
-  expect(screen.getByText('One last step')).toBeInTheDocument();
   await user.click(screen.getByRole('checkbox', { name: CODE_OF_CONDUCT.checkbox }));
   const photo = screen.queryAllByRole('radio');
   if (photo.length) await user.click(photo[0]);
