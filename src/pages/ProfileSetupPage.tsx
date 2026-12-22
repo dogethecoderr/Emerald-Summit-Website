@@ -19,12 +19,13 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Info, Mail, User } from '@/components/icons';
 import { toast } from 'sonner';
 import { useAuth } from '../context/AuthContext';
-import { agreeToCodeOfConduct, linkedInDetails, needsProfileSetup, saveProfileDetails, signOut } from '../services/auth';
+import { agreeToCodeOfConduct, needsProfileSetup, saveProfileDetails, signOut } from '../services/auth';
 import CodeOfConductWindow from '../components/CodeOfConductWindow';
 import { Checkbox } from '@/components/ui/checkbox';
 import ExpertPhotoInput from '../components/ExpertPhotoInput';
 import ArchieSignUp, { ARCHIE_SIGN_UP } from '../components/ArchieSignUp';
 import { needsBeamentor, tracksBeamentor } from '../models/beamentor';
+import { signInName } from '../lib/signInName';
 import { pendingReturn } from '../lib/returnAfterSignUp';
 import { afterSignUpPath } from '../models/pickTracks';
 import { changeRole, roleChangedPath } from '../services/roleChange';
@@ -99,8 +100,7 @@ export default function ProfileSetupPage() {
     if (prefilled || loadingProfile) return;
     const details = (profile?.details ?? {}) as Record<string, unknown>;
     // Google and LinkedIn give a name with the sign-in; an emailed code does not.
-    const meta = session?.user.user_metadata ?? {};
-    setName(((profile?.name as string | undefined) || meta.full_name || meta.name || linkedInDetails(session?.user)?.name || '').trim());
+    setName(((profile?.name as string | undefined) ?? '').trim() || signInName(session?.user));
     setAnswers(Object.fromEntries(Object.entries(details).map(([k, v]) => [k, v == null ? '' : String(v)])));
     setPrefilled(true);
   }, [profile, loadingProfile, prefilled, session]);
@@ -125,6 +125,9 @@ export default function ProfileSetupPage() {
       ? [VOLUNTEER_GRADE_FIELD]
       : formFields(roleName, subtype).filter((f) => f.key === gate)
     : formFields(roleName, subtype);
+  // The name is asked once. With one saved, Change role doesn't show it again
+  // above the new role's agreement; Edit profile is where it changes.
+  const askName = !((profile?.name as string | undefined) ?? '').trim();
   const email = (session?.user.email ?? profile?.email ?? '').trim();
   // Experts add a headshot once expert_beamentor.sql has made its bucket.
   const askPhoto = roleName === 'expert' && !gateOnly && !conductOnly && tracksBeamentor(profile);
@@ -211,7 +214,7 @@ export default function ProfileSetupPage() {
       : gate === 'school'
       ? `${roleName === 'attendee' ? 'Spectators' : 'Participants'} tell us their school. Pick it from the list, or choose Other and type its full name.`
       : 'Student volunteers and EAF ambassadors give a grade. It goes on your volunteer hours record.'
-    : 'Add your name and the details the Summit team needs.';
+    : askName ? 'Add your name and the details the Summit team needs.' : 'Add the details the Summit team needs.';
 
   // A new account: Archie asks the questions, one per screen.
   if (ARCHIE_SIGN_UP && onboarding && !roleChanged && session != null) {
@@ -284,17 +287,20 @@ export default function ProfileSetupPage() {
         }}
         noValidate
       >
-        {!gateOnly && (
+        {/* Not on the agreement-only step: those answers are already saved. */}
+        {!gateOnly && !conductOnly && (
           <section className={cn(SECTION_RULE, 'space-y-5 pb-8')}>
             <h2 className={SECTION_HEADING}>Your Info</h2>
             <div className={cn(SECTION_BODY, INFO_TEXT)}>
-            <div>
-              <Label htmlFor="name" className="mb-2 block text-[13px] font-semibold">Full name</Label>
-              <div className="relative">
-                <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input id="name" autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} className={cn(FIELD_CLASS, 'pl-10')} />
+            {askName && (
+              <div>
+                <Label htmlFor="name" className="mb-2 block text-[13px] font-semibold">Full name</Label>
+                <div className="relative">
+                  <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input id="name" autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} className={cn(FIELD_CLASS, 'pl-10')} />
+                </div>
               </div>
-            </div>
+            )}
             <div>
               <Label htmlFor="email" className="mb-2 block text-[13px] font-semibold">Email</Label>
               <div className="relative">

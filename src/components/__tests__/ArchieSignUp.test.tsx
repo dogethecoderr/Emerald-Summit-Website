@@ -14,6 +14,7 @@ const state = vi.hoisted(() => ({
   onboarding: true,
   name: '',
   meta: {} as Record<string, unknown>,
+  identities: [] as unknown[],
   conduct: undefined as undefined | { code_of_conduct_version: string | null },
   extra: {} as Record<string, unknown>,
   details: {} as Record<string, string>,
@@ -21,7 +22,7 @@ const state = vi.hoisted(() => ({
   refresh: vi.fn(),
 }));
 vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({
-  session: { user: { id: 'user-1', email: 'maya@example.com', user_metadata: state.meta } },
+  session: { user: { id: 'user-1', email: 'maya@example.com', user_metadata: state.meta, identities: state.identities } },
   profile: {
     id: 'user-1', name: state.name, email: 'maya@example.com', role: state.role,
     profile_setup_complete: !state.onboarding, details: state.details, ...state.conduct, ...state.extra,
@@ -39,7 +40,6 @@ vi.mock('../../services/auth', () => ({
   needsProfileSetup: () => state.onboarding,
   saveProfileDetails: (...args: unknown[]) => state.save(...args),
   agreeToCodeOfConduct: vi.fn(),
-  linkedInDetails: () => null,
   signOut: vi.fn(),
 }));
 vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
@@ -51,6 +51,7 @@ beforeEach(() => {
   state.onboarding = true;
   state.name = '';
   state.meta = { full_name: 'Maya Chen' };
+  state.identities = [];
   state.conduct = undefined;
   state.extra = {};
   state.details = {};
@@ -71,6 +72,46 @@ test('Archie asks for the full name first, filled in from Google, then greets th
   await next(user);
   archieSays('Hi Maya! Which school do you go to?');
   expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '2');
+});
+
+test.each(['participant', 'attendee', 'expert', 'volunteer', 'admin'])(
+  'the name from Google or LinkedIn is filled in for a new %s, and the agreement step does not ask for it again', (role) => {
+    state.role = role;
+    const { unmount } = renderPage();
+    expect(screen.getByRole('textbox', { name: 'Full name' })).toHaveValue('Maya Chen');
+    unmount();
+    // The answers are saved; only the agreement is left.
+    state.onboarding = false;
+    state.name = 'Maya Chen';
+    state.details = { school: 'Emerald High School', grade: '10', phone: '9255550100' };
+    state.conduct = { code_of_conduct_version: null };
+    renderPage();
+    expect(screen.getByRole('button', { name: 'Agree and continue' })).toBeInTheDocument();
+    expect(screen.queryByText('Your Info')).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+  });
+
+test.each([
+  ['LinkedIn given and family name', { given_name: 'Maya', family_name: 'Chen' }, []],
+  ['Google connected to an account made with an emailed code', {}, [
+    { provider: 'email', identity_data: { email: 'maya@example.com' } },
+    { provider: 'google', identity_data: { full_name: 'Maya Chen' } },
+  ]],
+])('the name is found from: %s', (_, meta, identities) => {
+  state.meta = meta;
+  state.identities = identities;
+  renderPage();
+  expect(screen.getByRole('textbox', { name: 'Full name' })).toHaveValue('Maya Chen');
+});
+
+test('a blank name kept from an earlier visit does not hide the one Google gives', () => {
+  state.meta = {};
+  const { unmount } = renderPage();
+  expect(screen.getByRole('textbox', { name: 'Full name' })).toHaveValue('');
+  unmount();
+  state.meta = { full_name: 'Maya Chen' };
+  renderPage();
+  expect(screen.getByRole('textbox', { name: 'Full name' })).toHaveValue('Maya Chen');
 });
 
 test('the name is required, and the next question uses the name they typed', async () => {

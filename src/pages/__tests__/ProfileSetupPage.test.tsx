@@ -254,6 +254,8 @@ test('switching to expert asks for the headshot and the Guest Expert Policy on o
   expect(screen.getByText(/^Your details as an? /)).toBeInTheDocument();
   expect(screen.getByText('Headshot')).toBeInTheDocument();
   expect(screen.queryByText('One last step')).toBeNull();
+  // The name on file is kept, not asked again above the agreement.
+  expect(screen.queryByLabelText('Full name')).toBeNull();
   const continueButton = screen.getByRole('button', { name: 'Continue' });
   expect(continueButton).toBeDisabled();
   await user.click(screen.getByRole('checkbox', { name: GUEST_EXPERT_POLICY.checkbox }));

@@ -141,7 +141,9 @@ export default function ArchieSignUp({
 }) {
   const steps = archieSteps(fields, askPhoto);
   const [saved] = useState(() => readSaved(userId));
-  const [name, setName] = useState(saved?.name ?? initialName);
+  // A blank name kept from an earlier visit (say, after an emailed code) must
+  // not hide the one Google or LinkedIn gives now.
+  const [name, setName] = useState(() => (saved?.name ?? '').trim() || initialName);
   const [answers, setAnswers] = useState<Record<string, string>>(saved?.answers ?? initialAnswers);
   const [index, setIndex] = useState(() => Math.min(saved?.index ?? 0, steps.length - 1));
   const [forward, setForward] = useState(true);
