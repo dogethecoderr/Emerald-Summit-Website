@@ -21,7 +21,7 @@ const ZEFFY_ORIGIN = 'https://www.zeffy.com';
 const ZEFFY_FORM = '6938c617-88ca-483d-ab7d-997e94ed8b6c';
 export const EAF_DONATE_URL = `https://www.zeffy.com/en-US/donation-form/${ZEFFY_FORM}`;
 export const EAF_DONATE_EMBED_URL = `https://www.zeffy.com/embed/donation-form/${ZEFFY_FORM}`;
-export const EAF_VOLUNTEER_URL = `${EAF_SITE}/get-involved/parent-volunteering`;
+export const EAF_VOLUNTEER_URL = `${EAF_SITE}/get-involved/parent-volunteers`;
 function SectionTitle({ id, children }: { id: string; children: string }) {
   return <h2 id={id} className="mb-3 font-display text-xl font-bold tracking-tight sm:text-2xl">{children}</h2>;
 }
