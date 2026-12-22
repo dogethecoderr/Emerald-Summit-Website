@@ -194,6 +194,16 @@ test('it opens in the discipline their area of expertise points to, in its color
   // New to the Summit: how it works sits above, on step 2.
   expect(screen.getByRole('heading', { name: 'How the Summit works' })).toBeInTheDocument();
   expect(screen.getByText('Choose some tracks').closest('li')).toHaveAttribute('aria-current', 'step');
+  // Top to bottom, the same as the app.
+  const order = [
+    screen.getByRole('heading', { name: 'How the Summit works' }),
+    screen.getByText('Your discipline'),
+    screen.getByRole('button', { name: 'Not your discipline? Choose another' }),
+    screen.getByRole('heading', { name: 'Tracks in TechVerse' }),
+  ];
+  order.slice(1).forEach((el, i) => {
+    expect(order[i].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
   // They can still choose another.
   await user.click(screen.getByRole('button', { name: 'Not your discipline? Choose another' }));
   expect(screen.getByRole('heading', { name: 'Which discipline fits you best?' })).toBeInTheDocument();

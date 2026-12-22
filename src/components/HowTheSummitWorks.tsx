@@ -3,6 +3,7 @@
 // schedule, with an arrow from each to the next. The little pictures use the
 // real disciplines and tracks in their own colors. Shown in the landing
 // page's Disciplines section and at the top of the expert's Pick your tracks.
+// Its arrows, numbers and outline stay emerald whatever the discipline.
 // Three across on wide screens; on phones the steps stack, picture on the left.
 import { Fragment, type ReactNode } from 'react';
 import { Check } from '@/components/icons';
