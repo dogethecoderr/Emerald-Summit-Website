@@ -32,7 +32,7 @@ test('an expert sees what it means for them, with the step they are on marked', 
 test('visitors and participants read how to participate or spectate; experts and spectators have no such choice', () => {
   for (const audience of ['visitor', 'participant'] as const) {
     const { unmount } = render(<HowTheSummitWorks audience={audience} />);
-    expect(screen.getByText('Participate:').parentElement).toHaveTextContent('Participate: Take part, solo or with a team.');
+    expect(screen.getByText('Participate:').parentElement).toHaveTextContent('Participate: Take part in the activity, present your project, and engage.');
     expect(screen.getByText('Spectate:').parentElement).toHaveTextContent('Spectate: Watch and follow along.');
     unmount();
   }

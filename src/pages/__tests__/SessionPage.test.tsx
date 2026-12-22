@@ -433,9 +433,8 @@ describe('8th graders', () => {
     const user = userEvent.setup();
     page();
     await user.click(screen.getByRole('button', { name: 'Add to my day' }));
-    const participate = screen.getByRole('button', { name: /Participate/ });
-    expect(participate).toBeDisabled();
-    expect(participate).toHaveTextContent("This track isn't open to 8th graders. You can spectate it.");
+    expect(screen.queryByRole('button', { name: /Participate/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/8th grader/)).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Spectate/ }));
     await waitFor(() => expect(state.toggle).toHaveBeenCalledWith('s1', expect.objectContaining({ add: true, type: 'spectator' })));
   });
@@ -457,7 +456,7 @@ describe('8th graders', () => {
     const user = userEvent.setup();
     page();
     await user.click(screen.getByRole('button', { name: 'Add to my day' }));
-    expect(screen.getByRole('button', { name: /Participate/ })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /Participate/ })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Spectate/ })).toBeEnabled();
   });
 });

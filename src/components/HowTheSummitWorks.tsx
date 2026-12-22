@@ -5,7 +5,8 @@
 // participating and spectating, except to experts and spectators, who have no
 // such choice. Shown in the landing page's Disciplines section and at the top
 // of Pick your tracks at sign-up.
-// Its arrows, numbers and outline stay emerald whatever the discipline.
+// Its arrows, numbers and outline stay emerald whatever the discipline, a
+// lighter emerald at night so they show on black.
 // Three across on wide screens; on phones the steps stack, picture on the left.
 import { Fragment, type ReactNode } from 'react';
 import { Check, Eye, User } from '@/components/icons';
@@ -39,7 +40,7 @@ export default function HowTheSummitWorks({
           return (
             <Fragment key={step.title}>
               {i > 0 && (
-                <li aria-hidden role="presentation" className="flex w-24 shrink-0 justify-center py-1.5 text-emerald lg:h-[164px] lg:w-14 lg:items-center lg:py-0">
+                <li aria-hidden role="presentation" className="flex w-24 shrink-0 justify-center py-1.5 text-emerald dark:text-primary lg:h-[164px] lg:w-14 lg:items-center lg:py-0">
                   <StepArrow />
                 </li>
               )}
@@ -47,14 +48,14 @@ export default function HowTheSummitWorks({
                 <Picture on={on}>{pictures[i]}</Picture>
                 <div className="min-w-0 flex-1 lg:mt-4">
                   <p className="font-display text-[17px] font-bold leading-snug tracking-tight lg:text-lg">
-                    <span className="text-emerald">{i + 1}.</span> {step.title}
+                    <span className="text-emerald dark:text-primary">{i + 1}.</span> {step.title}
                   </p>
                   <p className="mt-1 max-w-[38ch] text-sm leading-relaxed text-muted-foreground lg:text-[15px]">{step.text}</p>
                   {step.joins && (
                     <div className="mt-2 max-w-[38ch] space-y-1.5 text-sm leading-relaxed text-muted-foreground lg:text-[15px]">
                       {step.joins.map((j) => (
                         <p key={j.type} className="flex gap-2">
-                          <JoinIcon type={j.type} className="mt-[3px] h-4 w-4 shrink-0 text-emerald" />
+                          <JoinIcon type={j.type} className="mt-[3px] h-4 w-4 shrink-0 text-emerald dark:text-primary" />
                           <span><strong className="font-semibold text-foreground">{j.title}:</strong> {j.text}</span>
                         </p>
                       ))}
@@ -85,7 +86,7 @@ function Picture({ on, children }: { on: boolean; children: ReactNode }) {
       aria-hidden
       className={cn(
         'h-24 w-24 shrink-0 select-none overflow-hidden rounded-2xl border bg-secondary/40 p-2.5 lg:h-[164px] lg:w-full lg:p-3.5',
-        on ? 'border-emerald' : 'border-border',
+        on ? 'border-emerald dark:border-primary' : 'border-border',
       )}
     >
       {children}

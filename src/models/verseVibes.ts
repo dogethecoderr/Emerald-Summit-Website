@@ -171,7 +171,7 @@ const LIGHT: Record<string, Pick<VerseVibe, 'background' | 'surface' | 'accent' 
   ventureverse: {
     background: '#FFE0C4',
     surface: '#FFF8F0',
-    accent: '#C2551B',
+    accent: '#B84F17',
     accent2: '#C98A1E',
     flowColors: ['#FFA552', '#E0A43A', '#BA5624', '#7A3A4E'],
   },

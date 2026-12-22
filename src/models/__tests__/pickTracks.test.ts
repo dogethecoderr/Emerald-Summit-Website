@@ -14,7 +14,7 @@ test('participants, volunteers and organizers start on participating and can swi
 });
 
 test('spectators only ever spectate', () => {
-  expect(trackJoins(['a'], { ...base, role: 'attendee', choices: { a: 'participant' } })).toEqual([{ id: 'a', type: 'spectator', block: null }]);
+  expect(trackJoins(['a'], { ...base, role: 'attendee', choices: { a: 'participant' } })).toEqual([{ id: 'a', type: 'spectator', choice: false, block: null }]);
 });
 
 test('a track they cannot participate in is spectated, with the reason, whatever they chose', () => {
@@ -27,6 +27,10 @@ test('a track they cannot participate in is spectated, with the reason, whatever
 test('an 8th grader participates only where the track allows it', () => {
   expect(types(['a', 'young'], { grade: '8' })).toEqual(['spectator', 'participant']);
   expect(types(['young'], { grade: '7' })).toEqual(['spectator']);
+  // Where they can't, there is no switch and no reason.
+  const joins = trackJoins(['a', 'chat', 'young'], { ...base, grade: '8' });
+  expect(joins.map((j) => j.choice)).toEqual([false, false, true]);
+  expect(joins.every((j) => j.block === null)).toBe(true);
 });
 
 test('past the participation cap the rest are spectated, and switching one frees a place', () => {

@@ -1,10 +1,11 @@
 // How a person joins each track they tick on Pick your tracks at sign-up
 // (pages/PickTracksPage.tsx; the app's lib/models/track_joins.dart follows the
 // same rules). Everyone but spectators and experts starts on Participate and
-// can switch a track to Spectate. Where they can't participate, it is
-// Spectate, with the reason. register_for_session enforces all of it again.
+// can switch a track to Spectate. Where nobody can participate, it is
+// Spectate, with the reason. Where an 8th grader can't, it is Spectate and
+// Participate isn't shown. register_for_session enforces all of it again.
 import {
-  addModesForRole, GRADE_BLOCK_CHOICE_TEXT, participationClosed, participationGradeBlock, registrationAsksAnything,
+  addModesForRole, participationClosed, participationGradeBlock, registrationAsksAnything,
   type ProjectChoice,
 } from './registration';
 import type { Session } from './sessions';
@@ -14,7 +15,9 @@ export type JoinType = 'participant' | 'spectator';
 export interface TrackJoin {
   id: string;
   type: JoinType;
-  /** Why they can't participate, or null when the choice is theirs. */
+  /** Whether to show the Participate or Spectate switch. */
+  choice: boolean;
+  /** Why Participate is greyed out on the switch, or null. */
   block: string | null;
 }
 
@@ -23,12 +26,11 @@ export function choosesHowToJoin(role: string | undefined): boolean {
   return addModesForRole(role).includes('participate');
 }
 
-/** Why nobody, or this person, can participate in a track, or null. */
-export function participateBlock(s: Session, grade: unknown): string | null {
+/** Why nobody can participate in a track, or null. */
+export function participateBlock(s: Session): string | null {
   if (s.spectateOnly) return 'This track is spectate only.';
   if (participationClosed(s.participantDeadline)) return 'Sign-up to participate has closed. You can spectate.';
-  const gradeBlock = participationGradeBlock(grade, s.allowEighthGraders);
-  return gradeBlock ? GRADE_BLOCK_CHOICE_TEXT[gradeBlock] : null;
+  return null;
 }
 
 /**
@@ -49,19 +51,23 @@ export function trackJoins(
   },
 ): TrackJoin[] {
   const chooses = choosesHowToJoin(opts.role);
+  const middleSchool = participationGradeBlock(opts.grade, false) != null;
   let count = opts.participating;
   return [...picked].flatMap((id): TrackJoin[] => {
     const s = opts.sessions.find((x) => x.id === id);
     if (!s) return [];
-    if (!chooses) return [{ id, type: 'spectator', block: null }];
+    if (!chooses) return [{ id, type: 'spectator', choice: false, block: null }];
     const wants = opts.choices[id] ?? 'participant';
-    let block = participateBlock(s, opts.grade);
+    let block = participateBlock(s);
+    if (participationGradeBlock(opts.grade, s.allowEighthGraders) || (middleSchool && block)) {
+      return [{ id, type: 'spectator', choice: false, block: null }];
+    }
     if (block == null && opts.cap != null && count >= opts.cap) {
       block = `You can participate in up to ${opts.cap} tracks for now. You can spectate this one.`;
     }
     const type: JoinType = block ? 'spectator' : wants;
     if (type === 'participant') count += 1;
-    return [{ id, type, block }];
+    return [{ id, type, choice: true, block }];
   });
 }
 

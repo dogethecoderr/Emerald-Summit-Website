@@ -21,7 +21,6 @@ import { disciplineByName } from '../../models/disciplines';
 import { rgba, vibeFor } from '../../models/verseVibes';
 import {
   addModesForRole,
-  GRADE_BLOCK_CHOICE_TEXT,
   conflictMessage,
   participationLimitMessage,
   formatDeadline,
@@ -553,7 +552,7 @@ export default function SessionView({
           : (
             <p className="flex items-center gap-2">
               <Info className="h-4 w-4" style={{ color: accent }} />
-              Not open to 8th graders for participating. You can spectate it.
+              You can spectate this track.
             </p>
           ))}
       </div>
@@ -759,10 +758,9 @@ export default function SessionView({
         <DialogContent className="sm:max-w-md">
           <DialogHeader><DialogTitle>{addTitle}</DialogTitle></DialogHeader>
           <div className="space-y-2">
-            {addModesForRole(role).filter((m) => !(spectateOnly && m === 'participate')).map((m) => {
+            {addModesForRole(role).filter((m) => !((spectateOnly || gradeBlock) && m === 'participate')).map((m) => {
               const Icon = MODE_TEXT[m].icon;
-              const gradeBlocked = m === 'participate' && gradeBlock != null;
-              const disabled = m === 'participate' && (closed || gradeBlocked);
+              const disabled = m === 'participate' && closed;
               return (
                 <button
                   key={m}
@@ -775,9 +773,7 @@ export default function SessionView({
                   <span>
                     <span className="block font-semibold">{MODE_TEXT[m].title}</span>
                     <span className="block text-sm text-muted-foreground">
-                      {gradeBlocked
-                        ? GRADE_BLOCK_CHOICE_TEXT[gradeBlock!]
-                        : disabled && deadline
+                      {disabled && deadline
                         ? showTimes ? `Registration to participate closed on ${formatDeadline(deadline)}.` : 'Registration to participate has closed.'
                         : m === 'participate' && deadline
                           ? `${MODE_TEXT[m].blurb} Closes ${deadlineText(deadline)}.`

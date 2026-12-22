@@ -20,7 +20,7 @@ export interface HowStep {
 
 /** Participants, volunteers and organizers choose one of these for each track. */
 export const HOW_TO_JOIN: NonNullable<HowStep['joins']> = [
-  { type: 'participant', title: 'Participate', text: 'Take part, solo or with a team. Most tracks ask about your project.' },
+  { type: 'participant', title: 'Participate', text: 'Take part in the activity, present your project, and engage.' },
   { type: 'spectator', title: 'Spectate', text: 'Watch and follow along. No project needed.' },
 ];
 
@@ -48,7 +48,7 @@ export function howSteps(audience: HowAudience, disciplines = USER_DISCIPLINES.l
       ];
     default:
       return [
-        { title: "Choose a discipline you're interested in", text: `There are ${count}, each covering a different field, like life sciences or the arts.` },
+        { title: "Choose a discipline you're interested in", text: `There are ${count}, each covering a different field.` },
         { title: 'Choose some tracks you like', text: 'Each discipline has its own tracks. A track is a session on one topic. For each one, choose how to join:', joins: HOW_TO_JOIN },
         { title: 'Make your own schedule', text: 'The tracks you add make up your Summit day. You can mix tracks from any discipline.' },
       ];

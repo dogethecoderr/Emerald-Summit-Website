@@ -1,5 +1,5 @@
 // Pick your tracks, discipline first (Dec 20, 2026; the app's
-// expert_tracks_screen.dart looks the same). The expert's discipline opens in
+// pick_tracks_screen.dart looks the same). The expert's discipline opens in
 // its own colors with its 3D world in a header card, its tracks as cards with
 // a check, and the other disciplines' tracks one click away. When their
 // answers point to no single discipline, it asks which fits them first
@@ -225,8 +225,18 @@ const JOIN_OPTIONS: { type: JoinType; label: string; icon: typeof User }[] = [
   { type: 'spectator', label: 'Spectate', icon: Eye },
 ];
 
-/** Participate or Spectate, under a ticked track. Where they can't participate, the reason. */
+/**
+ * Participate or Spectate, under a ticked track. Where nobody can participate,
+ * the reason. An 8th grader on a track they can only watch sees no switch.
+ */
 function JoinSwitch({ title, join, vibe, onJoin }: { title: string; join: TrackJoin; vibe: VerseVibe; onJoin: (type: JoinType) => void }) {
+  if (!join.choice) {
+    return (
+      <p className="flex items-center gap-1.5 px-4 pb-3.5 text-[13px] font-semibold">
+        <Eye aria-hidden className="h-4 w-4 shrink-0" style={{ color: vibe.accent }} /> You'll spectate this track.
+      </p>
+    );
+  }
   return (
     <div className="px-4 pb-3.5">
       <div role="radiogroup" aria-label={`How to join ${title}`} className="flex gap-1 rounded-xl p-1" style={{ background: rgba(vibe.accent, 0.12) }}>

@@ -120,6 +120,19 @@ test('a track with its questions off is participated in straight away', async ()
   expect(state.toggle).toHaveBeenCalledWith('cad', { add: true, type: 'participant', answers: undefined, project: undefined });
 });
 
+test('an 8th grader spectates a track they cannot participate in, with no switch', async () => {
+  state.profile = { ...state.profile, details: { school: 'Emerald High School', grade: '8' } };
+  const user = userEvent.setup();
+  await openTechVerse(user);
+  await pick(user, 'AI Playground');
+  expect(screen.getByText("You'll spectate this track.")).toBeInTheDocument();
+  expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
+  expect(screen.queryByText(/8th grader/)).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Continue to the app' }));
+  expect(await screen.findByText('Home page')).toBeInTheDocument();
+  expect(state.toggle.mock.calls[0][1]).toMatchObject({ type: 'spectator' });
+});
+
 test('spectators get no choice: every track is spectated', async () => {
   state.profile = { ...state.profile, role: 'attendee' };
   const user = userEvent.setup();
