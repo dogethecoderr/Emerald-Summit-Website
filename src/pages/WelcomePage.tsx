@@ -19,6 +19,7 @@ import { useIsTouchScreen } from '../lib/device';
 import '../landing/landing.css';
 import { SUMMIT_ABOUT, SUMMIT_DATE_LABEL, SUMMIT_HOURS, VENUE } from '../models/summitFacts';
 import LineupPreview from '../landing/LineupPreview';
+import { jumpToSection, type JumpState } from '../landing/shortLinks';
 import LandingDisciplines from '../landing/LandingDisciplines';
 import { usePageMeta, useJsonLd } from '../lib/pageMeta';
 
@@ -159,8 +160,9 @@ export default function WelcomePage() {
   ]);
 
   // When the sequence plays, the page holds still and the copy waits for it.
-  const [playingIntro] = useState(shouldPlayIntro);
-  const [revealed, setRevealed] = useState(() => !shouldPlayIntro());
+  // A link to a section goes straight there: the sequence would hold the page at the top.
+  const [playingIntro] = useState(() => !(location.state as { scrollTo?: string } | null)?.scrollTo && shouldPlayIntro());
+  const [revealed, setRevealed] = useState(!playingIntro);
   const [locked, setLocked] = useState(playingIntro);
   const [skipped, setSkipped] = useState(false);
   /** The intro's ground and pinned headline, dropped once both have settled. */
@@ -346,9 +348,12 @@ export default function WelcomePage() {
   // Cross-route anchor nav: LandingNav sends { scrollTo: id } when the link
   // is clicked from a different route; finish the scroll once we've landed.
   useEffect(() => {
-    const scrollTo = (location.state as { scrollTo?: string } | null)
-      ?.scrollTo;
+    const { scrollTo, jump } = (location.state ?? {}) as Partial<JumpState>;
     if (!scrollTo) return;
+    if (jump) {
+      window.history.replaceState({}, '');
+      return jumpToSection(scrollTo);
+    }
     const frame = requestAnimationFrame(() => {
       document
         .getElementById(scrollTo)

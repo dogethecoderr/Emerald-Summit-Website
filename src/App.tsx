@@ -3,6 +3,7 @@ import ScrollToTop from './components/ScrollToTop';
 import GetTheAppBanner from './components/GetTheAppBanner';
 import PageRouteBoundary from './components/PageRouteBoundary';
 import Summit27IntroHost from './components/Summit27Intro';
+import { ToLandingDisciplines } from './landing/shortLinks';
 import { lazyPage } from './lib/staleBuild';
 // Eager: the landing page is the most common entry point, so it ships in the
 // main bundle rather than costing a round-trip on first paint. Every other
@@ -66,6 +67,9 @@ export default function App() {
           <Route path={KEYNOTE_PATH} element={<KeynotePage />} />
           {/* The page's old address (until Nov 25, 2026); keeps any section it was sent to. */}
           <Route path="/keynote-and-team" element={<OldLineupAddress />} />
+          {/* Short links to share (also reached from emeraldsummit.ehsacademics.org). /disciplines is one too, signed out (VersesPage). */}
+          <Route path="/keynote" element={<Navigate to="/lineup" state={{ scrollTo: 'keynote' }} replace />} />
+          <Route path="/calendar" element={<ToLandingDisciplines view="calendar" />} />
           <Route path="/experts" element={<Navigate to="/lineup" state={{ scrollTo: 'experts' }} replace />} />
           <Route path="/home" element={<HomePage />} />
           <Route path="/roles" element={<RolesPage />} />

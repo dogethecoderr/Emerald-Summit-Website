@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import { lazyPage } from '../lib/staleBuild';
+import { CALENDAR_ID } from './shortLinks';
 import HowTheSummitWorks from '../components/HowTheSummitWorks';
 
 // The app's explorer brings the discipline worlds and the track page with it,
@@ -38,7 +39,7 @@ function Intro({ sub, children }: { sub: string; children?: React.ReactNode }) {
     <>
       <h2 id="disciplines-title">Disciplines</h2>
       <HowTheSummitWorks audience="visitor" className="lp-how" />
-      <div className="lp-head lp-head--row">
+      <div id={CALENDAR_ID} className="lp-head lp-head--row">
         <p className="lead">{sub}</p>
         {children}
       </div>

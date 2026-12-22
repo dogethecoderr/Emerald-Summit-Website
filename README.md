@@ -495,9 +495,19 @@ Two landing sections, **What happens on Summit day?** (the terraces) and **Who a
 - **Phones** (48rem and narrower). While pinned, the figure (22svh), the day photo (18svh), the row padding and the gaps shrink so the whole section fits on one screen, and the "Tap a terrace" hint is hidden.
 - **Pointer.** A terrace can still be hovered or tapped; the pick holds until the scroll reaches the next step. The badge rack takes no pointer at all (`pointer-events: none`): the role rows beside it are the links. Before Nov 22, 2026 clicking a badge opened the roles page.
 
+## Short links
+
+Since Dec 22, 2026, addresses to share (`src/landing/shortLinks.tsx`). Each skips the landing intro and jumps straight to its section.
+
+- `/keynote`: the Lineup page's Keynote section, as in the nav's **Summit '27** menu. It is not the unlisted speaker page (`src/models/keynote.ts`).
+- `/disciplines`: the landing page's Disciplines section. Signed in, it is still the portal's **Explore** tab.
+- `/calendar`: the landing page's Disciplines section with the **Calendar** view open.
+
+`emeraldsummit.ehsacademics.org` is a forward set in Squarespace, not part of this project. For `emeraldsummit.ehsacademics.org/keynote` and the others to work, that forward has to point at `https://emerald-summit.vercel.app` and keep the path.
+
 ## Browsing signed out
 
-Since Dec 19, 2026 anyone can browse the Summit's disciplines and tracks without an account: the landing page's **Disciplines** section, `/disciplines` (the same page as the app's tab; signed out it sits between the landing page's navbar and footer instead of the app's shell) and `/sessions/:id`. Discipline pages, track pages and the calendar all work; the Summit logo on a discipline or track page goes to the landing page instead of Home while signed out. Signed-in accounts that have not finished sign-up are still sent to `/profile` as before.
+Since Dec 19, 2026 anyone can browse the Summit's disciplines and tracks without an account: the landing page's **Disciplines** section, `/disciplines?verse=…` (the same page as the app's tab; signed out it sits between the landing page's navbar and footer instead of the app's shell) and `/sessions/:id`. Discipline pages, track pages and the calendar all work; the Summit logo on a discipline or track page goes to the landing page instead of Home while signed out. Signed-in accounts that have not finished sign-up are still sent to `/profile` as before.
 
 **Add to my day, signed out.** The + on a track card and the track page's **Add to my day** button show as usual (greyed out with the usual message while registration is closed). Tapping either opens the track and asks **Sign in to add this track**, "To add this track to your day, please sign in." (`src/components/session/SignUpToAddDialog.tsx`; shortened Dec 19, 2026); **Sign in** goes to the roles page (`/roles`), which then shows "Sign up or sign in, and we will bring you back to <track> to add it to your day." The track page they were on (with its query, so a track opened inside a discipline page on the landing page comes back there) is remembered in localStorage (`es-return-after-sign-up`, `src/lib/returnAfterSignUp.ts`) for 6 hours, because Google and LinkedIn leave the site and come back to `/home`. Every sign-up and sign-in path ends on `/home`; once the account is fully set up (profile, Code of Conduct, BeAMentor), `src/components/ReturnAfterSignUp.tsx` (mounted in `main.tsx`) takes them from Home back to that track page with **Add to my day** already open (router state `{ add: true }`, read by `SessionPage` and by the discipline page's track view). An expert still waiting for approval comes back too and sees why they cannot add it yet. Only paths on this site are accepted, and the remembered track is used once.
 

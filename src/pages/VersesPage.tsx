@@ -1,4 +1,6 @@
-import { Navigate } from 'react-router-dom';
+import { useState } from 'react';
+import { Navigate, useSearchParams } from 'react-router-dom';
+import { ToLandingDisciplines } from '../landing/shortLinks';
 import AppShell from '../components/AppShell';
 import PageHeader from '../components/PageHeader';
 import LandingNav from '../components/LandingNav';
@@ -12,19 +14,26 @@ import '../landing/landing.css';
 
 /**
  * The Disciplines tab. Signed in, it sits in the app's shell like every other
- * tab. Signed out, it is public: the same disciplines, tracks and calendar in
- * the landing page's navbar and footer, and "Add to my day" asks them to sign up.
+ * tab. Signed out, /disciplines opens the landing page's Disciplines section;
+ * a link to one discipline (?verse=…) stays here, in the landing page's navbar
+ * and footer, and "Add to my day" asks them to sign up.
  */
 export default function VersesPage() {
   const { session, loadingProfile } = useAuth();
   const { ready, redirect } = useRequireProfile();
+  const [params] = useSearchParams();
+  // As it was opened: closing a discipline drops ?verse=, and shouldn't move the visitor to another page.
+  const [toDiscipline] = useState(() => params.has('verse'));
   usePageMeta({
     title: 'Disciplines | Emerald Summit 2027',
     description: 'Every track at Emerald Summit 2027, in its discipline or by time of day.',
     path: '/disciplines',
   });
 
-  if (!loadingProfile && session == null) return <PublicDisciplines />;
+  if (!loadingProfile && session == null) {
+    if (toDiscipline) return <PublicDisciplines />;
+    return <ToLandingDisciplines view={params.get('view') === 'calendar' ? 'calendar' : 'disciplines'} />;
+  }
   if (redirect) return <Navigate to={redirect} replace />;
   if (!ready) {
     return (
