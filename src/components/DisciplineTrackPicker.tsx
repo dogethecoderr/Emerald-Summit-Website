@@ -90,19 +90,9 @@ export function DisciplineChoices({
 }) {
   const { theme } = useTheme();
   const ordered = [...disciplines.filter((d) => fits.includes(d.name)), ...disciplines.filter((d) => !fits.includes(d.name))];
-  const note = current
-    ? 'Pick the one closest to your work.'
-    : fits.length > 0
-      ? 'Your profile fits more than one, so pick the closest.'
-      : "We couldn't tell from your profile, so pick the one closest to your work.";
   return (
     <section className="space-y-5" aria-labelledby="discipline-choice">
-      <div>
-        <h2 id="discipline-choice" className="font-display text-2xl font-bold tracking-tight">Which discipline fits you best?</h2>
-        <p className="mt-1.5 text-[15px] leading-relaxed text-muted-foreground">
-          {note} You can still serve in tracks from any discipline.
-        </p>
-      </div>
+      <h2 id="discipline-choice" className="font-display text-2xl font-bold tracking-tight">Which discipline fits you best?</h2>
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {ordered.map((d, i) => {
           const vibe = vibeFor(d.name, theme);

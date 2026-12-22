@@ -213,7 +213,6 @@ test('answers naming two disciplines ask first, with both marked', () => {
   state.profile = { ...state.profile, details: { expertise: 'Music and marketing', title: 'Founder' } };
   renderPage();
   expect(screen.getByRole('heading', { name: 'Which discipline fits you best?' })).toBeInTheDocument();
-  expect(screen.getByText(/Your profile fits more than one/)).toBeInTheDocument();
   expect(screen.getAllByText('Fits your profile')).toHaveLength(2);
   expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
 });
@@ -221,7 +220,7 @@ test('answers naming two disciplines ask first, with both marked', () => {
 test('answers it cannot place ask without guessing', () => {
   state.profile = { ...state.profile, details: { expertise: 'Leadership', title: 'Director' } };
   renderPage();
-  expect(screen.getByText(/We couldn't tell from your profile/)).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Which discipline fits you best?' })).toBeInTheDocument();
   expect(screen.getByText('Choose a discipline').closest('li')).toHaveAttribute('aria-current', 'step');
   expect(screen.queryByText('Fits your profile')).not.toBeInTheDocument();
 });
