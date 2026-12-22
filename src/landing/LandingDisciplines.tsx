@@ -11,14 +11,13 @@ const DisciplinesExplorer = lazyPage(() => import('../components/verse/Disciplin
  * The landing page's Disciplines section: the app's own Disciplines tab
  * (panels and calendar), open to everyone. Visitors open any discipline or
  * track without signing in; "Add to my day" asks them to sign up first and
- * brings them back to that track when they are done. Above the heading, a
+ * brings them back to that track when they are done. Below the panels, a
  * diagram says how disciplines, tracks and your own schedule fit together.
  */
 export default function LandingDisciplines() {
   return (
     <section id="disciplines" className="lp-section lp-disciplines" aria-labelledby="disciplines-title">
       <div className="container">
-        <HowTheSummitWorks audience="visitor" className="lp-how" />
         <Suspense
           fallback={
             <>
@@ -29,6 +28,7 @@ export default function LandingDisciplines() {
         >
           <DisciplinesExplorer header={({ sub }) => <Intro sub={sub} />} />
         </Suspense>
+        <HowTheSummitWorks audience="visitor" className="lp-how" />
       </div>
     </section>
   );

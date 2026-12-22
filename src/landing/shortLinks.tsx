@@ -20,10 +20,18 @@ const FOLLOW_MS = 4000;
 /**
  * Puts a section at the top of the screen and keeps it there while the page
  * around it finishes loading, until the reader scrolls. Returns its cleanup.
+ *
+ * A tab opened in the background draws nothing until someone looks at it, so
+ * this jumps right away and counts FOLLOW_MS from the first frame drawn.
  */
 export function jumpToSection(id: string): () => void {
   const go = () => document.getElementById(id)?.scrollIntoView({ behavior: 'instant', block: 'start' });
-  const frame = requestAnimationFrame(go);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  go();
+  const frame = requestAnimationFrame(() => {
+    go();
+    timer = setTimeout(stop, FOLLOW_MS);
+  });
   const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(go);
   ro?.observe(document.body);
   const input = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
@@ -33,7 +41,6 @@ export function jumpToSection(id: string): () => void {
     clearTimeout(timer);
     input.forEach((e) => window.removeEventListener(e, stop));
   };
-  const timer = setTimeout(stop, FOLLOW_MS);
   input.forEach((e) => window.addEventListener(e, stop, { passive: true }));
   return stop;
 }

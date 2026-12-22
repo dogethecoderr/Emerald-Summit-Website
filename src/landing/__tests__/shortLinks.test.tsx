@@ -1,4 +1,4 @@
-import { beforeEach, test, vi } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 
@@ -21,6 +21,7 @@ vi.mock('../../pages/WelcomePage', () => ({ default: () => <Where page="landing"
 vi.mock('../../pages/LineupPage', () => ({ default: () => <Where page="lineup" /> }));
 
 import App from '../../App';
+import { jumpToSection } from '../shortLinks';
 
 const open = (path: string) => render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>);
 const at = (page: string, search: string, state: object) => screen.findByText(JSON.stringify({ page, search, state }));
@@ -49,4 +50,33 @@ test('a link to one discipline, and the portal tab, stay on /disciplines', async
   auth.session = {};
   open('/disciplines');
   await screen.findByText('portal');
+});
+
+test('a link opened in a background tab is at its section, and still follows the page once someone looks', () => {
+  vi.useFakeTimers();
+  // No frame is drawn until the tab is looked at.
+  let draw: FrameRequestCallback = () => {};
+  const raf = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => { draw = cb; return 1; });
+  const section = document.createElement('section');
+  section.id = 'disciplines';
+  const scroll = vi.fn();
+  section.scrollIntoView = scroll;
+  document.body.append(section);
+  const removed = vi.spyOn(window, 'removeEventListener');
+  const stopped = () => removed.mock.calls.some(([type]) => type === 'wheel');
+
+  const stop = jumpToSection('disciplines');
+  expect(scroll).toHaveBeenCalledTimes(1);
+  vi.advanceTimersByTime(60_000);
+  expect(stopped()).toBe(false);
+  draw(0);
+  expect(scroll).toHaveBeenCalledTimes(2);
+  vi.advanceTimersByTime(4000);
+  expect(stopped()).toBe(true);
+
+  stop();
+  section.remove();
+  raf.mockRestore();
+  removed.mockRestore();
+  vi.useRealTimers();
 });

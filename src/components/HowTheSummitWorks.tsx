@@ -30,9 +30,10 @@ export default function HowTheSummitWorks({
   const steps = howSteps(audience);
   const example = howExample(MOCK_SESSIONS, discipline);
   const pictures = [<DisciplinesPicture key="d" example={example} />, <TracksPicture key="t" example={example} joins={steps[1].joins != null} />, <SchedulePicture key="s" example={example} />];
+  const Title = audience === 'visitor' ? 'h3' : 'h2';
   return (
     <section aria-labelledby="how-it-works" className={className}>
-      <h2 id="how-it-works" className="font-display text-2xl font-bold tracking-tight">{HOW_IT_WORKS_TITLE}</h2>
+      <Title id="how-it-works" className="font-display text-2xl font-bold tracking-tight">{HOW_IT_WORKS_TITLE}</Title>
       <ol className="mt-5 flex list-none flex-col p-0 lg:flex-row lg:items-start">
         {steps.map((step, i) => {
           const on = current === i + 1;
