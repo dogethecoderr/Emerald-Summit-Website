@@ -27,7 +27,7 @@ export function gradeOptionLabel(grade: string): string {
   return `${grade}th grade`;
 }
 
-const PHONE_PRIVACY_NOTE = "Your number won't be shown publicly.";
+const PHONE_NOTE = 'Summit organizers will use it to contact you the day of the Summit. It will never be shown publicly.';
 const VOLUNTEER_PHONE_NOTE = 'Your phone number will be visible to other volunteers the day of for communication with them.';
 const ADMIN_PHONE_NOTE = 'Your phone number will be visible to volunteers and other organizers the day of for communication with them.';
 const GRADE_NOTE = 'Goes on your volunteer hours record.';
@@ -63,7 +63,7 @@ export function onboardingFields(role: string | undefined): ProfileField[] {
         { key: 'company', label: 'Company or organization', required: true, hint: 'e.g. Lawrence Livermore National Laboratory' },
         { key: 'expertise', label: 'Area of expertise', required: true, hint: 'e.g. Robotics, Bioengineering' },
         { key: 'bio', label: 'Bio', required: true, multiline: true, hint: EXPERT_BIO_HINTS[0] },
-        { key: 'phone', label: 'Mobile number (optional)', helper: `Only used to reach you on the day of the Summit if necessary. ${PHONE_PRIVACY_NOTE}`, type: 'tel' },
+        { key: 'phone', label: 'Mobile number (optional)', helper: PHONE_NOTE, type: 'tel' },
       ];
     case 'attendee':
       return [
@@ -79,7 +79,7 @@ export function onboardingFields(role: string | undefined): ProfileField[] {
       return [
         { key: 'school', label: 'School', required: true, schoolPicker: true },
         { key: 'grade', label: 'Grade', required: true, helper: STUDENT_GRADE_NOTE, gradePicker: true },
-        { key: 'phone', label: 'Mobile number (optional)', helper: PHONE_PRIVACY_NOTE, type: 'tel' },
+        { key: 'phone', label: 'Mobile number (optional)', helper: PHONE_NOTE, type: 'tel' },
       ];
   }
 }
