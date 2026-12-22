@@ -7,9 +7,10 @@ const auth = vi.hoisted(() => ({ session: null as null | { user: { id: string } 
 vi.mock('../../../context/AuthContext', () => ({ useAuth: () => ({ profile: null, session: auth.session }) }));
 vi.mock('../../../context/ThemeContext', () => ({ useTheme: () => ({ theme: 'light' }) }));
 vi.mock('../FlowingBorder', () => ({ default: () => null }));
-vi.mock('../../../context/ScheduleContext', () => ({
+vi.mock('../../../context/ScheduleContext', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../../../context/ScheduleContext')>(),
   useSchedule: () => ({
-    mySchedule: [], expertSchedule: [], volunteerSchedule: [], spectating: [], loading: false, scheduleError: null,
+    listFor: () => [], mySchedule: [], expertSchedule: [], volunteerSchedule: [], spectating: [], loading: false, scheduleError: null,
   }),
 }));
 const experts = vi.hoisted(() => ({ list: [] as unknown[] }));
@@ -19,6 +20,7 @@ vi.mock('../../session/SessionView', () => ({
 }));
 
 import { VersePortalProvider, useOpenVerse } from '../ExploreVerses';
+import DisciplinesExplorer from '../DisciplinesExplorer';
 
 function Opener() {
   const open = useOpenVerse();
@@ -156,4 +158,18 @@ test("the Experts tab lists only this discipline's experts, and Team its leads, 
   expect(names).toContain('Kashvi Gupta');
   expect(names).not.toContain('Salma Othman');
   experts.list = [];
+});
+
+test('a note points to the Summit Schedule until the first switch, then stays away', () => {
+  localStorage.removeItem('summit_schedule_seen');
+  const explorer = <MemoryRouter><DisciplinesExplorer header={() => null} /></MemoryRouter>;
+  const { unmount } = render(explorer);
+  expect(screen.getByText('switch to see the schedule!')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Summit Schedule' }));
+  expect(screen.queryByText('switch to see the schedule!')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Disciplines' }));
+  expect(screen.queryByText('switch to see the schedule!')).toBeNull();
+  unmount();
+  render(explorer);
+  expect(screen.queryByText('switch to see the schedule!')).toBeNull();
 });

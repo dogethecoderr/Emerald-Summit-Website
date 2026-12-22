@@ -10,12 +10,14 @@ export interface DayBlock {
   /** 24-hour "HH:mm". */
   start: string;
   end: string;
+  /** Not an event (check-in, lunch): a neutral band, so it doesn't read as one. */
+  isBreak?: boolean;
 }
 
 export const SUMMIT_DAY_BLOCKS: DayBlock[] = [
-  { title: 'Registration and check-in', start: '07:30', end: '08:30' },
+  { title: 'Check-in and Setup', start: '07:30', end: '08:30', isBreak: true },
   { title: 'Welcome and keynote', start: '08:30', end: '09:15' },
-  { title: 'Lunch', start: '12:00', end: '12:45' },
+  { title: 'Lunch', start: '12:00', end: '12:45', isBreak: true },
   { title: 'Closing', start: '15:00', end: '15:30' },
 ];
 

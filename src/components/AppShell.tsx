@@ -61,17 +61,19 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  // Same order as the app's tabs: Home · Schedule · Discover · Announcements · Archie.
+  // Same order as the app's tabs (which it names Schedule and Discover): Home · My Schedule · Disciplines · Announcements · Archie.
   // The app still calls the fourth tab News (renamed on the website Nov 13, 2026).
   { to: '/home', label: 'Home', icon: House, group: 'My Summit' },
   {
     to: '/schedule',
-    label: 'Schedule',
+    label: 'My Schedule',
+    // The full name is cut off in a phone's six-tab bar.
+    tabLabel: 'Schedule',
     icon: Notepad,
     group: 'My Summit',
     roles: ['participant', 'attendee', 'expert', 'volunteer', 'ambassador', 'admin'],
   },
-  { to: '/disciplines', label: 'Explore', icon: Compass, group: 'My Summit' },
+  { to: '/disciplines', label: 'Disciplines', icon: Compass, group: 'My Summit' },
   // "Announcements" does not fit a sixth of a phone's width; the app's tab is called News too.
   { to: '/announcements', label: 'Announcements', tabLabel: 'News', icon: Megaphone, group: 'My Summit' },
   { to: '/archie', label: 'Ask Archie', icon: Sparkles, group: 'My Summit' },

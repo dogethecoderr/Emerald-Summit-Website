@@ -446,7 +446,7 @@ function VersePage({
                         </p>
                       )}
                       {/* Earliest first, reading left to right then down. */}
-                      <div className="grid gap-3 sm:grid-cols-2">
+                      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                         {sessions.length === 0 && (
                           <p style={{ color: vibe.textDim }}>No tracks in this discipline yet.</p>
                         )}

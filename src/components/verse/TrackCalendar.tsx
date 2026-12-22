@@ -19,6 +19,7 @@ import { rgba, vibeFor, type VerseVibe } from '../../models/verseVibes';
 import { toMinutes, useSummitContent } from '../../services/summitContent';
 import { useSiteSwitches } from '../../services/siteSwitches';
 import { EASE_OUT } from '@/lib/motion';
+import { cn } from '@/lib/utils';
 
 /** Half an hour, in px: taller on phones, where tracks side by side are narrow. */
 const SLOT_PX = 46;
@@ -265,14 +266,19 @@ export default function TrackCalendar({ mine }: { mine: Set<string> }) {
               <div
                 key={b.title}
                 data-cal-rise={i * 60}
-                className="absolute inset-x-1.5 flex items-center justify-center gap-3 overflow-hidden rounded-xl px-4 text-white shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)] ring-1 ring-white/15 backdrop-blur-md"
+                className={cn(
+                  'absolute inset-x-1.5 flex items-center justify-center gap-3 overflow-hidden rounded-xl px-4 backdrop-blur-md',
+                  b.isBreak
+                    ? 'border border-dashed border-muted-foreground/40 bg-muted/90 text-foreground'
+                    : 'text-white shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)] ring-1 ring-white/15',
+                )}
                 style={{
                   top: (b.from - dayStart) * PX + 3,
                   height: (b.to - b.from) * PX - 6,
-                  background: 'linear-gradient(100deg, rgba(10,95,67,0.92) 0%, rgba(12,122,85,0.88) 50%, rgba(10,95,67,0.92) 100%)',
+                  background: b.isBreak ? undefined : 'linear-gradient(100deg, rgba(10,95,67,0.92) 0%, rgba(12,122,85,0.88) 50%, rgba(10,95,67,0.92) 100%)',
                 }}
               >
-                <span className="text-[12px] font-semibold text-white/70">{clockLabel(b.from)}</span>
+                <span className={cn('text-[12px] font-semibold', b.isBreak ? 'text-muted-foreground' : 'text-white/70')}>{clockLabel(b.from)}</span>
                 <span className="font-display text-[15px] font-bold tracking-tight sm:text-base">{b.title}</span>
               </div>
             ))}

@@ -4,7 +4,7 @@ import type { ExploreView } from '../components/verse/DisciplinesExplorer';
 /** Router state for a short link: open "/" already at this section, with no intro and no long glide down. */
 export interface JumpState { scrollTo: string; jump: true }
 
-/** Where the calendar starts on the landing page: under the "How the Summit works" diagram, at the view switch. */
+/** Where the calendar starts on the landing page: at the heading above the view switch. */
 export const CALENDAR_ID = 'calendar';
 
 /** /calendar, and /disciplines signed out: the landing page's Disciplines section in the view asked for. */

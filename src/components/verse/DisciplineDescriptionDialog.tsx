@@ -74,7 +74,7 @@ function DescriptionForm({
         <div className="space-y-1.5">
           <Label htmlFor="discipline-description">Description</Label>
           <Textarea id="discipline-description" rows={3} maxLength={300} value={text} onChange={(e) => setText(e.target.value)} />
-          <p className="text-xs text-muted-foreground">Shown under the discipline's name here and on its Explore card.</p>
+          <p className="text-xs text-muted-foreground">Shown under the discipline's name here and on its Disciplines card.</p>
         </div>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <DialogFooter>

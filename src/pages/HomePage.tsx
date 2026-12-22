@@ -60,7 +60,7 @@ const QUICK_ACTIONS: Record<string, QuickAction[]> = {
   expert: [
     {
       to: '/schedule',
-      label: 'My schedule',
+      label: 'My Schedule',
       sub: 'The tracks you serve as an expert',
       icon: Gavel,
     },
@@ -68,7 +68,7 @@ const QUICK_ACTIONS: Record<string, QuickAction[]> = {
   attendee: [
     {
       to: '/disciplines',
-      label: 'Explore',
+      label: 'Disciplines',
       sub: 'Add the tracks you want to watch',
       icon: CalendarDays,
     },
@@ -277,11 +277,11 @@ export default function HomePage() {
 
   const ownIds = ownKind ? listFor(ownKind) : [];
   const scheduleLabel =
-    ownKind === 'volunteering' ? 'View assigned tracks' : 'Explore';
+    ownKind === 'volunteering' ? 'View assigned tracks' : 'Disciplines';
   const ownLabel: AgendaKind =
     ownKind === 'judging' ? 'Expert' : ownKind === 'volunteering' ? 'Volunteering' : 'Participating';
   // Every way a session can be on someone's day, whatever their role (an admin
-  // can spectate or manage, a volunteer can also spectate), like My Day.
+  // can spectate or manage, a volunteer can also spectate), like My Schedule.
   const managing = listFor('volunteering');
   const serving = listFor('judging');
   const competing = listFor('competing');

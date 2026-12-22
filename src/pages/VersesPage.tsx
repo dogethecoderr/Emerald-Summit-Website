@@ -47,8 +47,8 @@ export default function VersesPage() {
   return (
     <AppShell>
       <DisciplinesExplorer
-        header={({ sub, toggle }) => (
-          <PageHeader label="Emerald Summit 2027" title="Disciplines" sub={sub} actions={toggle} />
+        header={({ sub }) => (
+          <PageHeader label="Emerald Summit 2027" title="Disciplines" sub={sub} />
         )}
       />
     </AppShell>
@@ -61,8 +61,8 @@ function PublicDisciplines() {
       <LandingNav />
       <main id="main" className="mx-auto w-full max-w-[1400px] px-4 pb-16 pt-10 sm:px-6 lg:px-8">
         <DisciplinesExplorer
-          header={({ sub, toggle }) => (
-            <PageHeader label="Emerald Summit 2027" title="Disciplines" sub={sub} actions={toggle} />
+          header={({ sub }) => (
+            <PageHeader label="Emerald Summit 2027" title="Disciplines" sub={sub} />
           )}
         />
       </main>

@@ -11,7 +11,7 @@ const DisciplinesExplorer = lazyPage(() => import('../components/verse/Disciplin
  * The landing page's Disciplines section: the app's own Disciplines tab
  * (panels and calendar), open to everyone. Visitors open any discipline or
  * track without signing in; "Add to my day" asks them to sign up first and
- * brings them back to that track when they are done. Above the panels, a
+ * brings them back to that track when they are done. Below the panels, a
  * diagram says how disciplines, tracks and your own schedule fit together.
  */
 export default function LandingDisciplines() {
@@ -26,23 +26,20 @@ export default function LandingDisciplines() {
             </>
           }
         >
-          <DisciplinesExplorer header={({ sub, toggle }) => <Intro sub={sub}>{toggle}</Intro>} />
+          <DisciplinesExplorer header={({ sub }) => <Intro sub={sub} />} />
         </Suspense>
+        <HowTheSummitWorks audience="visitor" className="lp-how" />
       </div>
     </section>
   );
 }
 
-/** The heading, the diagram, then the line and view switch that go with the panels under them. */
-function Intro({ sub, children }: { sub: string; children?: React.ReactNode }) {
+/** The heading, and the line that goes with the panels under it. */
+function Intro({ sub }: { sub: string }) {
   return (
-    <>
+    <div id={CALENDAR_ID} className="lp-head">
       <h2 id="disciplines-title">Disciplines</h2>
-      <HowTheSummitWorks audience="visitor" className="lp-how" />
-      <div id={CALENDAR_ID} className="lp-head lp-head--row">
-        <p className="lead">{sub}</p>
-        {children}
-      </div>
-    </>
+      <p className="lead">{sub}</p>
+    </div>
   );
 }
