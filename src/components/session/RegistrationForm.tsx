@@ -45,6 +45,8 @@ export default function RegistrationForm({
   editing = false,
   initialProject = null,
   initialAnswers = {},
+  progress,
+  onSpectate,
   onCancel,
   onSubmit,
 }: {
@@ -53,6 +55,10 @@ export default function RegistrationForm({
   editing?: boolean;
   initialProject?: MyProject | null;
   initialAnswers?: Record<string, string>;
+  /** "1 of 2", when sign-up asks several tracks in a row. */
+  progress?: string;
+  /** Offers spectating instead, for someone with no project yet (sign-up). */
+  onSpectate?: () => void;
   onCancel: () => void;
   onSubmit: (result: RegistrationFormResult) => void;
 }) {
@@ -161,7 +167,7 @@ export default function RegistrationForm({
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{editing ? 'Edit my registration' : 'Register'}</DialogTitle>
-          <DialogDescription>{session.title}</DialogDescription>
+          <DialogDescription>{progress ? `${session.title} · ${progress}` : session.title}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-5">
@@ -278,6 +284,9 @@ export default function RegistrationForm({
         </div>
 
         <DialogFooter>
+          {onSpectate && (
+            <Button type="button" variant="ghost" className="sm:mr-auto" onClick={onSpectate}>Spectate instead</Button>
+          )}
           <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
           <Button type="button" disabled={lookingUp} onClick={submit} className="bg-emerald text-white hover:bg-emerald-deep">
             {editing ? 'Save changes' : 'Confirm and add'}

@@ -1,23 +1,25 @@
 // "How the Summit works" (Dec 22, 2026): a three-step diagram for people new
 // to the Summit. Choose a discipline, choose some tracks, make your own
 // schedule, with an arrow from each to the next. The little pictures use the
-// real disciplines and tracks in their own colors. Shown in the landing
-// page's Disciplines section and at the top of the expert's Pick your tracks.
+// real disciplines and tracks in their own colors. The tracks step explains
+// participating and spectating, except to experts and spectators, who have no
+// such choice. Shown in the landing page's Disciplines section and at the top
+// of Pick your tracks at sign-up.
 // Its arrows, numbers and outline stay emerald whatever the discipline.
 // Three across on wide screens; on phones the steps stack, picture on the left.
 import { Fragment, type ReactNode } from 'react';
-import { Check } from '@/components/icons';
+import { Check, Eye, User } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import { useTheme } from '../context/ThemeContext';
 import { USER_DISCIPLINES } from '../models/disciplines';
-import { HOW_IT_WORKS_TITLE, howExample, howSteps, type HowExample } from '../models/howItWorks';
+import { HOW_IT_WORKS_TITLE, howExample, howSteps, type HowAudience, type HowExample } from '../models/howItWorks';
 import { MOCK_SESSIONS } from '../models/sessions';
 import { rgba, vibeFor } from '../models/verseVibes';
 
 export default function HowTheSummitWorks({
   audience, discipline, current, className,
 }: {
-  audience: 'visitor' | 'expert';
+  audience: HowAudience;
   /** The discipline the pictures use; the first with tracks when left out. */
   discipline?: string | null;
   /** The step they are on (1 to 3), during sign-up. */
@@ -26,7 +28,7 @@ export default function HowTheSummitWorks({
 }) {
   const steps = howSteps(audience);
   const example = howExample(MOCK_SESSIONS, discipline);
-  const pictures = [<DisciplinesPicture key="d" example={example} />, <TracksPicture key="t" example={example} />, <SchedulePicture key="s" example={example} />];
+  const pictures = [<DisciplinesPicture key="d" example={example} />, <TracksPicture key="t" example={example} joins={steps[1].joins != null} />, <SchedulePicture key="s" example={example} />];
   const Title = audience === 'visitor' ? 'h3' : 'h2';
   return (
     <section aria-labelledby="how-it-works" className={className}>
@@ -48,6 +50,16 @@ export default function HowTheSummitWorks({
                     <span className="text-emerald">{i + 1}.</span> {step.title}
                   </p>
                   <p className="mt-1 max-w-[38ch] text-sm leading-relaxed text-muted-foreground lg:text-[15px]">{step.text}</p>
+                  {step.joins && (
+                    <div className="mt-2 max-w-[38ch] space-y-1.5 text-sm leading-relaxed text-muted-foreground lg:text-[15px]">
+                      {step.joins.map((j) => (
+                        <p key={j.type} className="flex gap-2">
+                          <JoinIcon type={j.type} className="mt-[3px] h-4 w-4 shrink-0 text-emerald" />
+                          <span><strong className="font-semibold text-foreground">{j.title}:</strong> {j.text}</span>
+                        </p>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </li>
             </Fragment>
@@ -107,14 +119,21 @@ function DisciplinesPicture({ example }: { example: HowExample }) {
   );
 }
 
-/** A few of the chosen discipline's tracks, two of them ticked. */
-function TracksPicture({ example }: { example: HowExample }) {
+function JoinIcon({ type, className }: { type: 'participant' | 'spectator'; className?: string }) {
+  const Icon = type === 'participant' ? User : Eye;
+  return <Icon aria-hidden className={className} />;
+}
+
+/** A few of the chosen discipline's tracks, two of them ticked: one to participate in, one to spectate. */
+function TracksPicture({ example, joins }: { example: HowExample; joins: boolean }) {
   const { theme } = useTheme();
   const vibe = vibeFor(example.discipline?.name, theme);
-  const rows = example.tracks.length > 0 ? example.tracks : [{ session: null, ticked: true }, { session: null, ticked: true }, { session: null, ticked: false }];
+  const rows = example.tracks.length > 0 ? example.tracks : [
+    { session: null, ticked: true, join: 'participant' as const }, { session: null, ticked: true, join: 'spectator' as const }, { session: null, ticked: false, join: null },
+  ];
   return (
     <div className="flex h-full flex-col justify-center gap-1.5 lg:gap-2">
-      {rows.map(({ session, ticked }, i) => (
+      {rows.map(({ session, ticked, join }, i) => (
         <div
           key={session?.id ?? i}
           className="flex min-h-0 max-h-10 min-w-0 flex-1 items-center gap-1.5 rounded-md px-1.5 lg:gap-2 lg:rounded-lg lg:px-2.5"
@@ -127,6 +146,12 @@ function TracksPicture({ example }: { example: HowExample }) {
             {ticked && <Check className="h-2.5 w-2.5 lg:h-3 lg:w-3" />}
           </span>
           <Words text={session?.title} color={vibe.textDim} />
+          {joins && join && (
+            <span className="ml-auto flex shrink-0 items-center gap-1 text-[11px] font-bold" style={{ color: vibe.accent }}>
+              <JoinIcon type={join} className="h-3 w-3 lg:h-3.5 lg:w-3.5" />
+              <span className="hidden xl:inline">{join === 'participant' ? 'Participate' : 'Spectate'}</span>
+            </span>
+          )}
         </div>
       ))}
     </div>

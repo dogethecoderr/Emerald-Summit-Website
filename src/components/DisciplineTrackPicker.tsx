@@ -4,12 +4,15 @@
 // a check, and the other disciplines' tracks one click away. When their
 // answers point to no single discipline, it asks which fits them first
 // (DisciplineChoices). The rules for full and same-time tracks are
-// trackBlock's, shared with the admins' ExpertTrackPicker.
+// trackBlock's, shared with the admins' ExpertTrackPicker. PickTracksPage uses
+// it for every other role, where a ticked track also has a Participate or
+// Spectate switch (rules.joinOf).
 import { Checkbox } from '@/components/ui/checkbox';
-import { ArrowLeftRight, CheckCircle2, ChevronDown, Lock } from '@/components/icons';
+import { ArrowLeftRight, CheckCircle2, ChevronDown, Eye, Lock, User } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import type { DisciplineInfo } from '../models/disciplines';
 import { trackBlock, trackGroups, trackTimeLabel } from '../models/expertTracks';
+import type { JoinType, TrackJoin } from '../models/pickTracks';
 import type { Session } from '../models/sessions';
 import { rgba, vibeFor, type VerseVibe } from '../models/verseVibes';
 import { TBD } from '../services/siteSwitches';
@@ -27,10 +30,23 @@ interface TrackRules {
   held?: Set<string>;
   conflictsOn: boolean;
   showTimes: boolean;
+  /** Tracks already on their day, which this page leaves alone. */
+  onDay?: Set<string>;
+  /** How a ticked track is joined, for roles that choose. Shows the switch. */
+  joinOf?: (id: string) => TrackJoin | undefined;
+  onJoin?: (id: string, type: JoinType) => void;
 }
 
 /** The discipline the page is open in: its world moving behind its name, tagline and why it was picked. */
-export function DisciplineHero({ discipline, why, onChange }: { discipline: DisciplineInfo; why: string | null; onChange: () => void }) {
+export function DisciplineHero({
+  discipline, why, onChange, eyebrow = 'Your discipline', changeLabel = 'Not your discipline? Choose another',
+}: {
+  discipline: DisciplineInfo;
+  why: string | null;
+  onChange: () => void;
+  eyebrow?: string;
+  changeLabel?: string;
+}) {
   const { theme } = useTheme();
   const vibe = vibeFor(discipline.name, theme);
   return (
@@ -53,7 +69,7 @@ export function DisciplineHero({ discipline, why, onChange }: { discipline: Disc
           className="relative w-fit rounded-full px-3 py-1 text-xs font-bold"
           style={{ color: vibe.accent, background: rgba(vibe.accent, 0.16), boxShadow: `inset 0 0 0 1px ${rgba(vibe.accent, 0.4)}` }}
         >
-          Your discipline
+          {eyebrow}
         </span>
         <h2 className="relative mt-3 font-display text-4xl font-extrabold tracking-tight sm:text-5xl">{discipline.label}</h2>
         {discipline.description && (
@@ -70,7 +86,7 @@ export function DisciplineHero({ discipline, why, onChange }: { discipline: Disc
         onClick={onChange}
         className="mt-2 inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground"
       >
-        <ArrowLeftRight className="h-4 w-4" /> Not your discipline? Choose another
+        <ArrowLeftRight className="h-4 w-4" /> {changeLabel}
       </button>
     </div>
   );
@@ -78,8 +94,9 @@ export function DisciplineHero({ discipline, why, onChange }: { discipline: Disc
 
 /** "Which discipline fits you best?": each discipline as a card in its colors and world. */
 export function DisciplineChoices({
-  disciplines, fits, current, pickedIn, onChoose, onBack,
+  title = 'Which discipline fits you best?', disciplines, fits, current, pickedIn, onChoose, onBack,
 }: {
+  title?: string;
   disciplines: DisciplineInfo[];
   /** Disciplines the expert's answers fit (several, so it asks), listed first. */
   fits: string[];
@@ -92,7 +109,7 @@ export function DisciplineChoices({
   const ordered = [...disciplines.filter((d) => fits.includes(d.name)), ...disciplines.filter((d) => !fits.includes(d.name))];
   return (
     <section className="space-y-5" aria-labelledby="discipline-choice">
-      <h2 id="discipline-choice" className="font-display text-2xl font-bold tracking-tight">Which discipline fits you best?</h2>
+      <h2 id="discipline-choice" className="font-display text-2xl font-bold tracking-tight">{title}</h2>
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {ordered.map((d, i) => {
           const vibe = vibeFor(d.name, theme);
@@ -160,42 +177,83 @@ function TrackCards({ discipline, rules, onToggle }: { discipline: DisciplineInf
 
 function TrackCard({ session: s, vibe, rules, onToggle }: { session: Session; vibe: VerseVibe; rules: TrackRules; onToggle: (id: string, on: boolean) => void }) {
   const checked = rules.picked.has(s.id);
-  const block = trackBlock(s, rules);
+  const block = rules.onDay?.has(s.id) ? 'Already on your day' : trackBlock(s, rules);
+  const join = checked ? rules.joinOf?.(s.id) : undefined;
   const label = rules.showTimes ? trackTimeLabel(s) : null;
   const [start, end] = label ? label.split(' – ') : [null, null];
   const [startTime, startPeriod] = start ? start.split(' ') : [TBD, ''];
   return (
-    <label
-      className={cn('flex h-full items-center gap-3 rounded-2xl px-4 py-3 transition-[background-color,box-shadow] duration-200', block ? 'cursor-not-allowed opacity-55' : 'cursor-pointer')}
+    <div
+      className={cn('h-full rounded-2xl transition-[background-color,box-shadow] duration-200', block && 'opacity-55')}
       style={{
         background: checked ? `linear-gradient(0deg, ${rgba(vibe.accent, 0.14)}, ${rgba(vibe.accent, 0.14)}), ${vibe.surface}` : vibe.surface,
         color: vibe.text,
         boxShadow: `inset 0 0 0 ${checked ? 1.5 : 1}px ${checked ? vibe.accent : rgba(vibe.accent, block ? 0.1 : 0.22)}`,
       }}
     >
-      <span className="w-14 shrink-0">
-        <span className="block font-display text-lg font-extrabold leading-tight" style={{ color: checked ? vibe.accent : vibe.text }}>{startTime}</span>
-        {startPeriod && <span className="block text-[11px]" style={{ color: vibe.textDim }}>{startPeriod}</span>}
-      </span>
-      <span aria-hidden className="h-9 w-px shrink-0" style={{ background: rgba(vibe.accent, 0.25) }} />
-      <span className="min-w-0 flex-1">
-        <span className="block text-[15px] font-semibold leading-snug">{s.title}</span>
-        <span className="mt-0.5 block text-[13px] leading-snug" style={{ color: vibe.textDim }}>
-          {block ?? (end ? `Until ${end}` : 'Time to be announced')}
+      <label className={cn('flex items-center gap-3 px-4 py-3', !join && 'h-full', block ? 'cursor-not-allowed' : 'cursor-pointer')}>
+        <span className="w-14 shrink-0">
+          <span className="block font-display text-lg font-extrabold leading-tight" style={{ color: checked ? vibe.accent : vibe.text }}>{startTime}</span>
+          {startPeriod && <span className="block text-[11px]" style={{ color: vibe.textDim }}>{startPeriod}</span>}
         </span>
-      </span>
-      {block && !checked
-        ? <Lock aria-hidden className="h-4 w-4 shrink-0" style={{ color: vibe.textDim }} />
-        : null}
-      <Checkbox
-        checked={checked}
-        disabled={block != null}
-        onCheckedChange={(v) => onToggle(s.id, v === true)}
-        aria-label={s.title}
-        className={cn('h-6 w-6 shrink-0 rounded-full', block && !checked && 'sr-only')}
-        style={{ borderColor: rgba(vibe.accent, checked ? 1 : 0.55), background: checked ? vibe.accent : 'transparent', color: vibe.background }}
-      />
-    </label>
+        <span aria-hidden className="h-9 w-px shrink-0" style={{ background: rgba(vibe.accent, 0.25) }} />
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] font-semibold leading-snug">{s.title}</span>
+          <span className="mt-0.5 block text-[13px] leading-snug" style={{ color: vibe.textDim }}>
+            {block ?? (end ? `Until ${end}` : 'Time to be announced')}
+          </span>
+        </span>
+        {block && !checked
+          ? <Lock aria-hidden className="h-4 w-4 shrink-0" style={{ color: vibe.textDim }} />
+          : null}
+        <Checkbox
+          checked={checked}
+          disabled={block != null}
+          onCheckedChange={(v) => onToggle(s.id, v === true)}
+          aria-label={s.title}
+          className={cn('h-6 w-6 shrink-0 rounded-full', block && !checked && 'sr-only')}
+          style={{ borderColor: rgba(vibe.accent, checked ? 1 : 0.55), background: checked ? vibe.accent : 'transparent', color: vibe.background }}
+        />
+      </label>
+      {join && <JoinSwitch title={s.title} join={join} vibe={vibe} onJoin={(type) => rules.onJoin?.(s.id, type)} />}
+    </div>
+  );
+}
+
+const JOIN_OPTIONS: { type: JoinType; label: string; icon: typeof User }[] = [
+  { type: 'participant', label: 'Participate', icon: User },
+  { type: 'spectator', label: 'Spectate', icon: Eye },
+];
+
+/** Participate or Spectate, under a ticked track. Where they can't participate, the reason. */
+function JoinSwitch({ title, join, vibe, onJoin }: { title: string; join: TrackJoin; vibe: VerseVibe; onJoin: (type: JoinType) => void }) {
+  return (
+    <div className="px-4 pb-3.5">
+      <div role="radiogroup" aria-label={`How to join ${title}`} className="flex gap-1 rounded-xl p-1" style={{ background: rgba(vibe.accent, 0.12) }}>
+        {JOIN_OPTIONS.map(({ type, label, icon: Icon }) => {
+          const on = join.type === type;
+          const off = type === 'participant' && join.block != null;
+          return (
+            <button
+              key={type}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              disabled={off}
+              onClick={() => onJoin(type)}
+              className={cn(
+                'flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-lg px-2 text-[13px] font-bold outline-none transition-colors duration-200 focus-visible:ring-2',
+                off && 'cursor-not-allowed opacity-45',
+              )}
+              style={{ background: on ? vibe.accent : 'transparent', color: on ? vibe.background : vibe.text, ['--tw-ring-color' as string]: vibe.accent }}
+            >
+              <Icon aria-hidden className="h-4 w-4" /> {label}
+            </button>
+          );
+        })}
+      </div>
+      {join.block && <p className="mt-1.5 text-[13px] leading-snug" style={{ color: vibe.textDim }}>{join.block}</p>}
+    </div>
   );
 }
 

@@ -2,9 +2,9 @@ import type { ReactNode } from 'react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import ProfileSetupPage from '../../pages/ProfileSetupPage';
-import { CODE_OF_CONDUCT } from '../../models/codeOfConduct';
+import { agreementFor, CODE_OF_CONDUCT } from '../../models/codeOfConduct';
 import { SCHOOL_PICKER_ORDER } from '../../models/schools';
 
 // Sign-up with Archie, through the real page: the same questions and wording
@@ -196,4 +196,54 @@ test('after Archie, the Code of Conduct shows on its own', () => {
   expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
   expect(screen.getByRole('checkbox', { name: CODE_OF_CONDUCT.checkbox })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Agree and continue' })).toBeInTheDocument();
+});
+
+test.each([
+  ['participant', 'Pick tracks page'],
+  ['attendee', 'Pick tracks page'],
+  ['volunteer', 'Pick tracks page'],
+  ['expert', 'Home page'],
+])('once a new %s agrees to the Code of Conduct, sign-up goes on to: %s', async (role, page) => {
+  state.role = role;
+  state.details = { school: 'Emerald High School', grade: '10', phone: '9255550100', title: 'Engineer', company: 'Lab', expertise: 'Robotics', bio: 'Builds robots.' };
+  state.conduct = { code_of_conduct_version: null };
+  // The server's copy after each save.
+  state.save.mockImplementation(async () => { state.onboarding = false; });
+  const user = userEvent.setup();
+  render(
+    <MemoryRouter initialEntries={['/profile']}>
+      <Routes>
+        <Route path="/profile" element={<ProfileSetupPage />} />
+        <Route path="/pick-tracks" element={<p>Pick tracks page</p>} />
+        <Route path="/home" element={<p>Home page</p>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  while (screen.queryByRole('progressbar')) await next(user);
+  await user.click(screen.getByRole('checkbox', { name: agreementFor(role).checkbox }));
+  const photo = screen.queryAllByRole('radio');
+  if (photo.length) await user.click(photo[0]);
+  await user.click(screen.getByRole('button', { name: 'Agree and continue' }));
+  expect(await screen.findByText(page)).toBeInTheDocument();
+});
+
+test('an account from before that only agrees to the Code of Conduct goes Home', async () => {
+  state.onboarding = false;
+  state.name = 'Maya Chen';
+  state.details = { school: 'Emerald High School', grade: '10' };
+  state.conduct = { code_of_conduct_version: null };
+  const user = userEvent.setup();
+  render(
+    <MemoryRouter initialEntries={['/profile']}>
+      <Routes>
+        <Route path="/profile" element={<ProfileSetupPage />} />
+        <Route path="/home" element={<p>Home page</p>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  await user.click(screen.getByRole('checkbox', { name: CODE_OF_CONDUCT.checkbox }));
+  const photo = screen.queryAllByRole('radio');
+  if (photo.length) await user.click(photo[0]);
+  await user.click(screen.getByRole('button', { name: 'Agree and continue' }));
+  expect(await screen.findByText('Home page')).toBeInTheDocument();
 });

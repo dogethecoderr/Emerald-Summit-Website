@@ -374,6 +374,12 @@ export function participationGradeBlock(grade: unknown, allowEighthGraders: bool
   return 'middle_school_not_allowed';
 }
 
+/** Why Participate is greyed out for a middle schooler, where someone chooses how to join. */
+export const GRADE_BLOCK_CHOICE_TEXT: Record<GradeBlock, string> = {
+  eighth_grade_not_allowed: "This track isn't open to 8th graders. You can spectate it.",
+  middle_school_not_allowed: 'Participating is for high schoolers. You can spectate.',
+};
+
 /**
  * True for a participant whose grade is 8. They can participate only in
  * sessions that allow 8th graders, which the session lists mark for them.

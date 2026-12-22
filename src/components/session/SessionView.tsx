@@ -21,6 +21,7 @@ import { disciplineByName } from '../../models/disciplines';
 import { rgba, vibeFor } from '../../models/verseVibes';
 import {
   addModesForRole,
+  GRADE_BLOCK_CHOICE_TEXT,
   conflictMessage,
   participationLimitMessage,
   formatDeadline,
@@ -32,7 +33,6 @@ import {
   isEighthGradeParticipant,
   STATUS_LABEL,
   type AddMode,
-  type GradeBlock,
   type MyProject,
   type ParticipationType,
   type TeamMember,
@@ -69,12 +69,6 @@ import SignUpToAddDialog from './SignUpToAddDialog';
 import { REGISTRATION_CLOSED_MESSAGE, TBD, useSiteSwitches } from '../../services/siteSwitches';
 import { awaitingBeamentorVerification } from '../../models/beamentor';
 import { SCHEDULE_CONFLICT_MESSAGE, useScheduleConflict } from '../../hooks/useScheduleConflict';
-
-/** Why Participate is greyed out for a middle schooler, in the chooser. */
-const GRADE_BLOCK_CHOICE_TEXT: Record<GradeBlock, string> = {
-  eighth_grade_not_allowed: "This track isn't open to 8th graders. You can spectate it.",
-  middle_school_not_allowed: 'Participating is for high schoolers. You can spectate.',
-};
 
 const MODE_TEXT: Record<AddMode, { title: string; blurb: string; icon: typeof Plus }> = {
   participate: { title: 'Participate', blurb: "Join in and take part. You'll tell us about your project first.", icon: User },

@@ -12,6 +12,8 @@
 // per screen like the app (components/ArchieSignUp.tsx). Its answers are
 // saved first; the Code of Conduct then shows on its own, as in the app.
 // ARCHIE_SIGN_UP false brings back the one-page form.
+// A new account then goes on to Pick your tracks (models/pickTracks.ts
+// afterSignUpPath); one that only came to add something missing goes Home.
 import { useEffect, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Info, Mail, User } from '@/components/icons';
@@ -23,6 +25,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 import ExpertPhotoInput from '../components/ExpertPhotoInput';
 import ArchieSignUp, { ARCHIE_SIGN_UP } from '../components/ArchieSignUp';
 import { needsBeamentor, tracksBeamentor } from '../models/beamentor';
+import { pendingReturn } from '../lib/returnAfterSignUp';
+import { afterSignUpPath } from '../models/pickTracks';
 import { changeRole, roleChangedPath } from '../services/roleChange';
 
 const SECTION_HEADING = 'font-display text-2xl font-bold tracking-tight';
@@ -75,6 +79,8 @@ export default function ProfileSetupPage() {
   const [photoConsent, setPhotoConsent] = useState<boolean | null>(null);
   const [agreed, setAgreed] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
+  // This visit is the account's sign-up, so it ends on Pick your tracks.
+  const [signingUp, setSigningUp] = useState(false);
 
   // After Change role, the questions are the new role's, saved on Continue.
   const roleName = changedTo ?? (profile?.role as string | undefined);
@@ -100,9 +106,10 @@ export default function ProfileSetupPage() {
   }, [profile, loadingProfile, prefilled, session]);
 
   if (!loadingProfile && session == null) return <Navigate to="/home" replace />;
+  const nextPath = signingUp || onboarding ? afterSignUpPath(roleName, pendingReturn() != null) : '/home';
   // Nothing to ask: go on into the site.
   if (!loadingProfile && session != null && !onboarding && !gate && !roleChanged && !conductDue) {
-    return <Navigate to="/home" replace />;
+    return <Navigate to={nextPath} replace />;
   }
 
   // The gate asks only for what's missing, like the app's phone and grade
@@ -144,7 +151,7 @@ export default function ProfileSetupPage() {
       try {
         await agreeToCodeOfConduct(agreement.version, media ? photoConsent : null);
         await refreshProfile();
-        navigate('/home', { replace: true });
+        navigate(nextPath, { replace: true });
       } catch {
         setError("Couldn't save that. Check your connection and try again.");
       } finally {
@@ -176,11 +183,12 @@ export default function ProfileSetupPage() {
     try {
       const out = Object.fromEntries(fields.map((f) => [f.key, answers[f.key] ?? '']));
       if (askPhoto) out.photo_url = answers.photo_url ?? '';
+      if (onboarding) setSigningUp(true);
       await saveProfileDetails(gateOnly ? (profile?.name as string) ?? name : name, out, onboarding);
       if (askConduct) await agreeToCodeOfConduct(agreement.version, media ? photoConsent : null);
       await refreshProfile();
       if (switching) toast.success(`You’re now ${/^[aeiou]/i.test(label) ? 'an' : 'a'} ${label}.`);
-      navigate('/home', { replace: true });
+      navigate(nextPath, { replace: true });
     } catch {
       if (switching) await refreshProfile().catch(() => {});
       setError(gate === 'phone' && gateOnly ? 'Could not save your number. Please try again.' : 'Could not save your profile. Please try again.');
@@ -227,6 +235,7 @@ export default function ProfileSetupPage() {
             initialAnswers={answers}
             onFinish={async (n, out) => {
               await saveProfileDetails(n, out, true);
+              setSigningUp(true);
               // Now the Code of Conduct shows on its own, or the site opens.
               await refreshProfile();
             }}

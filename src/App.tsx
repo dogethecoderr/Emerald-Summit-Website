@@ -11,6 +11,7 @@ import { lazyPage } from './lib/staleBuild';
 // for pages most visitors never open.
 import WelcomePage from './pages/WelcomePage';
 import { KEYNOTE_PATH } from './models/keynote';
+import { PICK_TRACKS_PATH } from './models/pickTracks';
 
 const HomePage = lazyPage(() => import('./pages/HomePage'));
 const LoginPage = lazyPage(() => import('./pages/LoginPage'));
@@ -30,6 +31,7 @@ const ExpertApprovalsPage = lazyPage(() => import('./pages/ExpertApprovalsPage')
 const TeamProfilesPage = lazyPage(() => import('./pages/TeamProfilesPage'));
 const BeAMentorPage = lazyPage(() => import('./pages/BeAMentorPage'));
 const ExpertTracksPage = lazyPage(() => import('./pages/ExpertTracksPage'));
+const PickTracksPage = lazyPage(() => import('./pages/PickTracksPage'));
 const RoomsPage = lazyPage(() => import('./pages/RoomsPage'));
 const MetricsPage = lazyPage(() => import('./pages/MetricsPage'));
 const SummitFollowupPage = lazyPage(() => import('./pages/SummitFollowupPage'));
@@ -95,6 +97,7 @@ export default function App() {
           <Route path="/admin/team" element={<TeamProfilesPage />} />
           <Route path="/expert/beamentor" element={<BeAMentorPage />} />
           <Route path="/expert/tracks" element={<ExpertTracksPage />} />
+          <Route path={PICK_TRACKS_PATH} element={<PickTracksPage />} />
           <Route path="/admin/rooms" element={<RoomsPage />} />
           <Route path="/admin/metrics" element={<MetricsPage />} />
           <Route path="/admin/photo-permission" element={<PhotoPermissionPage />} />
