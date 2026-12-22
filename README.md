@@ -413,7 +413,9 @@ Tickets come in two categories, bugs and feedback (`bug_reports.kind`). Profile 
 
 **Backend status (Nov 14, 2026):** `bug_reports_setup.sql` is run and `bug-report-email` is deployed with `BUG_REPORT_TO` set (`SITE_URL` is set too but no longer read, since Nov 22, 2026); Resend is set up and every Resend email, sign-in codes included, comes from Emerald Summit '27 App <`app@ehsacademics.org`> (SMTP settings and `BUG_REPORT_FROM`, set Nov 14, 2026). Test reports: Bug #1 and Bug #2 from `admin@ehs.org` (resolved) and Bug #3 (copy emailed).
 
-**New Resend account (in progress, Dec 22, 2026):** email is moving to a new Resend account on the Pro plan (50,000 emails a month, no daily cap). Bug report emails and sign-in codes share that quota. The new key goes in two places in Supabase: the `RESEND_API_KEY` secret (bug reports) and the Auth SMTP password (sign-in codes). The website never holds it, so nothing changes in Vercel. The sender stays `app@ehsacademics.org`. Not switched yet; steps and status are in the app repo's SUPABASE.md §3d.
+**New Resend account (Dec 22, 2026):** email goes through a new Resend account on the Pro plan (50,000 emails a month, no daily cap). Bug report emails and sign-in codes share that quota. Its keys live only in Supabase: the `RESEND_API_KEY` secret (bug reports) and the Auth SMTP password (sign-in codes). The website never holds them, so nothing changed in Vercel. The sender is still `app@ehsacademics.org`. A sign-in code sent through it arrived the same day. Steps and what's left: app repo, SUPABASE.md §3d.
+
+**Reports failed from Nov 23 to Dec 22, 2026.** Sending a report or feedback failed for everyone, on the website and in the app, and nothing was saved: the function that attaches account details still read `sessions.track`, a column dropped on Nov 23. Fixed in the database (`bug_report_snapshot_fix.sql`, app repo), so no new build was needed.
 
 **Testing locally against the shared backend:** put `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in `.env.local` (gitignored) and sign in with a test account (`admin@ehs.org` and the others on `@ehs.org`). The test password is never written in the repo.
 
@@ -530,7 +532,7 @@ On the sign-in page:
 - **Continue with Google** is the primary action, with the volunteer/admin list note right under it.
 - **Expert** has **Continue with LinkedIn** first, above Google and email (see **Expert sign-up and BeAMentor clearance**). No other role sees it.
 - **Test accounts** get a password box instead of a code (see **Test accounts**).
-- **The emailed code is off on the role pages** (since Dec 20, 2026; `isEmailCodeSignInEnabled` in `src/lib/emailCodeSignIn.ts`), while email moves to a new Resend account. They show only Google, plus LinkedIn for experts. Organizer sign in keeps the email box either way. It comes back once a code sent through the new account has arrived: set the switch to `true` and push, and change the app's `kEmailCodeSignIn` at the same time. Steps: app repo, SUPABASE.md §3d.
+- **Email code** is offered on every role page again since Dec 22, 2026. It was off from Dec 20 while email moved to a new Resend account. To hide it again (say, if codes stop arriving), set `isEmailCodeSignInEnabled` in `src/lib/emailCodeSignIn.ts` to `false` and push: the role pages then show only Google, plus LinkedIn for experts. Organizer sign in keeps the email box either way, because test accounts use it. The app's matching switch is `kEmailCodeSignIn`.
 
 Small screens drop the aside and show the logo above the form.
 
