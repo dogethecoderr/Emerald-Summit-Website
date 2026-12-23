@@ -1,5 +1,9 @@
 // Expert verification for admins. Every expert in the app has ticked that they
 // submitted BeAMentor, so there are two tabs: not verified and verified.
+// Under Not verified, "No BeAMentor yet" lists the experts who finished their
+// profile and stopped at that step (fetch_expert_requests: still pending,
+// since ticking the box approves them). There is nothing to verify yet, so
+// those cards only say who they are and how to reach them.
 //
 // An admin checks two things, separately (since Dec 20, 2026):
 // - Verify: their profile and details look legit. Verify and Decline call
@@ -51,12 +55,12 @@ import { formatDeadline } from '../models/registration';
 import { removeOtherExpertPhotos } from '../services/auth';
 import {
   ADMIN_EXPERT_KEYS, editExpert, fetchExpertDashboard, fetchExpertRequests, fetchExpertTracks, markExpertQueueSeen,
-  reviewExpert, setBeamentorCleared, type ExpertDashboardRow, type ExpertStage, type ExpertTrackRef,
+  reviewExpert, setBeamentorCleared, type ExpertDashboardRow, type ExpertRequest, type ExpertStage, type ExpertTrackRef,
 } from '../services/organizer';
 import { cn } from '@/lib/utils';
 
 const TABS: { stage: ExpertStage; label: string; empty: string }[] = [
-  { stage: 'not_verified', label: 'Not verified', empty: 'Every expert is verified.' },
+  { stage: 'not_verified', label: 'Not verified', empty: 'Every expert who submitted BeAMentor is verified.' },
   { stage: 'verified', label: 'Verified', empty: 'No experts verified yet.' },
 ];
 
@@ -79,6 +83,7 @@ export default function ExpertApprovalsPage() {
   const { ready, redirect } = useRequireRole(['admin']);
   const { refreshProfile } = useAuth();
   const [experts, setExperts] = useState<ExpertDashboardRow[] | null>(null);
+  const [pending, setPending] = useState<ExpertRequest[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<ExpertStage>('not_verified');
   const [declining, setDeclining] = useState<ExpertDashboardRow | null>(null);
@@ -92,6 +97,7 @@ export default function ExpertApprovalsPage() {
   const load = useCallback(() => {
     setError(null);
     loadExperts().then(setExperts).catch(() => setError("Couldn't load the experts."));
+    fetchExpertRequests().then(setPending).catch(() => setPending([]));
     fetchExpertTracks().then(setTracks).catch(() => setTracks(null));
   }, []);
   useEffect(() => {
@@ -164,6 +170,10 @@ export default function ExpertApprovalsPage() {
 
   const shown = (experts ?? []).filter((e) => e.stage === tab);
   const current = TABS.find((t) => t.stage === tab)!;
+  // Not anyone already on a card (the old pending list is the same people).
+  const noBeamentor = tab === 'not_verified' && experts != null && !error
+    ? pending.filter((p) => !experts.some((e) => e.userId === p.userId))
+    : [];
 
   return (
     <AppShell>
@@ -254,6 +264,8 @@ export default function ExpertApprovalsPage() {
             </div>
           </article>
         ))}
+
+        {noBeamentor.length > 0 && <NoBeamentorYet experts={noBeamentor} />}
       </div>
       {editing && <EditExpertDialog row={editing} onClose={() => setEditing(null)} onSaved={saved} />}
       {editingTracks && (
@@ -287,6 +299,36 @@ export default function ExpertApprovalsPage() {
         </DialogContent>
       </Dialog>
     </AppShell>
+  );
+}
+
+/** Experts who stopped at the BeAMentor step, so an organizer can follow up. */
+function NoBeamentorYet({ experts }: { experts: ExpertRequest[] }) {
+  return (
+    <section aria-labelledby="no-beamentor" className="space-y-3 pt-4">
+      <div>
+        <h2 id="no-beamentor" className="font-semibold">
+          No BeAMentor yet<span className="ml-1.5 text-xs font-medium text-muted-foreground">{experts.length}</span>
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          They finished their profile but have not ticked that they submitted BeAMentor. They cannot pick tracks until they do.
+        </p>
+      </div>
+      {experts.map((r) => (
+        <article key={r.userId} className="rounded-2xl border border-dashed border-border p-4">
+          <h3 className="font-semibold">{r.fullName || 'No name given'}</h3>
+          {r.expertise && <p className="text-sm text-emerald">{r.expertise}</p>}
+          <p className="mt-1.5 flex min-w-0 items-center gap-2 text-sm">
+            <Mail className="h-4 w-4 shrink-0 text-muted-foreground" />
+            <a href={`mailto:${r.email}`} className="truncate hover:underline">{r.email}</a>
+          </p>
+          {r.phone && <p className="mt-1 flex items-center gap-2 text-sm"><Phone className="h-4 w-4 text-muted-foreground" /> {r.phone}</p>}
+          {r.requestedAt && (
+            <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground"><Clock className="h-3.5 w-3.5" /> Signed up {when(r.requestedAt)}</p>
+          )}
+        </article>
+      ))}
+    </section>
   );
 }
 

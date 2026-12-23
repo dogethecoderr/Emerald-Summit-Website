@@ -13,6 +13,7 @@ const state = vi.hoisted(() => ({
   refresh: vi.fn(),
   mark: vi.fn(),
   dashboard: vi.fn(),
+  requests: vi.fn(),
   review: vi.fn(),
   updateUser: vi.fn(),
   edit: vi.fn(),
@@ -51,7 +52,7 @@ vi.mock('../../services/auth', () => ({
 }));
 vi.mock('../../services/organizer', () => ({
   fetchExpertDashboard: () => state.dashboard(),
-  fetchExpertRequests: async () => [],
+  fetchExpertRequests: async () => state.requests() ?? [],
   markExpertQueueSeen: async () => {},
   reviewExpert: (id: string, approve: boolean) => state.review(id, approve),
   setBeamentorCleared: (id: string, cleared: boolean) => state.setCleared(id, cleared),
@@ -183,10 +184,35 @@ test('admins see not-verified experts, verify one, and find them under Verified'
   expect(screen.queryByText('Pat Lee')).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: /Verify/ }));
   expect(state.review).toHaveBeenCalledWith('e1', true);
-  expect(screen.getByText('Every expert is verified.')).toBeInTheDocument();
+  expect(screen.getByText('Every expert who submitted BeAMentor is verified.')).toBeInTheDocument();
   await user.click(screen.getByRole('tab', { name: /^Verified/ }));
   expect(screen.getByText('Dr. Rivera')).toBeInTheDocument();
   expect(screen.getByText('Pat Lee')).toBeInTheDocument();
+});
+
+test('experts who stopped at the BeAMentor step are listed under Not verified, with nothing to verify', async () => {
+  state.profile = { id: 'admin-1', role: 'admin' };
+  const stuck = {
+    userId: 'e9', fullName: 'Kim Stuck', email: 'kim@example.com', expertise: 'Design', bio: null, phone: null,
+    requestedAt: '2026-12-21T20:00:00Z',
+  };
+  state.dashboard.mockResolvedValue([{
+    ...stuck, userId: 'e1', fullName: 'Dr. Rivera', email: 'rivera@example.com', title: null, company: null, photoUrl: null,
+    stage: 'verified', beamentorSubmittedAt: '2026-11-21T10:00:00Z', verifiedAt: '2026-11-22T10:00:00Z', verifiedByName: null,
+  }]);
+  // Someone who already has a card is not listed twice.
+  state.requests.mockReturnValue([stuck, { ...stuck, userId: 'e1', fullName: 'Dr. Rivera' }]);
+  const user = userEvent.setup();
+  render(<MemoryRouter><ExpertApprovalsPage /></MemoryRouter>);
+  const group = await screen.findByRole('region', { name: /No BeAMentor yet/ });
+  expect(within(group).getAllByRole('article')).toHaveLength(1);
+  expect(within(group).getByText('Kim Stuck')).toBeInTheDocument();
+  expect(within(group).getByRole('link', { name: 'kim@example.com' })).toHaveAttribute('href', 'mailto:kim@example.com');
+  expect(screen.queryByRole('button', { name: /Verify|Decline/ })).not.toBeInTheDocument();
+  expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Not verified0', 'Verified1']);
+  await user.click(screen.getByRole('tab', { name: /^Verified/ }));
+  expect(screen.queryByText('Kim Stuck')).not.toBeInTheDocument();
+  state.requests.mockReset();
 });
 
 test('BeAMentor cleared is its own tick: no Verify, and it ticks and unticks', async () => {

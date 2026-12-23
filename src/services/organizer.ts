@@ -237,6 +237,10 @@ export interface ExpertRequest {
   requestedAt: string | null;
 }
 
+/**
+ * Experts who finished their profile and are still pending: they have not
+ * ticked BeAMentor, which approves them.
+ */
 export async function fetchExpertRequests(): Promise<ExpertRequest[]> {
   const rows = await rpc<Record<string, unknown>[] | null>('fetch_expert_requests');
   return (rows ?? []).map((r) => ({
@@ -277,7 +281,7 @@ const text = (v: unknown): string | null => (typeof v === 'string' && v.trim() ?
 /**
  * Every expert in the app for the admin dashboard (fetch_expert_dashboard,
  * expert_beamentor.sql). Experts still signing up, who have not ticked
- * BeAMentor, cannot use the app yet and are left out.
+ * BeAMentor, cannot use the app yet and are left out (fetchExpertRequests).
  */
 export async function fetchExpertDashboard(): Promise<ExpertDashboardRow[]> {
   const rows = await rpc<Record<string, unknown>[] | null>('fetch_expert_dashboard');
