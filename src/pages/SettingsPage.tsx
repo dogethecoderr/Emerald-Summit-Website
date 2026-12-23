@@ -3,7 +3,7 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeftRight, Award, Bug, CalendarDays, ChartLine, ChevronRight, Clock, HeartHandshake, LogOut, MapPin,
   Palette, QrCode, ScanLine, ShieldCheck, Team, Trash2, UserRound, Users, CameraOff,
-  Bell,
+  Bell, Mail,
 } from '@/components/icons';
 import { useSummitStatus } from '../services/summitStatus';
 import { toast } from 'sonner';
@@ -18,6 +18,7 @@ import { useRequireProfile } from '../hooks/useRequireProfile';
 import { useAuth } from '../context/AuthContext';
 import { roleByName, roleLabelFor, SUPPORT_EMAIL, USER_ROLES } from '../models/roles';
 import { deleteMyAccount, saveProfileDetails, signOut, type Profile } from '../services/auth';
+import { saveEmailUpdates } from '../services/emailUpdates';
 import { formFields } from '../models/profileFields';
 import ProfileFieldInput from '../components/ProfileFieldInput';
 import ExpertPhotoInput from '../components/ExpertPhotoInput';
@@ -28,6 +29,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
 import BackButton from '../components/BackButton';
 import TeamProfileSection from '../components/TeamProfileSection';
@@ -195,6 +197,39 @@ function ProfileSettings({ profile, onSaved }: { profile: Profile; onSaved: () =
   );
 }
 
+/** Emails from the Summit team, on or off. An email's Unsubscribe link turns it off too. */
+function EmailUpdatesRow({ profile }: { profile: Profile }) {
+  const { refreshProfile } = useAuth();
+  const [on, setOn] = useState(profile.email_updates !== false);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => setOn(profile.email_updates !== false), [profile.email_updates]);
+
+  const change = async (next: boolean) => {
+    setOn(next);
+    setSaving(true);
+    try {
+      await saveEmailUpdates(profile.id, next);
+      await refreshProfile();
+    } catch {
+      setOn(!next);
+      toast.error("Couldn't save that. Try again.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="flex items-center gap-3 px-4 py-3.5">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald/15 text-emerald-mint"><Mail className="h-4 w-4" /></span>
+      <span className="min-w-0 flex-1">
+        <label htmlFor="email-updates" className="block text-[14px] font-semibold">Email updates</label>
+        <span className="mt-0.5 block text-[12px] text-muted-foreground">News and reminders from the Summit team. Sign-in codes always arrive</span>
+      </span>
+      <Switch id="email-updates" checked={on} disabled={saving} onCheckedChange={(next) => void change(next)} />
+    </div>
+  );
+}
+
 function ProfileHub({ profile }: { profile: Profile }) {
   const navigate = useNavigate();
   const roleName = profile.role ?? 'participant';
@@ -246,6 +281,7 @@ function ProfileHub({ profile }: { profile: Profile }) {
         <div className="divide-y divide-border/60">
           <SettingsRow icon={UserRound} title="Edit profile" subtitle="Your name and contact details" onClick={() => navigate('/account/edit')} />
           <SettingsRow icon={Bell} title="Notifications" subtitle="Track reminders, posts for you and changes to your tracks. They show on the bell; there are no browser alerts to turn on or off" onClick={() => navigate('/notifications')} />
+          {profile.email_updates !== undefined && <EmailUpdatesRow profile={profile} />}
           <div className="flex flex-wrap items-center gap-3 px-4 py-3.5">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald/15 text-emerald-mint dark:text-primary"><Palette className="h-4 w-4" /></span>
             <span className="min-w-0 flex-1"><span className="block text-[14px] font-semibold">Appearance</span><span className="mt-0.5 block text-[12px] text-muted-foreground">System is dark from 7 PM to 7 AM</span></span>

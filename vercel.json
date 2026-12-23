@@ -26,7 +26,7 @@
       ]
     },
     {
-      "source": "/:section(schedule|sessions|account|admin|volunteer|disciplines|resources|announcements|notifications|profile|keynote-and-team|summit-27)/:rest*",
+      "source": "/:section(schedule|sessions|account|admin|volunteer|disciplines|resources|announcements|notifications|profile|keynote-and-team|summit-27|unsubscribe)/:rest*",
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
     }
   ]

@@ -34,6 +34,8 @@ export type Profile = {
   can_post_announcements?: boolean;
   can_check_in_front_desk?: boolean;
   notifications_enabled?: boolean;
+  /** Email updates in Profile; absent until one_time_emails.sql runs. */
+  email_updates?: boolean;
   expert_queue_seen_at?: string | null;
   /** The Code of Conduct version agreed to; absent until code_of_conduct.sql runs. */
   code_of_conduct_version?: string | null;

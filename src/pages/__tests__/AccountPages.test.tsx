@@ -11,6 +11,7 @@ const state = vi.hoisted(() => ({
   profile: { id: 'vol-1', name: 'Arjun Mahajan', email: 'arjun@example.com', role: 'volunteer', phone: '5551234567', bio: '', profile_setup_complete: true, details: { phone: '5551234567' } } as Record<string, unknown>,
   contacts: vi.fn(),
   save: vi.fn(),
+  saveEmail: vi.fn(),
   refresh: vi.fn(),
 }));
 vi.mock('../../components/AppShell', () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
@@ -23,6 +24,7 @@ vi.mock('../../services/auth', () => ({
   saveProfileDetails: (...args: unknown[]) => state.save(...args),
   signOut: vi.fn(),
 }));
+vi.mock('../../services/emailUpdates', () => ({ saveEmailUpdates: (...args: unknown[]) => state.saveEmail(...args) }));
 vi.mock('../../services/summitStatus', () => ({ useSummitStatus: () => ({ date: null, feedbackOpen: false }) }));
 
 beforeEach(() => {
@@ -64,6 +66,31 @@ describe('unified profile', () => {
     expect(screen.queryByText('List me in the directory')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /My QR Pass/ }));
     expect(screen.getByRole('dialog')).toHaveTextContent('Digital pass');
+  });
+
+  test('Email updates saves, goes back if it fails, and hides until the column exists', async () => {
+    const user = userEvent.setup();
+    const saved = state.profile;
+    const page = () => render(<MemoryRouter initialEntries={['/account']}><Routes><Route path="/account" element={<SettingsPage />} /></Routes></MemoryRouter>);
+    const without = page();
+    expect(screen.queryByRole('switch', { name: 'Email updates' })).not.toBeInTheDocument();
+    without.unmount();
+    try {
+      state.profile = { ...saved, email_updates: true };
+      page();
+      const toggle = screen.getByRole('switch', { name: 'Email updates' });
+      expect(toggle).toBeChecked();
+      state.saveEmail.mockRejectedValueOnce(new Error('offline'));
+      await user.click(toggle);
+      expect(state.saveEmail).toHaveBeenCalledWith('vol-1', false);
+      expect(toggle).toBeChecked();
+      state.saveEmail.mockResolvedValueOnce(undefined);
+      await user.click(toggle);
+      expect(toggle).not.toBeChecked();
+      expect(state.refresh).toHaveBeenCalled();
+    } finally {
+      state.profile = saved;
+    }
   });
 
   test('bugs and feedback share one row, which opens the form as a bug report', async () => {

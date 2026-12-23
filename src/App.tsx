@@ -25,6 +25,7 @@ const SettingsPage = lazyPage(() => import('./pages/SettingsPage'));
 const DirectoryPage = lazyPage(() => import('./pages/DirectoryPage'));
 const ResourcesPage = lazyPage(() => import('./pages/ResourcesPage'));
 const VersesPage = lazyPage(() => import('./pages/VersesPage'));
+const UnsubscribePage = lazyPage(() => import('./pages/UnsubscribePage'));
 const VolunteerDashboard = lazyPage(() => import('./pages/VolunteerDashboard'));
 const SessionPage = lazyPage(() => import('./pages/SessionPage'));
 const TeamTrackPage = lazyPage(() => import('./pages/TeamTrackPage'));
@@ -109,6 +110,7 @@ export default function App() {
           <Route path="/admin/rooms" element={<RoomsPage />} />
           <Route path="/admin/metrics" element={<MetricsPage />} />
           <Route path="/admin/photo-permission" element={<PhotoPermissionPage />} />
+          <Route path="/unsubscribe" element={<UnsubscribePage />} />
           <Route path="/follow-up" element={<SummitFollowupPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
