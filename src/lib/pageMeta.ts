@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 
 const SITE_URL = 'https://emerald-summit.vercel.app';
+/** The picture link previews show (1200x630). Its date is drawn in: remake it if the Summit moves. */
+export const SHARE_IMAGE = `${SITE_URL}/share.jpg`;
 
 function upsertMeta(attr: 'name' | 'property', key: string, content: string) {
   let el = document.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
@@ -40,6 +42,10 @@ export function usePageMeta(opts: { title: string; description: string; path: st
     upsertMeta('property', 'og:description', description);
     upsertMeta('property', 'og:url', url);
     upsertMeta('property', 'og:type', 'website');
+    upsertMeta('property', 'og:image', SHARE_IMAGE);
+    upsertMeta('property', 'og:image:width', '1200');
+    upsertMeta('property', 'og:image:height', '630');
+    upsertMeta('property', 'og:image:alt', 'Emerald Summit ’27, Saturday, January 23, 2027, at Emerald High School in Dublin, CA');
     upsertMeta('name', 'twitter:card', 'summary_large_image');
     upsertMeta('name', 'twitter:title', title);
     upsertMeta('name', 'twitter:description', description);

@@ -55,6 +55,7 @@ export default function LineupPage() {
     <div className="lp lp-page">
       <LandingNav />
       <main id="main" className="lp-lineup">
+        <h1 className="sr-only">Emerald Summit ’27 Lineup</h1>
         {LINEUP_SECTIONS.map((s) =>
           s.id === 'sponsors' ? (
             <SponsorsSection key={s.id} title={s.title} lead={s.lead} />

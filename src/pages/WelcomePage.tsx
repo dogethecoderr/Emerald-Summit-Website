@@ -22,7 +22,7 @@ import { SUMMIT_ABOUT, SUMMIT_DATE_LABEL, SUMMIT_HOURS, VENUE } from '../models/
 import LineupPreview from '../landing/LineupPreview';
 import { jumpToSection, type JumpState } from '../landing/shortLinks';
 import LandingDisciplines from '../landing/LandingDisciplines';
-import { usePageMeta, useJsonLd } from '../lib/pageMeta';
+import { SHARE_IMAGE, usePageMeta, useJsonLd } from '../lib/pageMeta';
 
 const CONTACT_EMAIL = 'contact@ehsacademics.org';
 
@@ -114,7 +114,7 @@ export default function WelcomePage() {
   const touch = useIsTouchScreen();
 
   usePageMeta({
-    title: 'Emerald Summit',
+    title: 'Emerald Summit 2027',
     description: `${SUMMIT_ABOUT} ${SUMMIT_DATE_LABEL}, ${SUMMIT_HOURS}, ${VENUE}. Free to attend.`,
     path: '/',
   });
@@ -124,6 +124,8 @@ export default function WelcomePage() {
       '@type': 'EducationEvent',
       name: "Emerald Summit '27",
       description: SUMMIT_ABOUT,
+      url: 'https://emerald-summit.vercel.app/',
+      image: SHARE_IMAGE,
       startDate: '2027-01-23T09:00:00-08:00',
       endDate: '2027-01-23T17:00:00-08:00',
       eventStatus: 'https://schema.org/EventScheduled',
@@ -136,6 +138,7 @@ export default function WelcomePage() {
           streetAddress: '3600 Central Pkwy',
           addressLocality: 'Dublin',
           addressRegion: 'CA',
+          postalCode: '94568',
           addressCountry: 'US',
         },
       },
