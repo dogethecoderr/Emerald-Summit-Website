@@ -54,32 +54,40 @@ export function DisciplineHero({
   return (
     <div>
       <div
-        className="relative flex min-h-[230px] flex-col justify-end overflow-hidden rounded-[24px] p-6 sm:min-h-[260px] sm:p-8"
+        className="relative flex flex-col justify-end overflow-hidden rounded-[24px] px-6 pb-6 pt-[104px] md:min-h-[260px] md:p-8"
         style={{
           background: vibe.background,
           color: vibe.text,
-          boxShadow: `inset 0 0 0 1px ${rgba(vibe.accent, 0.3)}, 0 18px 44px -18px ${rgba(vibe.accent, 0.35)}`,
+          boxShadow: `0 18px 44px -18px ${rgba(vibe.accent, 0.35)}`,
         }}
       >
-        <DisciplineWorld discipline={discipline.name} vibe={vibe} theme={theme} targets={HERO_WORLD} className="absolute inset-0" />
-        <span
-          aria-hidden
-          className="pointer-events-none absolute inset-0"
-          style={{ background: `linear-gradient(90deg, ${rgba(vibe.background, 0.95)} 0%, ${rgba(vibe.background, 0.6)} 52%, ${rgba(vibe.background, 0)} 100%)` }}
-        />
+        {/* On a narrow card the world keeps to a strip across the top, with the name and tagline below it, never over it. */}
+        <div aria-hidden className="absolute inset-x-0 top-0 h-[148px] md:bottom-0 md:h-auto">
+          <DisciplineWorld discipline={discipline.name} vibe={vibe} theme={theme} targets={HERO_WORLD} className="absolute inset-0" />
+          <span
+            className="pointer-events-none absolute inset-0 md:hidden"
+            style={{ background: `linear-gradient(180deg, ${rgba(vibe.background, 0)} 78%, ${vibe.background} 100%)` }}
+          />
+          <span
+            className="pointer-events-none absolute inset-0 hidden md:block"
+            style={{ background: `linear-gradient(90deg, ${rgba(vibe.background, 0.95)} 0%, ${rgba(vibe.background, 0.6)} 52%, ${rgba(vibe.background, 0)} 100%)` }}
+          />
+        </div>
+        {/* The outline goes over the world, so it stays whole. */}
+        <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[24px]" style={{ boxShadow: `inset 0 0 0 1px ${rgba(vibe.accent, 0.3)}` }} />
         <span
           className="relative w-fit rounded-full px-3 py-1 text-xs font-bold"
           style={{ color: vibe.accent, background: rgba(vibe.accent, 0.16), boxShadow: `inset 0 0 0 1px ${rgba(vibe.accent, 0.4)}` }}
         >
           {eyebrow}
         </span>
-        <h2 className="relative mt-3 font-display text-4xl font-extrabold tracking-tight sm:text-5xl">{discipline.label}</h2>
+        <h2 className="relative mt-3 font-display text-4xl font-extrabold tracking-tight md:text-5xl">{discipline.label}</h2>
         {discipline.description && (
-          <p className="relative mt-1.5 max-w-sm text-[15px] leading-snug" style={{ color: vibe.textDim }}>{discipline.description}</p>
+          <p className="relative mt-1.5 text-[15px] leading-snug md:max-w-[21rem]" style={{ color: vibe.textDim }}>{discipline.description}</p>
         )}
         {why && (
-          <p className="relative mt-3 flex items-center gap-1.5 text-[13px]" style={{ color: vibe.accent2 }}>
-            <CheckCircle2 className="h-4 w-4 shrink-0" /> {why}
+          <p className="relative mt-3 flex items-start gap-1.5 text-[13px] md:max-w-[21rem]" style={{ color: vibe.accent2 }}>
+            <CheckCircle2 className="mt-px h-4 w-4 shrink-0" /> {why}
           </p>
         )}
       </div>
