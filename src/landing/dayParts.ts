@@ -28,7 +28,7 @@ export const DAY_PARTS: DayPart[] = [
     name: 'Opening keynote',
     points: [
       'The whole Summit together before the tracks begin',
-      'Last year’s keynote speaker was Sabeer Bhatia',
+      'Last year’s keynote speaker was Dr. Bernard Kress',
     ],
     pending: 'This year’s speaker to be announced',
     photo: { n: 8, alt: 'A speaker addresses the Summit from the gym floor' },
