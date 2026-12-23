@@ -75,7 +75,23 @@ export function recordSummary(r: BroadcastRecord): string {
 
 const UNSUBSCRIBE = /\{\s*unsubscribe\s*\}/gi;
 
-/** Added under HTML with no {unsubscribe} link. FOOTER in the app repo's supabase/functions/broadcast/render.ts. */
+/**
+ * The Summit's email design, for the preview. The same text is in the app
+ * repo's supabase/functions/_shared/email.ts, which every real email uses.
+ */
+export const EMAIL_CARD_OPEN = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#EEF5F1">
+  <div style="font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#16211C;font-size:16px;line-height:1.5;max-width:560px;margin:0 auto;padding:32px 24px;background:#ffffff">
+    `;
+export const EMAIL_CARD_FOOTER = `
+    <p style="margin:32px 0 0;color:#5b6b63;font-size:13px">You're getting this email because you have an Emerald Summit '27 account.<br><a href="{unsubscribe}" style="color:#5b6b63;text-decoration:underline">Unsubscribe</a></p>`;
+export const EMAIL_CARD_CLOSE = `
+  </div>
+</body></html>`;
+
+/** HTML that is a page of its own keeps its own design. */
+const WHOLE_PAGE = /<(!doctype|html|head|body)[\s>]/i;
+
+/** Added to a whole page with no {unsubscribe} link. FOOTER in the app repo's supabase/functions/broadcast/render.ts. */
 export const EMAIL_FOOTER =
   `<div style="max-width:560px;margin:0 auto;padding:16px 24px 32px;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.5;color:#5b6b63">You're getting this email because you have an Emerald Summit '27 account.<br><a href="{unsubscribe}" style="color:#5b6b63;text-decoration:underline">Unsubscribe</a></div>`;
 
@@ -91,10 +107,13 @@ export function fillName(text: string, fullName: string): string {
 const escapeHtml = (v: string) =>
   v.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
-/** The HTML as this person would get it, for the preview. */
+/** The HTML as this person would get it, for the preview: in the Summit's design, unless it is a whole page. */
 export function renderEmail(html: string, fullName: string): string {
+  const hasLink = html.search(UNSUBSCRIBE) >= 0;
   let out = html;
-  if (out.search(UNSUBSCRIBE) < 0) {
+  if (!WHOLE_PAGE.test(html)) {
+    out = EMAIL_CARD_OPEN + html + (hasLink ? '' : EMAIL_CARD_FOOTER) + EMAIL_CARD_CLOSE;
+  } else if (!hasLink) {
     const end = out.toLowerCase().lastIndexOf('</body>');
     out = end < 0 ? out + EMAIL_FOOTER : out.slice(0, end) + EMAIL_FOOTER + out.slice(end);
   }

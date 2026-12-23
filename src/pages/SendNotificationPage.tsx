@@ -274,7 +274,7 @@ export default function SendNotificationPage() {
                     onChange={(e) => set({ html: e.target.value })}
                   />
                   <p id="email-html-note" className="text-[13px] text-muted-foreground">
-                    {'{first name}'} becomes each person&rsquo;s first name. An Unsubscribe link is added at the bottom.
+                    {'{first name}'} becomes each person&rsquo;s first name. The Summit email design and an Unsubscribe link are added, unless you paste a whole page that has its own.
                   </p>
                 </div>
               </div>
