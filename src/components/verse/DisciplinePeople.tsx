@@ -87,7 +87,7 @@ export function DisciplineExperts({ vibe, experts }: {
   if (experts === 'error') return <p role="alert" style={{ color: vibe.textDim }}>{EXPERTS_ERROR}</p>;
   if (experts == null) {
     return (
-      <div className="grid gap-3 sm:grid-cols-2" aria-busy="true" aria-label="Loading experts">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true" aria-label="Loading experts">
         {[0, 1].map((i) => <Skeleton key={i} className="h-[112px] rounded-2xl" />)}
       </div>
     );
@@ -97,7 +97,7 @@ export function DisciplineExperts({ vibe, experts }: {
   }
   return (
     <div className="space-y-3">
-      <ul className="grid gap-3 sm:grid-cols-2">
+      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {experts.map((e) => <ExpertCard key={e.id} expert={e} accent={vibe.accent} />)}
       </ul>
     </div>
@@ -112,7 +112,7 @@ export function DisciplineTeam({ label, vibe, discipline }: { label: string; vib
   return (
     <div className="space-y-3">
       <p className="text-[15px]" style={{ color: vibe.textDim }}>The students leading {label} and its tracks at Emerald Summit ’27.</p>
-      <ul className="grid gap-4 sm:grid-cols-2">
+      <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {team.map((m) => <TeamMemberCard key={m.id} member={m} accent={vibe.accent} />)}
       </ul>
     </div>

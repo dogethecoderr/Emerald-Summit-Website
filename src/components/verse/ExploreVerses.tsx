@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { cn } from '@/lib/utils';
 import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Check, ChevronRight, Pencil, Plus } from '@/components/icons';
@@ -88,13 +89,13 @@ function VerseSessionCard({
   return (
     <article
       data-rise
-      className="rounded-[1rem] p-4"
+      className="flex flex-col rounded-[1rem] p-4 xl:p-6"
       style={{
         background: rgba(vibe.surface, 0.88),
         border: `1px solid ${rgba(vibe.accent, 0.22)}`,
       }}
     >
-      <div className="flex items-center gap-2 text-[12px] font-semibold" style={{ color: vibe.accent }}>
+      <div className="flex items-center gap-2 text-[12px] font-semibold xl:text-[14px]" style={{ color: vibe.accent }}>
         {showTimes ? (
           <>
             <span>{s.time}</span>
@@ -124,7 +125,7 @@ function VerseSessionCard({
           )}
         </span>
       </div>
-      <h3 className="mt-1.5 font-display text-[17px] font-bold leading-snug">
+      <h3 className="mt-1.5 text-balance font-display text-[17px] font-bold leading-snug xl:mt-2.5 xl:text-[22px]">
         <Link
           to={`/sessions/${s.id}`}
           className="hover:underline"
@@ -138,7 +139,7 @@ function VerseSessionCard({
         </Link>
       </h3>
       {joinParts(s.speaker, sessionPlace(s)) && (
-        <div className="mt-0.5 text-[13px]" style={{ color: vibe.textDim }}>
+        <div className="mt-0.5 text-[13px] xl:mt-1 xl:text-[15px]" style={{ color: vibe.textDim }}>
           {joinParts(s.speaker, sessionPlace(s))}
         </div>
       )}
@@ -147,13 +148,15 @@ function VerseSessionCard({
           <EighthGradeBadge color={vibe.accent} />
         </div>
       )}
-      <div className="mt-3 h-1 w-full overflow-hidden rounded-sm" style={{ background: vibe.meter }}>
-        <div
-          className="h-full"
-          style={{ width: `${Math.min(s.enrolled / s.capacity, 1) * 100}%`, background: vibe.accent }}
-        />
+      <div className="mt-auto pt-3 xl:pt-6">
+        <div className="h-1 w-full overflow-hidden rounded-sm xl:h-1.5" style={{ background: vibe.meter }}>
+          <div
+            className="h-full"
+            style={{ width: `${Math.min(s.enrolled / s.capacity, 1) * 100}%`, background: vibe.accent }}
+          />
+        </div>
       </div>
-      <div className="mt-1.5 text-[12px]" style={{ color: vibe.textDim }}>
+      <div className="mt-1.5 text-[12px] xl:mt-2 xl:text-[14px]" style={{ color: vibe.textDim }}>
         {left === 0 ? 'Full' : `${left} seat${left === 1 ? '' : 's'} left`}
       </div>
     </article>
@@ -379,7 +382,8 @@ function VersePage({
       />
       <div ref={content} className="absolute inset-0 [&[data-held]_[data-rise]]:opacity-0" data-held={held || undefined}>
         <div ref={scroller} onScroll={onScroll} className="h-full overflow-y-auto">
-          <div className="mx-auto max-w-4xl px-6 pb-16 pt-8 sm:px-10 sm:pt-10">
+          {/* A track's own page stays narrow enough to read. */}
+          <div className={cn('mx-auto px-6 pb-16 pt-8 sm:px-10 sm:pt-10', sessionId ? 'max-w-4xl' : 'max-w-[90rem]')}>
             <div className="flex items-center justify-between gap-3">
               <BackButton ref={backButton} onClick={back} style={{ background: rgba(vibe.surface, 0.7), color: vibe.text, borderColor: rgba(vibe.accent, 0.35) }} />
               <SummitHomeLink vibe={vibe} />
@@ -446,7 +450,7 @@ function VersePage({
                         </p>
                       )}
                       {/* Earliest first, reading left to right then down. */}
-                      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:gap-5">
                         {sessions.length === 0 && (
                           <p style={{ color: vibe.textDim }}>No tracks in this discipline yet.</p>
                         )}
