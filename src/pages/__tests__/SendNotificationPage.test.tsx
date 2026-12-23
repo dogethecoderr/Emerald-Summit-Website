@@ -3,7 +3,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import SendNotificationPage from '../SendNotificationPage';
-import { draftProblem, previewDocument, renderEmail, type BroadcastDraft } from '../../models/broadcast';
+import { draftProblem, previewDocument, renderEmail, typedOut, type BroadcastDraft } from '../../models/broadcast';
 
 const invoke = vi.hoisted(() => vi.fn());
 const role = vi.hoisted(() => ({ value: { ready: true, redirect: null as string | null } }));
@@ -38,7 +38,13 @@ async function confirmSend() {
   await userEvent.click(screen.getByRole('button', { name: 'Send to everyone' }));
   const dialog = await screen.findByRole('dialog');
   expect(within(dialog).getByRole('button', { name: 'Send' })).toBeDisabled();
-  await userEvent.type(within(dialog).getByRole('textbox'), 'everyone');
+  const box = within(dialog).getByRole('textbox', { name: 'Type the subject to confirm' });
+  await userEvent.click(box);
+  await userEvent.paste('Happy holidays');
+  expect(box).toHaveValue('');
+  await userEvent.type(box, 'Happy holiday');
+  expect(within(dialog).getByRole('button', { name: 'Send' })).toBeDisabled();
+  await userEvent.type(box, 's');
   await userEvent.click(within(dialog).getByRole('button', { name: 'Send' }));
 }
 
@@ -50,6 +56,12 @@ describe('what the email looks like', () => {
   test('the preview keeps the doctype first', () => {
     expect(previewDocument('<!doctype html><p>a')).toBe('<!doctype html><base target="_blank"><p>a');
     expect(previewDocument('<p>a')).toMatch(/^<!doctype html>/);
+  });
+  test('typing out the subject: every word, not the emoji or punctuation', () => {
+    expect(typedOut('happy holidays first name', 'Happy holidays, {first name}! 🎄')).toBe(true);
+    expect(typedOut('Can’t wait', "Can't wait")).toBe(true);
+    expect(typedOut('Happy', 'Happy holidays')).toBe(false);
+    expect(typedOut('', '🎄')).toBe(false);
   });
   test('mistyped placeholders are caught, CSS is not', () => {
     const d: BroadcastDraft = { channel: 'email', subject: 'Hi', html: '<style>.name{margin:0}</style>{first name}', pushTitle: '', pushBody: '' };

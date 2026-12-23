@@ -120,6 +120,15 @@ export function pushPreviewBody(body: string): string {
   return first.length > 200 ? `${first.slice(0, 199).trimEnd()}…` : first;
 }
 
+/** What has to be typed out before a send: the subject, or a push's title. */
+export const confirmText = (d: BroadcastDraft) => (hasEmail(d.channel) ? d.subject : d.pushTitle);
+
+/** Whether the text was typed out. Capitals, punctuation and emoji don't count; every word does. */
+export function typedOut(typed: string, text: string): boolean {
+  const words = (v: string) => v.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  return words(text) ? words(typed) === words(text) : typed.trim() === text.trim();
+}
+
 /** What to fix before the preview, or null. */
 export function draftProblem(d: BroadcastDraft): string | null {
   if (hasEmail(d.channel)) {

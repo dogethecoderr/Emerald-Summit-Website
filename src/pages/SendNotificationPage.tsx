@@ -17,8 +17,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '../context/AuthContext';
 import { useRequireRole } from '../hooks/useRequireProfile';
 import {
-  draftBody, draftProblem, fillName, hasEmail, hasPush, peopleCount, previewDocument, pushPreviewBody,
-  recordSummary, renderEmail, type BroadcastChannel, type BroadcastDraft, type BroadcastRecord, type BroadcastStatus,
+  confirmText, draftBody, draftProblem, fillName, hasEmail, hasPush, peopleCount, previewDocument, pushPreviewBody,
+  recordSummary, renderEmail, typedOut, type BroadcastChannel, type BroadcastDraft, type BroadcastRecord, type BroadcastStatus,
 } from '../models/broadcast';
 import { fetchBroadcastStatus, finishBroadcast, sendBroadcast, sendTestEmail } from '../services/broadcast';
 
@@ -40,14 +40,18 @@ function PushPreview({ title, body }: { title: string; body: string }) {
   );
 }
 
-function ConfirmDialog({ open, onOpenChange, what, onConfirm }: {
+function ConfirmDialog({ open, onOpenChange, what, label, text, onConfirm }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   what: string;
+  /** "subject" or "title". */
+  label: string;
+  /** What has to be typed out. */
+  text: string;
   onConfirm: () => void;
 }) {
   const [typed, setTyped] = useState('');
-  const matches = typed.trim().toLowerCase() === 'everyone';
+  const matches = typedOut(typed, text);
   useEffect(() => { if (!open) setTyped(''); }, [open]);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -58,8 +62,19 @@ function ConfirmDialog({ open, onOpenChange, what, onConfirm }: {
         </DialogHeader>
         <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (matches) onConfirm(); }}>
           <div className="space-y-2">
-            <Label htmlFor="send-confirm">Type <span className="font-semibold">everyone</span> to confirm</Label>
-            <Input id="send-confirm" autoComplete="off" autoFocus value={typed} onChange={(e) => setTyped(e.target.value)} />
+            <Label htmlFor="send-confirm">Type the {label} to confirm</Label>
+            <p id="send-confirm-text" className="select-none break-words text-sm font-semibold">{text}</p>
+            <Input
+              id="send-confirm"
+              aria-describedby="send-confirm-text"
+              autoComplete="off"
+              autoFocus
+              value={typed}
+              // Typed by hand on purpose: pasting would skip the re-read.
+              onPaste={(e) => e.preventDefault()}
+              onDrop={(e) => e.preventDefault()}
+              onChange={(e) => setTyped(e.target.value)}
+            />
           </div>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
@@ -224,6 +239,8 @@ export default function SendNotificationPage() {
                 push: 'This sends a push to everyone now.',
                 both: `This emails ${people} and sends a push to everyone now.`,
               }[preview.channel]}
+              label={hasEmail(preview.channel) ? 'subject' : 'title'}
+              text={confirmText(preview)}
               onConfirm={() => void send()}
             />
           </>
