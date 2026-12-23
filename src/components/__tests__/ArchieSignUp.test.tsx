@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import ProfileSetupPage from '../../pages/ProfileSetupPage';
@@ -20,6 +20,12 @@ const state = vi.hoisted(() => ({
   details: {} as Record<string, string>,
   save: vi.fn(),
   refresh: vi.fn(),
+  // The shared archie_questions table.
+  questions: { data: [] as { id: string; question: string }[] | null, error: null as null | { message: string } },
+}));
+vi.mock('../../lib/supabase', () => ({
+  isSupabaseConfigured: true,
+  supabase: { from: () => ({ select: async () => state.questions }) },
 }));
 vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({
   session: { user: { id: 'user-1', email: 'maya@example.com', user_metadata: state.meta, identities: state.identities } },
@@ -55,6 +61,7 @@ beforeEach(() => {
   state.conduct = undefined;
   state.extra = {};
   state.details = {};
+  state.questions = { data: [], error: null };
   state.save.mockResolvedValue(undefined);
   state.refresh.mockResolvedValue(undefined);
 });
@@ -81,7 +88,7 @@ test.each(['participant', 'attendee', 'expert', 'volunteer', 'admin'])(
     expect(screen.getByRole('textbox', { name: 'Full name' })).toHaveValue('Maya Chen');
     // Experts are thanked for signing up; everyone else gets the usual hello.
     archieSays(role === 'expert'
-      ? "Hi there. Thank you for signing up as an expert for the Emerald Summit '27. Let's get your experience started. What is your full name?"
+      ? "Hi there. Thank you for choosing to serve as an expert for the Emerald Summit '27. Let's get your experience started. What is your full name?"
       : "Hi there! Let's get your experience for the Emerald Summit '27 started. What is your full name?");
     unmount();
     // The answers are saved; only the agreement is left.
@@ -106,6 +113,33 @@ test.each([
   state.identities = identities;
   renderPage();
   expect(screen.getByRole('textbox', { name: 'Full name' })).toHaveValue('Maya Chen');
+});
+
+test('the questions come from the shared table; a blank or missing row keeps the built-in words', async () => {
+  state.role = 'expert';
+  state.questions.data = [
+    { id: 'name_expert', question: 'Welcome, expert. Your full name?' },
+    { id: 'greeting', question: 'Hello {name},' },
+    { id: 'title', question: '  what do you do for work?  ' },
+    { id: 'company', question: ' ' },
+    { id: 'something_else', question: 'Never shown' },
+  ];
+  const user = userEvent.setup();
+  renderPage();
+  await waitFor(() => archieSays('Welcome, expert. Your full name?'));
+  await next(user);
+  archieSays('Hello Maya, what do you do for work?');
+  await user.type(screen.getByRole('textbox'), 'Engineer');
+  await next(user);
+  archieSays('Where do you work?');
+});
+
+test('with the table out of reach, Archie still asks in the built-in words', async () => {
+  state.questions = { data: null, error: { message: 'offline' } };
+  const user = userEvent.setup();
+  renderPage();
+  await next(user);
+  archieSays('Hi Maya! Which school do you go to?');
 });
 
 test('a blank name kept from an earlier visit does not hide the one Google gives', () => {

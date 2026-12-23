@@ -17,6 +17,8 @@ import { cn } from '@/lib/utils';
 import ExpertPhotoInput from './ExpertPhotoInput';
 import ProfileFieldInput from './ProfileFieldInput';
 import SignUpProgress from './SignUpProgress';
+import { ARCHIE_QUESTIONS, fieldQuestion, nameQuestion, type ArchieQuestions } from '../models/archieQuestions';
+import { useArchieQuestions } from '../services/archieQuestions';
 import { isRealSchoolName, SPECTATOR_AGES_NOTE, type ProfileField } from '../models/profileFields';
 
 /** Turns the Archie sign-up on. False falls back to the one-page form, as kArchieSignUpEnabled does in the app. */
@@ -32,40 +34,20 @@ export function archieSteps(fields: ProfileField[], askPhoto: boolean): ArchieSt
   ];
 }
 
-/** The question for one step on its own: the app's words, except the headshot step doesn't say "of the app". */
-export function archieAsk(step: ArchieStep, role: string | undefined): string {
-  if (step.kind === 'name') {
-    return role === 'expert'
-      ? "Hi there. Thank you for signing up as an expert for the Emerald Summit '27. Let's get your experience started. What is your full name?"
-      : "Hi there! Let's get your experience for the Emerald Summit '27 started. What is your full name?";
-  }
-  if (step.kind === 'photo') {
-    return "Add a headshot so students can recognize you. You can skip this and add one later in the 'Edit profile' section.";
-  }
-  const f = step.field;
-  switch (f.key) {
-    case 'school':
-      return role === 'attendee'
-        ? "Which school is your student at? If you're a student, pick your own."
-        : 'Which school do you go to?';
-    case 'grade': return 'What grade are you in?';
-    case 'phone':
-      return f.required
-        ? "What's your mobile number? Organizers use it on Summit day."
-        : 'Want to add a mobile number? It is optional.';
-    case 'title': return "What's your job title?";
-    case 'company': return 'Where do you work?';
-    case 'expertise': return "What's your area of expertise?";
-    case 'bio': return 'Tell students about yourself. Please enter your bio.';
-    default: return f.label;
-  }
+/** The question for one step on its own, in the words the app uses too (models/archieQuestions.ts). */
+export function archieAsk(step: ArchieStep, role: string | undefined, q: ArchieQuestions = ARCHIE_QUESTIONS): string {
+  if (step.kind === 'name') return nameQuestion(q, role);
+  if (step.kind === 'photo') return q.photo;
+  return fieldQuestion(q, step.field, role);
 }
 
 /** What Archie says on step `index`: the one right after the name greets them by first name. */
-export function archieQuestion(steps: ArchieStep[], index: number, role: string | undefined, name: string): string {
-  const ask = archieAsk(steps[index], role);
+export function archieQuestion(
+  steps: ArchieStep[], index: number, role: string | undefined, name: string, q: ArchieQuestions = ARCHIE_QUESTIONS,
+): string {
+  const ask = archieAsk(steps[index], role, q);
   const first = name.trim().split(/\s+/)[0] ?? '';
-  return index === 1 && first ? `Hi ${first}! ${ask}` : ask;
+  return index === 1 && first ? `${q.greeting.split('{name}').join(first)} ${ask}` : ask;
 }
 
 interface Saved {
@@ -87,13 +69,14 @@ function readSaved(userId: string): Saved | null {
 
 const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
 
-/** Archie with a speech bubble. Archie hops in and breathes; the question types itself out. */
-function ArchieSays({ text }: { text: string }) {
+/** Archie with a speech bubble. Archie hops in and breathes; the question types itself out once `ready`. */
+function ArchieSays({ text, ready }: { text: string; ready: boolean }) {
   const still = reduceMotion();
   const [shown, setShown] = useState(still ? text.length : 0);
   useEffect(() => {
     if (still) return setShown(text.length);
     setShown(0);
+    if (!ready) return;
     let n = 0;
     let timer = 0;
     const start = window.setTimeout(() => {
@@ -107,7 +90,7 @@ function ArchieSays({ text }: { text: string }) {
       window.clearTimeout(start);
       window.clearInterval(timer);
     };
-  }, [text, still]);
+  }, [text, still, ready]);
   return (
     <div className="flex items-end gap-2">
       <img src="/archie.png" alt="Archie" width={104} height={104} className="archie-hop h-[104px] w-[104px] shrink-0 select-none" draggable={false} />
@@ -144,6 +127,7 @@ export default function ArchieSignUp({
   onFinish: (name: string, answers: Record<string, string>) => Promise<void>;
 }) {
   const steps = archieSteps(fields, askPhoto);
+  const { questions, ready } = useArchieQuestions();
   const [saved] = useState(() => readSaved(userId));
   // A blank name kept from an earlier visit (say, after an emailed code) must
   // not hide the one Google or LinkedIn gives now.
@@ -242,7 +226,7 @@ export default function ArchieSignUp({
 
       <form onSubmit={submit} noValidate className="mt-6">
         <div key={index} className={cn('archie-step', forward ? 'archie-step-in' : 'archie-step-back')}>
-          <ArchieSays text={archieQuestion(steps, index, role, name)} />
+          <ArchieSays text={archieQuestion(steps, index, role, name, questions)} ready={ready} />
           <div ref={answerRef} className="mt-6 [&_input]:h-14 [&_input]:text-lg [&_label]:text-[15px] [&_select]:h-14 [&_select]:text-lg [&_textarea]:text-lg">
             {step.kind === 'name' && (
               <Input
