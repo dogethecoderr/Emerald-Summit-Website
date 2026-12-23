@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import ExpertPhotoInput from './ExpertPhotoInput';
 import ProfileFieldInput from './ProfileFieldInput';
+import SignUpProgress from './SignUpProgress';
 import { isRealSchoolName, SPECTATOR_AGES_NOTE, type ProfileField } from '../models/profileFields';
 
 /** Turns the Archie sign-up on. False falls back to the one-page form, as kArchieSignUpEnabled does in the app. */
@@ -124,6 +125,7 @@ function ArchieSays({ text }: { text: string }) {
 export default function ArchieSignUp({
   userId,
   role,
+  subtype,
   fields,
   askPhoto,
   initialName,
@@ -132,6 +134,7 @@ export default function ArchieSignUp({
 }: {
   userId: string;
   role: string | undefined;
+  subtype?: string | null;
   fields: ProfileField[];
   askPhoto: boolean;
   initialName: string;
@@ -233,19 +236,7 @@ export default function ArchieSignUp({
         >
           <ChevronLeft className="h-5 w-5" />
         </button>
-        <div
-          role="progressbar"
-          aria-label="Sign-up progress"
-          aria-valuemin={1}
-          aria-valuemax={steps.length}
-          aria-valuenow={index + 1}
-          className="h-3 flex-1 overflow-hidden rounded-full bg-secondary"
-        >
-          <div
-            className="h-full rounded-full bg-emerald transition-[width] duration-[420ms] ease-out motion-reduce:transition-none"
-            style={{ width: `${((index + 1) / steps.length) * 100}%` }}
-          />
-        </div>
+        <SignUpProgress role={role} subtype={subtype} stage="questions" question={index} className="flex-1" />
       </div>
 
       <form onSubmit={submit} noValidate className="mt-6">
@@ -299,7 +290,7 @@ export default function ArchieSignUp({
           >
             {busy
               ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-              : last ? 'Finish' : 'Continue'}
+              : 'Continue'}
           </Button>
           {optional && (
             <button

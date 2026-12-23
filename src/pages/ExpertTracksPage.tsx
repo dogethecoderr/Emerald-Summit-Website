@@ -20,6 +20,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Info } from '@/components/icons';
 import { Button } from '@/components/ui/button';
+import SignUpProgress from '../components/SignUpProgress';
 import AuthLayout, { AUTH_ENTER, authStagger } from '../components/AuthLayout';
 import ExpertLinkedInChoice from '../components/ExpertLinkedInChoice';
 import { DisciplineChoices, DisciplineHero, DisciplineTracks } from '../components/DisciplineTrackPicker';
@@ -177,6 +178,7 @@ export default function ExpertTracksPage() {
       onBack={finish}
     >
       <div style={authStagger(1)} className={AUTH_ENTER}>
+        <SignUpProgress role="expert" stage="tracks" className="mb-8" />
         <h1 className="font-display text-4xl font-bold leading-[1.08] tracking-tight">Pick your tracks</h1>
         <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">
           Pick the tracks you'd like to serve in as an expert. You can always change this later.

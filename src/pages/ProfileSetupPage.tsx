@@ -24,7 +24,8 @@ import CodeOfConductWindow from '../components/CodeOfConductWindow';
 import { Checkbox } from '@/components/ui/checkbox';
 import ExpertPhotoInput from '../components/ExpertPhotoInput';
 import ArchieSignUp, { ARCHIE_SIGN_UP } from '../components/ArchieSignUp';
-import { tracksBeamentor } from '../models/beamentor';
+import SignUpProgress from '../components/SignUpProgress';
+import { needsBeamentor, tracksBeamentor } from '../models/beamentor';
 import { signInName } from '../lib/signInName';
 import { pendingReturn } from '../lib/returnAfterSignUp';
 import { afterSignUpPath } from '../models/pickTracks';
@@ -231,6 +232,7 @@ export default function ProfileSetupPage() {
           <ArchieSignUp
             userId={session.user.id}
             role={roleName}
+            subtype={subtype}
             fields={formFields(roleName, subtype)}
             askPhoto={askPhoto}
             initialName={name}
@@ -267,6 +269,10 @@ export default function ProfileSetupPage() {
       onBack={() => (roleChanged ? navigate(backTo) : void handleSignOut())}
     >
       <div style={authStagger(1)} className={AUTH_ENTER}>
+        {/* Not for an older account that only came to agree. */}
+        {conductOnly && (signingUp || needsBeamentor(profile)) && (
+          <SignUpProgress role={roleName} subtype={subtype} stage="agreement" className="mb-8" />
+        )}
         <h1 className="font-display text-4xl font-bold leading-[1.08] tracking-tight">{title}</h1>
         <p className="mt-2 text-sm text-muted-foreground">{intro}</p>
         {roleName === 'attendee' && !gateOnly && (

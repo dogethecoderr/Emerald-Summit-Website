@@ -61,17 +61,17 @@ beforeEach(() => {
 
 const renderPage = () => render(<MemoryRouter><ProfileSetupPage /></MemoryRouter>);
 const archieSays = (text: string) => expect(screen.getByText((_, el) => el?.tagName === 'P' && el.textContent === text)).toBeInTheDocument();
-const next = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('button', { name: /^(Continue|Finish)$/ }));
+const next = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('button', { name: 'Continue' }));
 
 test('Archie asks for the full name first, filled in from Google, then greets them by first name', async () => {
   const user = userEvent.setup();
   renderPage();
   archieSays("Hi there! Let's get your experience for the Emerald Summit '27 started. What is your full name?");
   expect(screen.getByRole('textbox', { name: 'Full name' })).toHaveValue('Maya Chen');
-  expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1');
+  expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
   await next(user);
   archieSays('Hi Maya! Which school do you go to?');
-  expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '2');
+  expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1');
 });
 
 test.each(['participant', 'attendee', 'expert', 'volunteer', 'admin'])(
@@ -224,11 +224,10 @@ test('a failed save says so and stays on the last question', async () => {
   await user.selectOptions(screen.getByLabelText('School'), 'Emerald High School');
   await next(user);
   expect(await screen.findByRole('alert')).toHaveTextContent('Could not save your profile. Please try again.');
-  expect(screen.getByRole('button', { name: 'Finish' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
 });
 
-test('after Archie, the Code of Conduct shows on its own', () => {
-  // The answers are saved; the agreement is still due.
+test('an older account sees the Code of Conduct on its own, with no sign-up bar', () => {
   state.onboarding = false;
   state.name = 'Maya Chen';
   state.details = { school: 'Emerald High School', grade: '10' };
@@ -260,7 +259,10 @@ test.each([
       </Routes>
     </MemoryRouter>,
   );
-  while (screen.queryByRole('progressbar')) await next(user);
+  while (screen.queryByAltText('Archie')) await next(user);
+  // The bar carries on, with the agreement and later steps still to fill.
+  const bar = screen.getByRole('progressbar');
+  expect(Number(bar.getAttribute('aria-valuenow'))).toBeLessThan(Number(bar.getAttribute('aria-valuemax')) - 1);
   // The page is titled by the agreement, with no count of steps left.
   expect(screen.getByRole('heading', { level: 1, name: agreementFor(role).name })).toBeInTheDocument();
   expect(screen.queryByText(/last step|steps left/i)).toBeNull();

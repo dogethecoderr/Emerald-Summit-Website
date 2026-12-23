@@ -14,6 +14,7 @@ import {
   BEAMENTOR_CHECKBOX, BEAMENTOR_CONTACT_EMAIL, BEAMENTOR_PAST_EXPERT, BEAMENTOR_GUIDE_URL, BEAMENTOR_STEPS,
   BEAMENTOR_TIMING, BEAMENTOR_URL, needsBeamentor,
 } from '../models/beamentor';
+import SignUpProgress from '../components/SignUpProgress';
 import AuthLayout, { AUTH_ENTER, authStagger } from '../components/AuthLayout';
 import { roleChangedPath } from '../services/roleChange';
 import { pendingReturn } from '../lib/returnAfterSignUp';
@@ -88,6 +89,7 @@ export default function BeAMentorPage() {
       onBack={() => navigate(roleChangedPath('expert'), { state: { from: '/expert/beamentor' } })}
     >
       <div style={authStagger(1)} className={AUTH_ENTER}>
+        <SignUpProgress role="expert" stage="beamentor" className="mb-8" />
         <h1 className="font-display text-4xl font-bold leading-[1.08] tracking-tight">BeAMentor clearance</h1>
         <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">
           Dublin Unified School District requires every adult volunteer on campus to be cleared through BeAMentor,
