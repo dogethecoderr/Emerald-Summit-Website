@@ -79,6 +79,10 @@ test.each(['participant', 'attendee', 'expert', 'volunteer', 'admin'])(
     state.role = role;
     const { unmount } = renderPage();
     expect(screen.getByRole('textbox', { name: 'Full name' })).toHaveValue('Maya Chen');
+    // Experts are thanked for signing up; everyone else gets the usual hello.
+    archieSays(role === 'expert'
+      ? "Hi there. Thank you for signing up as an expert for the Emerald Summit '27. Let's get your experience started. What is your full name?"
+      : "Hi there! Let's get your experience for the Emerald Summit '27 started. What is your full name?");
     unmount();
     // The answers are saved; only the agreement is left.
     state.onboarding = false;

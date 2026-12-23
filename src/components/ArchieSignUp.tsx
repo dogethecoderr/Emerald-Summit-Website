@@ -35,7 +35,9 @@ export function archieSteps(fields: ProfileField[], askPhoto: boolean): ArchieSt
 /** The question for one step on its own: the app's words, except the headshot step doesn't say "of the app". */
 export function archieAsk(step: ArchieStep, role: string | undefined): string {
   if (step.kind === 'name') {
-    return "Hi there! Let's get your experience for the Emerald Summit '27 started. What is your full name?";
+    return role === 'expert'
+      ? "Hi there. Thank you for signing up as an expert for the Emerald Summit '27. Let's get your experience started. What is your full name?"
+      : "Hi there! Let's get your experience for the Emerald Summit '27 started. What is your full name?";
   }
   if (step.kind === 'photo') {
     return "Add a headshot so students can recognize you. You can skip this and add one later in the 'Edit profile' section.";
