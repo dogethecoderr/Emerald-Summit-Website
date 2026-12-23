@@ -1,6 +1,7 @@
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Mail } from '@/components/icons';
 import BrandMark from './BrandMark';
+import { PRIVACY_DRAFT, PRIVACY_PATH } from '../models/privacy';
 
 const SITE_LINKS = [
   { to: '/', label: 'Home', anchor: null },
@@ -82,6 +83,7 @@ export default function LandingFooter() {
 
         <div className="lp-footer__legal">
           <span>Emerald Summit ’27, Dublin, CA</span>
+          {!PRIVACY_DRAFT && <Link to={PRIVACY_PATH} className="lp-footer__link">Privacy Policy</Link>}
         </div>
       </div>
     </footer>

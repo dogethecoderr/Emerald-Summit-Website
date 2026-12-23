@@ -259,7 +259,8 @@ Every session has a page at `/sessions/:id` (`src/pages/SessionPage.tsx`, conten
 
 - **Backend: live** (Akhil ran it; confirmed Nov 20, 2026: the function exists and anonymous calls are refused). The SQL is `scripts/delete_my_account.sql`; it isn't in the app repo's `supabase/` yet, so copy it there to keep the record (this repo owns no schema). It deletes only the caller's `auth.users` row, and the foreign keys decide what goes with it. If any reference has no `ON DELETE` rule, the whole delete fails and nothing changes.
 - If the function is missing, the dialog says "Deleting accounts isn't turned on yet. Contact the Summit team to delete your account." Any other failure says "Couldn't delete your account. Nothing was changed."
-- The mobile app has no delete option yet.
+- The mobile app has it too (Profile).
+- Deleting an account leaves two things behind: bug reports (`bug_reports.user_id` is only set to null, and the saved snapshot holds the email) and uploaded files (headshots, screenshots). The privacy policy draft says to email for those.
 
 **Sign-up** (`src/pages/ProfileSetupPage.tsx`, `src/models/profileFields.ts`) asks each role the app's questions: participants pick a school from the Tri-Valley list and give a grade, experts give their expertise and a bio (a full bio, not one line; Archie asks "Tell students about yourself. Please enter your bio."), volunteers and admins give a mobile number. It is optional for experts and participants, with the same note for both (since Dec 22, 2026): "Summit organizers will use it to contact you the day of the Summit. It will never be shown publicly." Under the participant's grade: "8th graders can participate in some sessions and spectate any of them. Middle schoolers must come with an adult." Parents and spectators get a note above their questions: "Curious minds of all ages are welcome. Middle schoolers and younger need a parent with them." A volunteer or admin with no number, or a student volunteer or EAF ambassador with no grade, is asked for it before going on. A participant or spectator with no real school is asked for just the school ("Add your school") before going on: that catches accounts finished before school was required (Nov 11, 2026 for participants, Dec 10, 2026 for spectators) and junk like "." typed in **Other**. A school typed in **Other** has to be a real name (at least 3 characters, 2 of them letters, not "none", "n/a" and the like; `isRealSchoolName`), or the form says "Type your school's full name." Spectators (parents included, who give their student's school) must pick a school too since Dec 10, 2026. Not in the app yet (app README to-do). Changing role asks the new role's questions.
 
@@ -729,6 +730,14 @@ An audit (Nov 27, 2026) found the public pages invisible to anything that doesn'
 - **Google Search Console.** `index.html` carries the `google-site-verification` meta tag (Nov 27, 2026) that proves ownership of the site in Search Console. Keep it: removing it unverifies the property.
 
 **Known, not fixed here (needs account/DNS access, not code):** the production URL is the bare `emerald-summit.vercel.app` subdomain. The Foundation's own links point to `emeraldsummit27.ehsacademics.org`, which 302-redirects to it through Squarespace (keeping the path, checked Dec 22, 2026), so Google credits the vercel.app address instead of the Foundation's own — that domain needs to be added as a custom domain directly in the Vercel project instead.
+
+---
+
+## Privacy policy
+
+`/privacy` (`src/pages/PrivacyPage.tsx`, words in `src/models/privacy.ts`) is one policy for the website and the mobile app, which the App Store and Google Play both ask for. **It is a draft** (Dec 22, 2026): EAF has to approve it. While `PRIVACY_DRAFT` is true the page says so, highlights what EAF must confirm (legal name, how long data is kept, the 30-day promise, the age rule, Archie's AI company), asks search engines to skip it, and nothing links to it. It describes what the code did on that date, so update it whenever something new is collected or a new company handles data.
+
+**Once approved:** answer the highlighted notes in the text, set the date and `PRIVACY_DRAFT = false` (that also adds the footer link), then add `/privacy` to `scripts/prerender.mjs`, the `vercel.json` rewrites and `public/sitemap.xml`. Store forms: the policy's address is `/privacy`, and Google Play's account deletion link is `/privacy#delete`. The app also needs its own link to it.
 
 ---
 
