@@ -248,7 +248,7 @@ export default function ReportDialog({ open, onOpenChange, kind: initialKind = '
                   <ul className="list-disc space-y-1 pl-5">
                     {ATTACHED.map((item) => <li key={item}>{item}</li>)}
                   </ul>
-                  <p>Not your phone number, student ID, school, grade or emergency contact. Only Summit app developers can read reports.</p>
+                  <p>Not your phone number, school, grade or emergency contact. Only Summit app developers can read reports.</p>
                 </div>
               )}
             </div>

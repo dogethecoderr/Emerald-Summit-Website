@@ -89,7 +89,7 @@ describe('ReportDialog', () => {
     open();
     await userEvent.click(screen.getByRole('button', { name: /What else is sent/ }));
     expect(screen.getByText(/The tracks on your day/)).toBeInTheDocument();
-    expect(screen.getByText(/Not your phone number, student ID, school, grade or emergency contact/)).toBeInTheDocument();
+    expect(screen.getByText(/Not your phone number, school, grade or emergency contact/)).toBeInTheDocument();
     expect(screen.getByText(/Only Summit app developers can read reports/)).toBeInTheDocument();
   });
 

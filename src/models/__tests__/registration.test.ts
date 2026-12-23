@@ -78,8 +78,8 @@ describe('registration rules ported from the app', () => {
 describe('profile fields ported from the app', () => {
   test('participants need school and grade; volunteers need a phone', () => {
     expect(formFields('participant', null).filter((f) => f.required).map((f) => f.key)).toEqual(['school', 'grade']);
-    expect(formFields('volunteer', 'parent_volunteer').map((f) => f.key)).toEqual(['phone', 'student_id']);
-    expect(formFields('volunteer', 'student_volunteer').map((f) => f.key)).toEqual(['phone', 'student_id', 'grade']);
+    expect(formFields('volunteer', 'parent_volunteer').map((f) => f.key)).toEqual(['phone']);
+    expect(formFields('volunteer', 'student_volunteer').map((f) => f.key)).toEqual(['phone', 'grade']);
   });
 
   test('the sign-in gate asks for a missing phone, then a missing grade', () => {

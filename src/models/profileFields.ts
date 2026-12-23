@@ -34,7 +34,6 @@ const GRADE_NOTE = 'Goes on your volunteer hours record.';
 const STUDENT_GRADE_NOTE = '8th graders can participate in workshops and spectate any tracks. Middle schoolers must come with an adult.';
 /** Shown to parents and spectators when they sign up. */
 export const SPECTATOR_AGES_NOTE = 'Curious minds of all ages are welcome. Middle schoolers and younger need a parent with them.';
-const STUDENT_ID_NOTE = 'If you have one, it goes on your volunteer hours record.';
 
 export const EXPERT_BIO_HINTS = [
   'I am a freelance graphic designer who builds brand identities for startups',
@@ -55,7 +54,6 @@ export function onboardingFields(role: string | undefined): ProfileField[] {
     case 'ambassador':
       return [
         { key: 'phone', label: 'Mobile number', required: true, hint: 'For day-of coordination', helper: VOLUNTEER_PHONE_NOTE, type: 'tel' },
-        { key: 'student_id', label: 'Student ID (optional)', hint: 'Numbers only', helper: STUDENT_ID_NOTE, type: 'digits' },
       ];
     case 'expert':
       return [
@@ -72,7 +70,6 @@ export function onboardingFields(role: string | undefined): ProfileField[] {
     case 'admin':
       return [
         { key: 'phone', label: 'Mobile number', required: true, hint: 'For day-of coordination', helper: ADMIN_PHONE_NOTE, type: 'tel' },
-        { key: 'student_id', label: 'Student ID (optional)', hint: 'Numbers only', helper: STUDENT_ID_NOTE, type: 'digits' },
         { key: 'grade', label: 'Grade (optional)', hint: 'e.g. 12', helper: GRADE_NOTE, type: 'digits' },
       ];
     default:
@@ -145,8 +142,8 @@ export function isRealSchoolName(raw: unknown): boolean {
 /**
  * A `profiles.details` key's label for the roster, as the app's
  * roster_person_sheet.dart finds it: the first role's sign-up field with that
- * key, minus "(optional)"; an unknown key reads as words ("student_id" →
- * "Student id").
+ * key, minus "(optional)"; an unknown key reads as words ("t_shirt" →
+ * "T shirt").
  */
 export function detailLabel(key: string): string {
   if (key === 'linkedin_url') return 'LinkedIn';

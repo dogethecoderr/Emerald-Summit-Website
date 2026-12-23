@@ -97,7 +97,7 @@ describe('Home quote', () => {
 describe('roster detail labels', () => {
   test('use the sign-up field label without "(optional)"', () => {
     expect(detailLabel('expertise')).toBe('Area of expertise');
-    expect(detailLabel('student_id')).toBe('Student ID');
+    expect(detailLabel('grade')).toBe('Grade');
     expect(detailLabel('t_shirt')).toBe('T shirt');
   });
 });

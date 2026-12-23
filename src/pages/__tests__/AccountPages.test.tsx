@@ -108,7 +108,7 @@ describe('unified profile', () => {
     await user.clear(screen.getByLabelText('Full name'));
     await user.type(screen.getByLabelText('Full name'), 'Arjun Updated');
     await user.click(screen.getByRole('button', { name: 'Save profile' }));
-    expect(state.save).toHaveBeenCalledWith('Arjun Updated', { phone: '5551234567', student_id: '' }, false);
+    expect(state.save).toHaveBeenCalledWith('Arjun Updated', { phone: '5551234567' }, false);
     expect(screen.getByLabelText('Email')).toHaveAttribute('readonly');
   });
 

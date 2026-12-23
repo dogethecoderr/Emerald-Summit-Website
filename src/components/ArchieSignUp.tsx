@@ -51,7 +51,6 @@ export function archieAsk(step: ArchieStep, role: string | undefined): string {
       return f.required
         ? "What's your mobile number? Organizers use it on Summit day."
         : 'Want to add a mobile number? It is optional.';
-    case 'student_id': return 'Do you have a student ID? It is optional.';
     case 'title': return "What's your job title?";
     case 'company': return 'Where do you work?';
     case 'expertise': return "What's your area of expertise?";
