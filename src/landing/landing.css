@@ -4,7 +4,6 @@
 /* Hallmark · pre-emit critique: P4 H5 E4 S5 R4 V4 · weakest: P, an event page argues little; each section heads with the visitor's own question so the page reads as answers, not features */
 /* Hallmark · finish-review: subagent · fix · 7 findings · 7 resolved (rail controls, date and hours in the hero, three heads in the Summit's own nouns, Universes named once, banner cut, phone track lists, footer repeat) · the close later replaced, at the owner's request, by the roles section · gap: none */
 /* Hallmark · waive 80 · the ridge is the owner's own encoded intro footage and canvas (SkyVideo, MountainSkyline), kept from their page · the summit is what the Emerald Summit name points at */
-/* Hallmark · waive 83 · the rail is a gallery of the owner's own photographs from the last Summit, two in view at a time · the day itself is the strongest proof the Summit has */
 /* Hallmark · waive 82 · the four badges are four different roles (Participant, Parent / Spectator, Expert / Speaker, Volunteer), each named in the list beside it · the Summit's ways to come, not a count */
 /* Hallmark · restored Start the trek. · the owner asked for the closing band back as the Contact section (nav link included), with contact@ehsacademics.org */
 /* Hallmark · dropped navigate('/app') · the hero's Explore the app button, the nav and footer App links and the /app showcase page, all removed at the owner's request */
@@ -218,7 +217,7 @@
 
 /* ───────────── What happens on Summit day? The day as a climb, and the part it has out ───────────── */
 .lp-day { border-top: 1px solid var(--color-rule); }
-/* The same full-width rule above the photo rail and above the FAQ. */
+/* The same full-width rule above the previous years and above the FAQ. */
 .lp-ruled { border-top: 1px solid var(--color-rule); }
 /* Pinned sections (Summit day, the badge rack): the section is a tall track and its content sticks under the
    nav while the scroll through it steps the figure through every part (HairlineFigure's steps). */
@@ -362,20 +361,20 @@ body:has(.verse-portal) .lp-nav { visibility: hidden; }
 
 @media (prefers-reduced-motion: reduce) { .lp-roles__list h3 { transition: none; } }
 
-/* ───────────── What does the day look like? A rail of the owner's photographs ───────────── */
-.lp-rail { display: grid; grid-auto-flow: column; grid-auto-columns: auto; gap: var(--gap-columns); margin: 0; padding: 0 max(var(--gutter), calc((100% - var(--container)) / 2 + var(--gutter))); list-style: none; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: max(var(--gutter), calc((100% - var(--container)) / 2 + var(--gutter))); overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: var(--color-muted) transparent; }
-.lp-rail > li { scroll-snap-align: start; }
-.lp-rail:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 4px; }
-.lp-rail__controls { display: flex; gap: var(--space-xs); }
-.lp-rail__photo { display: block; height: 480px; aspect-ratio: 3 / 2; margin: 0; padding: 0; border: 0; border-radius: var(--radius-card); cursor: zoom-in; }
-.lp-rail__photo:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
-.lp-rail__photo:hover > img { outline: 2px solid var(--color-accent); outline-offset: -2px; }
-.lp-rail__photo--tall { aspect-ratio: 4 / 5; }
-.lp-rail__photo > img { outline: 1px solid color-mix(in oklab, var(--color-ink) 8%, transparent); outline-offset: -1px; }
-.lp-rail-wrap { padding-bottom: var(--space-md); }
-@media (max-width: 40rem) {
-  .lp-rail { grid-auto-columns: 86%; scroll-snap-type: x proximity; }
-  .lp-rail__photo, .lp-rail__photo--tall { width: 100%; height: auto; aspect-ratio: 4 / 3; }
+/* ───────────── What did the previous years look like? The 3D campus, with each Summit's numbers ───────────── */
+.lp-past { position: relative; display: flex; align-items: center; min-height: 640px; padding: var(--space-xl); overflow: hidden; border-radius: 20px; isolation: isolate; }
+.lp-past__campus { position: absolute; inset: 0; z-index: -1; }
+.lp-past__years { display: flex; gap: var(--space-2xs); margin-bottom: var(--space-lg); padding: 4px; border: 1px solid var(--color-night-rule); border-radius: var(--radius-pill); }
+.lp-past__years button { flex: 1; min-height: 44px; border: 0; border-radius: var(--radius-pill); background: none; color: var(--color-night-ink-2); font: 700 var(--text-md)/1 var(--font-display); cursor: pointer; }
+.lp-past__years button:hover { color: var(--color-night-ink); }
+.lp-past__years button[aria-pressed="true"] { background: var(--color-night-ink); color: var(--color-night); }
+.lp-past__years button:focus-visible { outline: 2px solid var(--color-night-focus); outline-offset: 2px; }
+@media (max-width: 56rem) {
+  .lp-past { align-items: flex-end; min-height: 0; padding: 290px var(--space-sm) var(--space-sm); background: oklch(15.5% 0.022 165); }
+  .lp-past__card { width: 100%; padding: var(--space-md); }
+  .lp-past__campus { bottom: auto; height: 370px; }
+  .lp-past .ps-facts { grid-template-columns: repeat(2, 1fr); }
+  .lp-past .lp-btn { width: 100%; }
 }
 
 /* ───────────── Where do I go? The facts as a table, on a change of paper ───────────── */
@@ -434,17 +433,7 @@ body:has(.verse-portal) .lp-nav { visibility: hidden; }
   .lp-cta .lp-btn { width: 100%; }
 }
 
-/* ───────────── The photo viewer (Radix Dialog) ───────────── */
-.lp-viewer__overlay { position: fixed; inset: 0; z-index: var(--z-modal); background: var(--color-viewer); }
-.lp-viewer { position: fixed; inset: var(--space-xl); z-index: var(--z-modal); display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: var(--space-lg); font-family: var(--font-body); color: var(--color-night-ink); }
-.lp-viewer:focus { outline: none; }
-.lp-viewer__figure { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: var(--space-sm); min-height: 0; margin: 0; }
-.lp-viewer__figure img { width: 100%; height: 100%; max-height: 100%; object-fit: contain; border-radius: var(--radius-card); }
-.lp-viewer__caption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-xs) var(--space-lg); font-size: var(--text-sm); color: var(--color-night-ink-2); }
-.lp-viewer__bar { display: flex; justify-content: center; gap: var(--space-sm); }
-.lp-viewer__overlay[data-state="open"], .lp-viewer[data-state="open"] { animation: lp-fade-in var(--dur-short) var(--ease-out); }
 @keyframes lp-fade-in { from { opacity: 0; } to { opacity: 1; } }
-@media (max-width: 40rem) { .lp-viewer { inset: var(--space-md); } }
 
 /* ───────────── Footer: index columns on the night ground ───────────── */
 .lp-footer { background: var(--color-night); color: var(--color-night-ink-2); font-family: var(--font-body); padding-block: var(--section-gap-s) var(--space-xl); }
@@ -472,7 +461,6 @@ body:has(.verse-portal) .lp-nav { visibility: hidden; }
   .lp-hero [data-ridge], .lp-hero .lp-sun { translate: none !important; }
   .lp-hero:not(.lp-hero--intro) .lp-hero__title-in { transform: none; }
   .lp-hero__title-in > span { animation: none; }
-  .lp-viewer__overlay[data-state="open"], .lp-viewer[data-state="open"] { animation: none; }
 }
 
 /* ───────────── Keynote & Team page: coming-soon cards ───────────── */

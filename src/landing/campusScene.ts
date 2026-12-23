@@ -431,7 +431,7 @@ export interface CampusScene {
   dispose(): void;
 }
 
-export function createCampusScene(canvas: HTMLCanvasElement, reduced: boolean, skyTime: SkyTime): CampusScene | null {
+export function createCampusScene(canvas: HTMLCanvasElement, reduced: boolean, skyTime: SkyTime, pace = 4): CampusScene | null {
   let renderer: THREE.WebGLRenderer;
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'default' });
@@ -828,7 +828,7 @@ export function createCampusScene(canvas: HTMLCanvasElement, reduced: boolean, s
       sky = mixLook(skyFrom, skyTo, easeInOutCubic(fade));
       drawnAt = -1;
     }
-    const ease = 1 - Math.exp(-dt * 4);
+    const ease = 1 - Math.exp(-dt * pace);
     at = Math.abs(want - at) < 1e-4 ? want : at + (want - at) * ease;
     pointer.cx += (pointer.x - pointer.cx) * ease;
     pointer.cy += (pointer.y - pointer.cy) * ease;
@@ -848,16 +848,23 @@ export function createCampusScene(canvas: HTMLCanvasElement, reduced: boolean, s
     pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
     pointer.y = (e.clientY / window.innerHeight) * 2 - 1;
   };
+  let onScreen = true;
   const onVisible = () => {
     cancelAnimationFrame(frame);
     last = 0;
-    if (!document.hidden) frame = requestAnimationFrame(tick);
+    if (!document.hidden && onScreen) frame = requestAnimationFrame(tick);
   };
 
   // Every shader up front, so none is built in the middle of a scroll.
   renderer.compile(scene, camera);
   const ro = new ResizeObserver(resize);
   ro.observe(canvas);
+  // Scrolled out of view, it stops drawing.
+  const io = new IntersectionObserver(([e]) => {
+    onScreen = e.isIntersecting;
+    if (!reduced) onVisible();
+  });
+  io.observe(canvas);
   resize();
   if (!reduced) {
     window.addEventListener('pointermove', onMove, { passive: true });
@@ -891,6 +898,7 @@ export function createCampusScene(canvas: HTMLCanvasElement, reduced: boolean, s
     dispose() {
       cancelAnimationFrame(frame);
       ro.disconnect();
+      io.disconnect();
       window.removeEventListener('pointermove', onMove);
       document.removeEventListener('visibilitychange', onVisible);
       scene.traverse((x) => {

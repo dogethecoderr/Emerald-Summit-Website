@@ -1,9 +1,9 @@
-// Past Summits (PAST_SUMMITS_PATH, a test page nothing links to yet): Emerald High
+// Past Summits (PAST_SUMMITS_PATH, opened from the landing page's previous-years section): Emerald High
 // built in 3D as you scroll (src/landing/campusScene.ts), with each Summit in the
 // year it happened. Words, dates and photos are in src/models/pastSummits.ts.
 // The sky follows the theme button and the clock (src/landing/skyTime.ts); the
 // page's own cards stay on night colors.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import LandingNav from '../components/LandingNav';
 import LandingFooter from '../components/LandingFooter';
@@ -11,75 +11,29 @@ import { ArrowRight } from '@/components/icons';
 import { CAMPUS_STORY, PAST_SUMMITS_PATH, YOUR_STORY, type CampusStory } from '../models/pastSummits';
 import { SUMMIT_DATE_LABEL, VENUE } from '../models/summitFacts';
 import { usePageMeta } from '../lib/pageMeta';
-import { reducedMotion } from '../components/verse/useCircleReveal';
 import StoryViewer, { type Story } from '../landing/StoryViewer';
-import type { CampusScene, CampusStop } from '../landing/campusScene';
-import { useSkyTime } from '../landing/skyTime';
+import CampusCanvas, { type CampusStops } from '../landing/CampusCanvas';
+import type { CampusStop } from '../landing/campusScene';
 import '../landing/landing.css';
 import '../landing/pastSummits.css';
 
-function CampusBackdrop() {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const sceneRef = useRef<CampusScene | null>(null);
-  const skyTime = useSkyTime();
-  const skyRef = useRef(skyTime);
-  useEffect(() => {
-    skyRef.current = skyTime;
-    sceneRef.current?.setTime(skyTime);
-  }, [skyTime]);
-
-  useEffect(() => {
-    const el = canvas.current;
-    // jsdom has no WebGL, so tests never load three.js.
-    if (!el || /jsdom/i.test(navigator.userAgent)) return;
-    let scene: CampusScene | null = null;
-    let cancelled = false;
-    let stops: Record<CampusStop, number> | null = null;
-    // The scene reaches a stop just as that stop's card is centred on the screen,
-    // or on narrow screens low on it, with the campus showing above.
-    const onScroll = () => {
-      if (!scene || !stops) return;
-      const mid = window.innerHeight * (window.innerWidth < 900 ? 0.68 : 0.5);
-      const marks = [...document.querySelectorAll<HTMLElement>('[data-campus-stop]')].map((m) => {
-        const r = m.getBoundingClientRect();
-        return { y: r.top + r.height / 2 - mid, at: stops![m.dataset.campusStop as CampusStop] };
-      });
-      const next = marks.findIndex((m) => m.y > 0);
-      if (next === 0) return scene.setProgress(marks[0].at);
-      if (next < 0) return scene.setProgress(1);
-      const a = marks[next - 1];
-      const b = marks[next];
-      scene.setProgress(a.at + ((b.at - a.at) * -a.y) / (b.y - a.y));
-    };
-    import('../landing/campusScene')
-      .then(({ createCampusScene, CAMPUS_STOPS }) => {
-        if (cancelled) return;
-        stops = CAMPUS_STOPS;
-        scene = sceneRef.current = createCampusScene(el, reducedMotion(), skyRef.current);
-        if (!scene) return;
-        el.dataset.ready = '';
-        onScroll();
-      })
-      .catch(() => {
-        // three.js failed to load: the still picture behind the canvas stays.
-      });
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
-    return () => {
-      cancelled = true;
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
-      scene?.dispose();
-      sceneRef.current = null;
-    };
-  }, []);
-
-  return (
-    <div className="ps-backdrop" aria-hidden>
-      <canvas ref={canvas} />
-    </div>
-  );
-}
+/**
+ * The scene reaches a stop just as that stop's card is centred on the screen,
+ * or on narrow screens low on it, with the campus showing above.
+ */
+const progressAt = (stops: CampusStops) => {
+  const mid = window.innerHeight * (window.innerWidth < 900 ? 0.68 : 0.5);
+  const marks = [...document.querySelectorAll<HTMLElement>('[data-campus-stop]')].map((m) => {
+    const r = m.getBoundingClientRect();
+    return { y: r.top + r.height / 2 - mid, at: stops[m.dataset.campusStop as CampusStop] };
+  });
+  const next = marks.findIndex((m) => m.y > 0);
+  if (next === 0) return marks[0].at;
+  if (next < 0) return 1;
+  const a = marks[next - 1];
+  const b = marks[next];
+  return a.at + ((b.at - a.at) * -a.y) / (b.y - a.y);
+};
 
 /** Covers, one per story; each opens full screen and plays on into the next. */
 function Stories({ stories, year }: { stories: Story[]; year: string }) {
@@ -174,7 +128,7 @@ export default function PastSummitsPage() {
 
   return (
     <div className="lp lp-page lp-night ps">
-      <CampusBackdrop />
+      <CampusCanvas className="ps-backdrop" progressAt={progressAt} />
       <LandingNav overlay />
       <main id="main">
         <section className="ps-hero" data-campus-stop="start" aria-labelledby="past-title">

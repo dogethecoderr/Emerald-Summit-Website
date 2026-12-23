@@ -1,9 +1,10 @@
 /* The past Summits page: words on solid emerald-night cards over the 3D campus (campusScene.ts). */
 .ps { position: relative; isolation: isolate; background: var(--color-night); color: var(--color-night-ink); }
 html:has(.ps), body:has(.ps) { background: oklch(15.5% 0.022 165); }
-.ps-backdrop { position: fixed; inset: 0; z-index: -1; background: var(--color-night) url('/past-summits/campus.jpg') center / cover; }
-.ps-backdrop canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 600ms var(--ease-out); }
-.ps-backdrop canvas[data-ready] { opacity: 1; }
+.ps-backdrop { position: fixed; inset: 0; z-index: -1; }
+.ps-campus { background: var(--color-night) url('/past-summits/campus.jpg') center / cover; }
+.ps-campus canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 600ms var(--ease-out); }
+.ps-campus canvas[data-ready] { opacity: 1; }
 .ps .lp-footer { position: relative; }
 
 .ps-hero { display: flex; align-items: center; min-height: 100svh; padding-block: calc(var(--bar-h) + var(--space-lg)) var(--space-2xl); }

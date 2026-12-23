@@ -10,7 +10,7 @@ import PhotoMosaic from '../components/PhotoMosaic';
 import LandingFooter from '../components/LandingFooter';
 import DonateSection from '../landing/DonateSection';
 import HeroCountdown from '../landing/HeroCountdown';
-import PhotoRail from '../landing/PhotoRail';
+import PastSummitsPreview from '../landing/PastSummitsPreview';
 import HairlineFigure from '../landing/HairlineFigure';
 import { SIGN_IN_ROLES } from '../models/roles';
 import { DAY_PARTS, type DayPart } from '../landing/dayParts';
@@ -42,25 +42,7 @@ const BADGE_ROLES = SIGN_IN_ROLES;
  */
 const signUpPath = (role: string) => (role === 'admin' ? '/login/admin' : `/login/${role}?mode=signup`);
 
-/** The owner's own photographs from the last Summit, in rail order. */
-const DAY_PHOTOS: { n: number; alt: string; tall?: boolean }[] = [
-  { n: 19, alt: 'Two students show their project to a visiting expert' },
-  { n: 10, alt: 'Students gather around a robot they built' },
-  { n: 13, alt: 'A student walks a visitor through her design project poster' },
-  { n: 28, alt: 'A VentureVerse panel on stage in the lecture hall' },
-  { n: 17, alt: 'Three students present to a visiting expert' },
-  { n: 26, alt: 'Students and families fill the gym bleachers' },
-  { n: 30, alt: 'A team presents their BiteWise nutrition idea' },
-];
-
 const photo = (n: number) => `/gallery/photo-${String(n).padStart(2, '0')}.jpg`;
-
-const RAIL_PHOTOS = DAY_PHOTOS.map((p) => ({
-  src: photo(p.n),
-  alt: p.alt,
-  width: p.tall ? 900 : 1200,
-  height: p.tall ? 1200 : 798,
-}));
 
 /**
  * Container that cascades its children in. `custom` is the beat to hold
@@ -513,21 +495,7 @@ export default function WelcomePage() {
         {/* Who makes the Summit happen: previews of the Lineup page's Keynote, Sponsors, Experts and Team, each opening it. */}
         <LineupPreview />
 
-        {/* The day, in the owner's photographs. */}
-        <section className="lp-section lp-section--tight lp-ruled" aria-labelledby="rail-title">
-          <PhotoRail
-            photos={RAIL_PHOTOS}
-            label="Photographs from the last Summit"
-            renderControls={(controls) => (
-              <div className="container">
-                <div className="lp-head lp-head--row">
-                  <h2 id="rail-title">What did the previous years look like?</h2>
-                  {controls}
-                </div>
-              </div>
-            )}
-          />
-        </section>
+        <PastSummitsPreview />
 
         <FaqSection />
 

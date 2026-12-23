@@ -26,7 +26,7 @@
   --color-night: oklch(15.5% 0.022 165); --color-night-2: oklch(19.5% 0.026 165); --color-night-rule: oklch(32% 0.03 164);
   --color-night-ink: oklch(96% 0.012 161); --color-night-ink-2: oklch(84% 0.028 162); --color-night-muted: oklch(72% 0.03 163);
   --color-night-accent: oklch(76.6% 0.122 163); --color-night-accent-hover: oklch(83% 0.11 163); --color-night-accent-ink: oklch(19% 0.04 165); --color-night-focus: oklch(80% 0.13 163);
-  --color-scrim: oklch(13% 0.02 165 / 0.72); --color-viewer: oklch(10% 0.015 165 / 0.94);
+  --color-scrim: oklch(13% 0.02 165 / 0.72);
 
   --font-display: "Satoshi", ui-sans-serif, system-ui, sans-serif; --font-body: "Instrument Sans", ui-sans-serif, system-ui, sans-serif; --font-outlier: "Audiowide", ui-sans-serif, system-ui, sans-serif;
   --display-weight: 700;

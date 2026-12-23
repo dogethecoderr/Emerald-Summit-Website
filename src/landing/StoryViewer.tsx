@@ -6,10 +6,9 @@ import { Link } from 'react-router-dom';
 import * as Dialog from '@radix-ui/react-dialog';
 import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play, X } from '@/components/icons';
 import { reducedMotion } from '../components/verse/useCircleReveal';
-import type { RailPhoto } from './PhotoRail';
 
 export interface StorySlide {
-  photo: RailPhoto;
+  photo: { src: string; alt: string; width: number; height: number };
   headline: string;
   caption: string;
   /** What must stay in view when the photo is cropped (CSS object-position). */
