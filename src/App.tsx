@@ -42,6 +42,7 @@ const SummitFollowupPage = lazyPage(() => import('./pages/SummitFollowupPage'));
 const ArchiePage = lazyPage(() => import('./pages/ArchiePage'));
 const NotificationsPage = lazyPage(() => import('./pages/NotificationsPage'));
 const PhotoPermissionPage = lazyPage(() => import('./pages/PhotoPermissionPage'));
+const SendNotificationPage = lazyPage(() => import('./pages/SendNotificationPage'));
 const Summit27Page = lazyPage(() => import('./pages/Summit27Page'));
 const KeynotePage = lazyPage(() => import('./pages/KeynotePage'));
 const PastSummitsPage = lazyPage(() => import('./pages/PastSummitsPage'));
@@ -115,6 +116,7 @@ export default function App() {
           <Route path="/admin/metrics" element={<MetricsPage />} />
           <Route path="/admin/photo-permission" element={<PhotoPermissionPage />} />
           <Route path="/unsubscribe" element={<UnsubscribePage />} />
+          <Route path="/admin/send-notification" element={<SendNotificationPage />} />
           <Route path="/follow-up" element={<SummitFollowupPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

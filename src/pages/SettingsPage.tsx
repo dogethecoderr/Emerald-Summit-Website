@@ -3,7 +3,7 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeftRight, Award, Bug, CalendarDays, ChartLine, ChevronRight, Clock, HeartHandshake, LogOut, MapPin,
   Palette, QrCode, ScanLine, ShieldCheck, Team, Trash2, UserRound, Users, CameraOff,
-  Mail,
+  Mail, Megaphone,
 } from '@/components/icons';
 import { useSummitStatus } from '../services/summitStatus';
 import { toast } from 'sonner';
@@ -292,6 +292,7 @@ function ProfileHub({ profile }: { profile: Profile }) {
           {(isVolunteer || isAdmin) && <SettingsRow icon={Clock} title="Track volunteer hours" subtitle="Your logged hours and Summit-day hours" onClick={() => navigate('/volunteer/hours')} />}
           {canOpenVolunteerHub && <SettingsRow icon={Users} title="Volunteer hub" subtitle="Volunteers, organizers, and how to reach them" onClick={() => navigate('/volunteer/contacts')} />}
           {canCheckIn && <AppOnlyRow icon={ScanLine} title="Front desk check-in" subtitle="Scanning QR passes needs the phone camera, so check people in from the Emerald Summit app." />}
+          {isAdmin && <SettingsRow icon={Megaphone} title="Send a notification" subtitle="Email everyone in the app" onClick={() => navigate('/admin/send-notification')} />}
           {isAdmin && <SettingsRow icon={ChartLine} title="Metrics" subtitle="Who signed up, from which schools, for what" onClick={() => navigate('/admin/metrics')} />}
           {isAdmin && <SettingsRow icon={CameraOff} title="Photo permission" subtitle="Who did not allow photos" onClick={() => navigate('/admin/photo-permission')} />}
           {isAdmin && <SettingsRow icon={ShieldCheck} title="Expert verification" subtitle="Verify experts and track BeAMentor clearance" onClick={() => navigate('/admin/experts')} />}

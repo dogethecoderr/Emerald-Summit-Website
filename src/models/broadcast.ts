@@ -1,0 +1,140 @@
+// A notification an admin sends to everyone, and what it will look like. The
+// same rules as the app's lib/models/broadcast.dart; the `broadcast` function
+// (app repo) does the real sending.
+
+export type BroadcastChannel = 'email' | 'push' | 'both';
+
+export interface BroadcastDraft {
+  channel: BroadcastChannel;
+  subject: string;
+  html: string;
+  pushTitle: string;
+  pushBody: string;
+}
+
+export interface BroadcastRecord {
+  id: string;
+  createdAt: string;
+  senderName: string | null;
+  subject: string | null;
+  pushTitle: string | null;
+  pushCount: number;
+  sent: number;
+  /** Not emailed yet; Finish sending picks these up. */
+  waiting: number;
+  /** Handed over with no clear answer, so they may have gone out. */
+  unsure: number;
+  failed: number;
+}
+
+export interface BroadcastStatus {
+  emailCount: number;
+  pushEnabled: boolean;
+  history: BroadcastRecord[];
+}
+
+export const hasEmail = (c: BroadcastChannel) => c !== 'push';
+export const hasPush = (c: BroadcastChannel) => c !== 'email';
+
+/** Only the parts being sent, as the function takes them. */
+export function draftBody(d: BroadcastDraft): Record<string, string> {
+  return {
+    ...(hasEmail(d.channel) ? { subject: d.subject, html: d.html } : {}),
+    ...(hasPush(d.channel) ? { push_title: d.pushTitle, push_body: d.pushBody } : {}),
+  };
+}
+
+export function recordFrom(row: Record<string, unknown>): BroadcastRecord {
+  const text = (v: unknown) => (typeof v === 'string' && v ? v : null);
+  return {
+    id: String(row.id),
+    createdAt: String(row.created_at),
+    senderName: text(row.sender_name),
+    subject: text(row.subject),
+    pushTitle: text(row.push_title),
+    pushCount: Number(row.push_count ?? 0),
+    sent: Number(row.sent ?? 0),
+    waiting: Number(row.waiting ?? 0),
+    unsure: Number(row.unsure ?? 0),
+    failed: Number(row.failed ?? 0),
+  };
+}
+
+export const peopleCount = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`;
+
+/** "Emailed 99 people. 2 failed." */
+export function recordSummary(r: BroadcastRecord): string {
+  return [
+    r.subject != null && `Emailed ${peopleCount(r.sent)}.`,
+    r.pushTitle != null && `Push to ${r.pushCount}.`,
+    r.waiting > 0 && `${r.waiting} still waiting.`,
+    r.failed > 0 && `${r.failed} failed.`,
+    r.unsure > 0 && `${r.unsure} may not have arrived.`,
+  ].filter(Boolean).join(' ');
+}
+
+const UNSUBSCRIBE = /\{\s*unsubscribe\s*\}/gi;
+
+/** Added under HTML with no {unsubscribe} link. FOOTER in the app repo's supabase/functions/broadcast/render.ts. */
+export const EMAIL_FOOTER =
+  `<div style="max-width:560px;margin:0 auto;padding:16px 24px 32px;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.5;color:#5b6b63">You're getting this email because you have an Emerald Summit '27 account.<br><a href="{unsubscribe}" style="color:#5b6b63;text-decoration:underline">Unsubscribe</a></div>`;
+
+/** {first name} and {name}. With no name the placeholder goes, along with the space before it. */
+export function fillName(text: string, fullName: string): string {
+  const full = fullName.trim().replace(/\s+/g, ' ');
+  if (!full) return text.replace(/\s*\{\s*(first\s*)?name\s*\}/gi, '');
+  return text
+    .replace(/\{\s*first\s*name\s*\}/gi, () => full.split(' ')[0])
+    .replace(/\{\s*name\s*\}/gi, () => full);
+}
+
+const escapeHtml = (v: string) =>
+  v.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+/** The HTML as this person would get it, for the preview. */
+export function renderEmail(html: string, fullName: string): string {
+  let out = html;
+  if (out.search(UNSUBSCRIBE) < 0) {
+    const end = out.toLowerCase().lastIndexOf('</body>');
+    out = end < 0 ? out + EMAIL_FOOTER : out.slice(0, end) + EMAIL_FOOTER + out.slice(end);
+  }
+  return fillName(out, escapeHtml(fullName)).replace(UNSUBSCRIBE, '#');
+}
+
+/**
+ * For the preview's sandboxed frame: links ask for a new window, which the
+ * sandbox blocks, so a click can't replace the preview. Goes after the
+ * doctype, or the email would be drawn by older layout rules.
+ */
+export function previewDocument(rendered: string): string {
+  const base = '<base target="_blank">';
+  const at = /<head(\s[^>]*)?>/i.exec(rendered) ?? /<html(\s[^>]*)?>/i.exec(rendered) ?? /<!doctype[^>]*>/i.exec(rendered);
+  if (!at) return `<!doctype html>${base}${rendered}`;
+  const end = at.index + at[0].length;
+  return rendered.slice(0, end) + base + rendered.slice(end);
+}
+
+/** The part of a push a phone shows: the first paragraph, up to 200 characters. */
+export function pushPreviewBody(body: string): string {
+  const first = body.split(/\n\s*\n/).map((p) => p.trim()).find(Boolean) ?? '';
+  return first.length > 200 ? `${first.slice(0, 199).trimEnd()}…` : first;
+}
+
+/** What to fix before the preview, or null. */
+export function draftProblem(d: BroadcastDraft): string | null {
+  if (hasEmail(d.channel)) {
+    if (!d.subject) return 'Add a subject.';
+    if (!d.html) return 'Paste the email’s HTML.';
+    if (!/<[a-z!]/i.test(d.html)) return 'That isn’t HTML. Paste the whole code, tags included.';
+  }
+  if (hasPush(d.channel)) {
+    if (!d.pushTitle) return 'Add a push title.';
+    if (!d.pushBody) return 'Add a push message.';
+  }
+  // A mistyped placeholder, like "{first name" or "{first_name}", would go out as it is.
+  const broken = (text: string) => /\{\s*(first|name\b|unsub)/i.test(fillName(text, 'A').replace(UNSUBSCRIBE, ''));
+  if (Object.values(draftBody(d)).some(broken)) {
+    return 'Check the curly brackets. They should read {first name}, {name} or {unsubscribe}.';
+  }
+  return null;
+}
