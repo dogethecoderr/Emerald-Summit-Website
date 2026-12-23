@@ -63,6 +63,16 @@ export default function ExpertTracksPage() {
   const [match, setMatch] = useState<ExpertDisciplineMatch | null>(null);
   const [choosing, setChoosing] = useState(false);
   const [showOthers, setShowOthers] = useState<boolean | null>(null);
+  // "How the Summit works" shows only on the view the page opens on; choosing
+  // or changing a discipline ends it, so nobody sees it twice.
+  const [showHow, setShowHow] = useState(true);
+  const pickerRef = useRef<HTMLDivElement>(null);
+
+  // Start the new view at its top, not wherever the last one was scrolled to.
+  useEffect(() => {
+    const el = pickerRef.current;
+    if (!showHow && el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }, [showHow, discipline, choosing]);
   const filled = useRef(false);
 
   // Tick their current expert tracks and fill their last LinkedIn answer once,
@@ -200,12 +210,12 @@ export default function ExpertTracksPage() {
             Track sign-up is not open yet. Come back once it opens, or a Summit organizer can add your tracks for you.
           </p>
         ) : (
-          <div className="space-y-8 border-t border-border pt-8">
-            {!schedule.loading && (
+          <div ref={pickerRef} className="space-y-8 border-t border-border pt-8">
+            {!schedule.loading && showHow && (
               <HowTheSummitWorks
                 audience="expert"
                 discipline={open?.name}
-                current={choosing || open == null ? 1 : 2}
+                current={open == null ? 1 : 2}
                 className="border-b border-border pb-8"
               />
             )}
@@ -217,12 +227,12 @@ export default function ExpertTracksPage() {
                 fits={open == null ? match?.candidates ?? [] : []}
                 current={open}
                 pickedIn={(name) => sessions.filter((s) => s.track === name && picked.has(s.id)).length}
-                onChoose={(name) => { setDiscipline(name); setWhy(null); setChoosing(false); }}
+                onChoose={(name) => { setDiscipline(name); setWhy(null); setChoosing(false); setShowHow(false); }}
                 onBack={() => setChoosing(false)}
               />
             ) : (
               <>
-                <DisciplineHero discipline={open} why={why} onChange={() => setChoosing(true)} />
+                <DisciplineHero discipline={open} why={why} onChange={() => { setChoosing(true); setShowHow(false); }} />
                 <DisciplineTracks
                   discipline={open}
                   disciplines={USER_DISCIPLINES}

@@ -74,7 +74,6 @@ test.each(['participant', 'volunteer', 'admin'])('a %s starts on Participate, an
   state.profile = { ...state.profile, role, details: { school: 'Emerald High School', grade: '11', phone: '9255550100' } };
   const user = userEvent.setup();
   await openTechVerse(user);
-  expect(screen.getByText(/Watch and follow along. No project needed/)).toBeInTheDocument();
   await pick(user, 'AI Playground');
   expect(joinOf('AI Playground').getByRole('radio', { name: 'Participate' })).toBeChecked();
   await user.click(screen.getByRole('button', { name: 'Continue' }));
@@ -188,6 +187,17 @@ test('tracks already on their day are left alone, and it can be skipped', async 
   await user.click(screen.getByRole('button', { name: 'Skip for now' }));
   expect(screen.getByText('Home page')).toBeInTheDocument();
   expect(state.toggle).not.toHaveBeenCalled();
+});
+
+test('How the Summit works shows while choosing a discipline, and not again on the tracks', async () => {
+  const user = userEvent.setup();
+  render(<MemoryRouter><PickTracksPage /></MemoryRouter>);
+  expect(screen.getByText('How the Summit works')).toBeInTheDocument();
+  expect(screen.getByText(/Watch and follow along. No project needed/)).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: /TechVerse/ }));
+  expect(screen.queryByText('How the Summit works')).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Choose another discipline' }));
+  expect(screen.queryByText('How the Summit works')).not.toBeInTheDocument();
 });
 
 test('while registration is closed it only says so', async () => {

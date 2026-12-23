@@ -207,8 +207,11 @@ test('it opens in the discipline their area of expertise points to, in its color
   // They can still choose another.
   await user.click(screen.getByRole('button', { name: 'Not your discipline? Choose another' }));
   expect(screen.getByRole('heading', { name: 'Which discipline fits you best?' })).toBeInTheDocument();
+  // The diagram was already shown, so it doesn't come back.
+  expect(screen.queryByText('How the Summit works')).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: /^BioSphere/ }));
   expect(screen.getByRole('heading', { name: 'Tracks in BioSphere' })).toBeInTheDocument();
+  expect(screen.queryByText('How the Summit works')).not.toBeInTheDocument();
   expect(screen.getByRole('checkbox', { name: 'Psychology' })).toBeInTheDocument();
 });
 
@@ -227,10 +230,14 @@ test('answers naming two disciplines ask first, with both marked', () => {
   expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
 });
 
-test('answers it cannot place ask without guessing', () => {
+test('answers it cannot place ask without guessing', async () => {
   state.profile = { ...state.profile, details: { expertise: 'Leadership', title: 'Director' } };
   renderPage();
   expect(screen.getByRole('heading', { name: 'Which discipline fits you best?' })).toBeInTheDocument();
   expect(screen.getByText('Choose a discipline').closest('li')).toHaveAttribute('aria-current', 'step');
   expect(screen.queryByText('Fits your profile')).not.toBeInTheDocument();
+  // Shown on the choice, so not again on the tracks.
+  await userEvent.setup().click(screen.getByRole('button', { name: /^BioSphere/ }));
+  expect(screen.getByRole('heading', { name: 'Tracks in BioSphere' })).toBeInTheDocument();
+  expect(screen.queryByText('How the Summit works')).not.toBeInTheDocument();
 });

@@ -6,7 +6,7 @@
 // them all through register_for_session, so a track page's rules apply. It
 // can be skipped, and every track can be changed later on its page. The app
 // has the same step (lib/screens/auth/pick_tracks_screen.dart).
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Info } from '@/components/icons';
@@ -67,6 +67,16 @@ export default function PickTracksPage() {
   const [discipline, setDiscipline] = useState<string | null>(null);
   const [choosing, setChoosing] = useState(false);
   const [showOthers, setShowOthers] = useState<boolean | null>(null);
+  // "How the Summit works" shows only on the view the page opens on; choosing
+  // or changing a discipline ends it, so nobody sees it twice.
+  const [showHow, setShowHow] = useState(true);
+  const pickerRef = useRef<HTMLDivElement>(null);
+
+  // Start the new view at its top, not wherever the last one was scrolled to.
+  useEffect(() => {
+    const el = pickerRef.current;
+    if (!showHow && el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }, [showHow, discipline, choosing]);
 
   // Tracks already on their day stay as they are; their own page changes them.
   const onDay = useMemo(
@@ -195,13 +205,15 @@ export default function PickTracksPage() {
             Track sign-up is not open yet. You can add tracks from the Disciplines page once it opens.
           </p>
         ) : (
-          <div className="space-y-8 border-t border-border pt-8">
-            <HowTheSummitWorks
-              audience={chooses ? 'participant' : 'spectator'}
-              discipline={open?.name}
-              current={choosing || open == null ? 1 : 2}
-              className="border-b border-border pb-8"
-            />
+          <div ref={pickerRef} className="space-y-8 border-t border-border pt-8">
+            {showHow && (
+              <HowTheSummitWorks
+                audience={chooses ? 'participant' : 'spectator'}
+                discipline={open?.name}
+                current={open == null ? 1 : 2}
+                className="border-b border-border pb-8"
+              />
+            )}
             {schedule.loading ? (
               <p className="py-6 text-center text-sm text-muted-foreground">Loading tracks…</p>
             ) : choosing || open == null ? (
@@ -211,7 +223,7 @@ export default function PickTracksPage() {
                 fits={[]}
                 current={open}
                 pickedIn={(name) => sessions.filter((s) => s.track === name && picked.has(s.id)).length}
-                onChoose={(name) => { setDiscipline(name); setChoosing(false); }}
+                onChoose={(name) => { setDiscipline(name); setChoosing(false); setShowHow(false); }}
                 onBack={() => setChoosing(false)}
               />
             ) : (
@@ -221,7 +233,7 @@ export default function PickTracksPage() {
                   why={null}
                   eyebrow="You chose"
                   changeLabel="Choose another discipline"
-                  onChange={() => setChoosing(true)}
+                  onChange={() => { setChoosing(true); setShowHow(false); }}
                 />
                 <DisciplineTracks
                   discipline={open}
