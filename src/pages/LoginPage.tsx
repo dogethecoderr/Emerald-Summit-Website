@@ -5,11 +5,8 @@ import { toast } from 'sonner';
 import { SIGN_IN_ROLES } from '../models/roles';
 import { useAuth } from '../context/AuthContext';
 import {
-  NoAccountError,
   isTestAccount,
   sendSignInCode,
-  signOut,
-  signedInAccountNeedsSignUp,
   signInWithTestAccount,
   verifySignInCode,
 } from '../services/auth';
@@ -46,13 +43,6 @@ export default function LoginPage() {
   const [testAccount, setTestAccount] = useState(false);
   const [password, setPassword] = useState('');
   const [isChecking, setIsChecking] = useState(false);
-  // Sign in was tried with an email that has no account.
-  const [noAccount, setNoAccount] = useState(false);
-  // Sign in reached an account that never finished sign-up (Google makes one on
-  // first use): it was signed out again, and this is its email.
-  const [notSignedUp, setNotSignedUp] = useState<string | null>(null);
-  // While that check runs, don't jump to Home just because a session appeared.
-  const [checkingSignIn, setCheckingSignIn] = useState(false);
 
   if (!role) {
     return (
@@ -71,19 +61,16 @@ export default function LoginPage() {
     );
   }
 
-
   // Already signed in as this role: nothing to sign in to.
-  if (signedInRole === role.name && !checkingSignIn) {
+  if (signedInRole === role.name) {
     return <Navigate to="/home" replace />;
   }
 
-  // Sign up creates the account and then asks the sign-up questions (profile
-  // details; the code of conduct is still to come) before the app opens. Sign
-  // in only reaches an existing account and goes straight in. Either way the
-  // profile gate (useRequireProfile) sends an account that hasn't finished
-  // sign-up to /profile and a finished one to Home, so an existing account
-  // that taps Sign up just signs in. Admins and test accounts use "Organizer
-  // sign in" (role admin), which may create an allowlisted admin's account.
+  // Sign up and Sign in do the same thing, so nobody has to know which one they
+  // need: a new email gets an account, an account that hasn't finished sign-up
+  // gets the sign-up questions (useRequireProfile sends it to /profile), and a
+  // finished one goes Home. Only the wording differs. Admins and test accounts
+  // use "Organizer sign in" (role admin).
   const isOrganizer = role.name === 'admin';
   const signingUp = !isOrganizer && searchParams.get('mode') === 'signup';
   // The email box is off on role pages for now; organizers (and test
@@ -91,83 +78,34 @@ export default function LoginPage() {
   const showEmailCode = isEmailCodeSignInEnabled || isOrganizer;
 
   const switchMode = (toSignUp: boolean) => {
-    setNoAccount(false);
-    setNotSignedUp(null);
     setCodeSent(false);
     setCode('');
     setSearchParams(toSignUp ? { mode: 'signup' } : {}, { replace: true });
   };
 
-  // Sign up (and organizer sign in) may land on a new account; sign in may not.
-  // shortcut: Google's redirect fallback (no popup script) lands on /home and skips this check; route it back here if that path gets real use.
-  const finishSignIn = async () => {
-    if (signingUp || isOrganizer) {
-      navigate('/home', { replace: true });
-      return;
-    }
-    setCheckingSignIn(true);
-    try {
-      const { needsSignUp, email: accountEmail } = await signedInAccountNeedsSignUp();
-      if (!needsSignUp) {
-        navigate('/home', { replace: true });
-        return;
-      }
-      await signOut();
-      setCodeSent(false);
-      setCode('');
-      setNotSignedUp(accountEmail || email.trim());
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : String(error));
-    } finally {
-      setCheckingSignIn(false);
-    }
-  };
+  const goHome = () => navigate('/home', { replace: true });
 
   const handleEmail = async (e: FormEvent) => {
     e.preventDefault();
     const trimmed = email.trim().toLowerCase();
     if (!isValidEmail(trimmed) || isChecking) return;
     setIsChecking(true);
-    setNoAccount(false);
-    setNotSignedUp(null);
     clearSignInError();
     try {
       if (testAccount) {
         await signInWithTestAccount(trimmed, password);
         setPassword('');
-        navigate('/home', { replace: true });
+        goHome();
       } else if (codeSent) {
         await verifySignInCode(trimmed, code.trim());
-        await finishSignIn();
+        goHome();
       } else if (await isTestAccount(trimmed)) {
         setTestAccount(true);
       } else {
-        await sendSignInCode(trimmed, role.name, { createAccount: signingUp || isOrganizer });
+        await sendSignInCode(trimmed, role.name);
         setCodeSent(true);
         toast.success('Check your email for a sign-in code.');
       }
-    } catch (error) {
-      if (error instanceof NoAccountError) {
-        setNoAccount(true);
-        return;
-      }
-      toast.error(error instanceof Error ? error.message : String(error));
-    } finally {
-      setIsChecking(false);
-    }
-  };
-
-  // "Let's create you an account!": Continue switches to sign up and sends the
-  // code straight away, so the next thing to do is enter it.
-  const continueToSignUp = async () => {
-    const trimmed = email.trim().toLowerCase();
-    if (isChecking) return;
-    setIsChecking(true);
-    try {
-      await sendSignInCode(trimmed, role.name, { createAccount: true });
-      switchMode(true);
-      setCodeSent(true);
-      toast.success('Check your email for a code to create your account.');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : String(error));
     } finally {
@@ -235,15 +173,15 @@ export default function LoginPage() {
             <LinkedInSignInButton
               roleName={role.name}
               disabled={isChecking}
-              onStart={() => { clearSignInError(); setNotSignedUp(null); }}
+              onStart={clearSignInError}
             />
           )}
           {/* New accounts get this role (the allowlist decides volunteer/admin). */}
           <GoogleSignInButton
             roleName={role.name}
             disabled={isChecking}
-            onStart={() => { clearSignInError(); setNotSignedUp(null); }}
-            onSignedIn={finishSignIn}
+            onStart={clearSignInError}
+            onSignedIn={goHome}
           />
           {showEmailCode && <>
           <div className="py-1 text-center text-xs text-muted-foreground">or use your email</div>
@@ -273,31 +211,6 @@ export default function LoginPage() {
             {codeSent && <button type="button" onClick={() => { setCodeSent(false); setCode(''); }} className="text-xs font-medium text-muted-foreground underline">Use another email or resend code</button>}
           </form>
           </>}
-          {notSignedUp != null && (
-            <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-[13.5px]">
-              <p className="font-display text-lg font-bold">Couldn't sign you in</p>
-              <p className="mt-1 text-muted-foreground">
-                There's no Summit account for{' '}
-                {notSignedUp ? <span className="font-semibold text-foreground">{notSignedUp}</span> : 'that account'} yet.
-                Sign up to create your {role.label} account.
-              </p>
-              <Button type="button" onClick={() => switchMode(true)} className="mt-3 w-full rounded-xl">
-                Go to sign up
-              </Button>
-            </div>
-          )}
-          {noAccount && (
-            <div role="alert" className="rounded-xl border border-border bg-card p-4 text-[13.5px]">
-              <p className="font-display text-lg font-bold">No account found</p>
-              <p className="mt-1 text-muted-foreground">
-                There's no account for <span className="font-semibold text-foreground">{email.trim()}</span> yet.
-                Press Continue to enter some information and create your {role.label} account.
-              </p>
-              <Button type="button" onClick={() => void continueToSignUp()} disabled={isChecking} className="mt-3 w-full rounded-xl">
-                {isChecking ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Continue'}
-              </Button>
-            </div>
-          )}
           {!isOrganizer && (
             <p className="pt-1 text-center text-[13px] text-muted-foreground">
               {signingUp ? 'Already have an account? ' : 'New to the Summit? '}

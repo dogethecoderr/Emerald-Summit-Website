@@ -12,6 +12,7 @@ const { db, backend } = vi.hoisted(() => {
     session: null as null | { user: { id: string } },
     forcedRole: null as string | null,
     readError: false,
+    readFailures: 0,
     updateError: false,
   };
   const clone = (value: Record<string, any>) => JSON.parse(JSON.stringify(value));
@@ -30,6 +31,7 @@ const { db, backend } = vi.hoisted(() => {
         return { data: clone(row), error: null };
       }
       db.reads++;
+      if (db.readFailures > 0) { db.readFailures--; return { data: null, error: { message: 'JWT issued at future' } }; }
       return db.readError ? { data: null, error: { message: 'Read failed' } } : { data: row ? clone(row) : null, error: null };
     };
     const builder: any = {
@@ -77,6 +79,7 @@ beforeEach(() => {
   db.session = null;
   db.forcedRole = null;
   db.readError = false;
+  db.readFailures = 0;
   db.updateError = false;
 });
 
@@ -95,6 +98,22 @@ describe('shared mobile profiles', () => {
     expect(db.tables).toEqual(['profiles']);
     expect(db.updates).toEqual([]);
     expect(db.profiles).toHaveLength(1);
+  });
+
+  test('a first read that fails is tried again, and keeps the role picked at sign-up', async () => {
+    db.readFailures = 2;
+    auth.savePendingRole('expert');
+    expect((await auth.getCurrentProfile(user)).role).toBe('expert');
+    expect(db.reads).toBe(3);
+    expect(localStorage.getItem('pending_user_role')).toBeNull();
+  });
+
+  test('the picked role is kept until it is on the account, in case the page reloads', async () => {
+    auth.savePendingRole('expert');
+    const load = auth.getCurrentProfile(user);
+    expect(localStorage.getItem('pending_user_role')).toBe('expert');
+    await load;
+    expect(localStorage.getItem('pending_user_role')).toBeNull();
   });
 
   test('missing or failed profile reads fail closed instead of creating a fake account', async () => {

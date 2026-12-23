@@ -19,6 +19,8 @@ const SECTIONS = [
 
 const ENTER = 'animate-fade-up motion-reduce:animate-none';
 
+const showInView = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: 'center' });
+
 /**
  * How are you joining the Summit? Each role has Sign in and Sign up (both go
  * to the same email-code / Google sign-in, which makes the account when it is
@@ -143,6 +145,8 @@ export default function RolesPage() {
 
           {signInError && (
             <div
+              // On a phone this sits below the headline, so bring it into view.
+              ref={showInView}
               role="alert"
               className="mb-6 flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200"
             >

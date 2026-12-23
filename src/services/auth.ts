@@ -153,12 +153,6 @@ export function savePendingRole(roleName: string): void {
   localStorage.setItem(PENDING_ROLE_KEY, roleName);
 }
 
-export function takePendingRole(): string | null {
-  const value = localStorage.getItem(PENDING_ROLE_KEY);
-  if (value == null) return null;
-  localStorage.removeItem(PENDING_ROLE_KEY);
-  return value;
-}
 
 /** Map the shared mobile profile into the website's existing view model. */
 export function profileFromRow(row: Record<string, any>): Profile {
@@ -183,8 +177,7 @@ export function storedRole(role: string): string {
 }
 
 // AuthContext asks twice on load (getSession and onAuthStateChange). Both
-// share one request, so only one of them consumes the pending role; before,
-// the second could create the account as a participant.
+// share one request, so the picked role is saved once.
 const inFlight = new Map<string, Promise<Profile>>();
 
 /** Read the same server-owned profile as the mobile app. Never insert a second account. */
@@ -196,13 +189,26 @@ export function getCurrentProfile(user: User): Promise<Profile> {
   return request;
 }
 
+/** Waits before reading the account again. A new sign-in's first read can fail once and then work. */
+const LOAD_RETRY_MS = [400, 1200];
+
+async function readProfileRow(userId: string) {
+  for (let attempt = 0; ; attempt++) {
+    const result = await requireSupabase().from('profiles').select('*').eq('id', userId).maybeSingle();
+    if ((!result.error && result.data) || attempt >= LOAD_RETRY_MS.length) return result;
+    await new Promise((resolve) => setTimeout(resolve, LOAD_RETRY_MS[attempt]));
+  }
+}
+
 async function loadProfile(user: User): Promise<Profile> {
   const testAccount = takeTestAccountSignIn();
   // A test account gets its role from the allowlist or its email, not the page.
-  const requested = testAccount ? null : takePendingRole();
+  // It stays saved until it's on the account, so a reload partway (the site was
+  // just updated, say) can't turn a new expert into a participant.
+  const requested = testAccount ? null : localStorage.getItem(PENDING_ROLE_KEY);
   if (requested && !GOOGLE_SIGN_IN_ROLES.includes(requested)) throw refused(requested);
   const client = requireSupabase();
-  const { data, error } = await client.from('profiles').select('*').eq('id', user.id).maybeSingle();
+  const { data, error } = await readProfileRow(user.id);
   // A failed request (weak Wi-Fi) is a plain Error, so AuthContext keeps an
   // account that is already loaded; only a missing row is a refusal.
   if (error) throw new Error(`${LOAD_FAILED_MESSAGE} (${error.message})`);
@@ -222,6 +228,7 @@ async function loadProfile(user: User): Promise<Profile> {
     row = updated;
     if (row.role !== storedRole(requested)) throw refused(requested);
   }
+  localStorage.removeItem(PENDING_ROLE_KEY);
   const profile = profileFromRow(row);
   const { data: checkins, error: checkinError } = await client.rpc('my_summit_checkin');
   if (!checkinError && checkins?.[0]?.present) profile.checked_in_at = checkins[0].checked_in_at;
@@ -387,37 +394,13 @@ export function takeOAuthError(): string | null {
   return "Sign-in didn't finish. Try again, or use your email.";
 }
 
-/** Thrown by sendSignInCode when Sign in is used with an email that has no account. */
-export class NoAccountError extends Error {
-  constructor() {
-    super("There's no account with that email yet. Sign up to create one.");
-    this.name = 'NoAccountError';
-  }
-}
-
-/**
- * Emails a sign-in code. Sign up (and Organizer sign in, for an admin's first
- * visit) creates the account if it's new; Sign in only reaches accounts that
- * already exist and throws NoAccountError otherwise.
- */
-export async function sendSignInCode(
-  email: string,
-  roleName: string,
-  { createAccount = true }: { createAccount?: boolean } = {},
-): Promise<void> {
+/** Emails a sign-in code. A new email gets an account, from Sign in as well as Sign up. */
+export async function sendSignInCode(email: string, roleName: string): Promise<void> {
   savePendingRole(roleName);
   const { error } = await requireSupabase().auth.signInWithOtp({
-    email, options: { shouldCreateUser: createAccount },
+    email, options: { shouldCreateUser: true },
   });
-  if (error) {
-    // Supabase's answer when shouldCreateUser is false and the email is new.
-    const code = (error as { code?: string }).code;
-    if (!createAccount && (code === 'otp_disabled' || /signups not allowed/i.test(error.message))) {
-      localStorage.removeItem(PENDING_ROLE_KEY);
-      throw new NoAccountError();
-    }
-    throw error;
-  }
+  if (error) throw error;
 }
 
 export async function verifySignInCode(email: string, token: string): Promise<void> {
@@ -852,18 +835,6 @@ export function needsProfileSetup(profile: Profile | null): boolean {
 
 export async function updateProfileSettings(input: Partial<SaveProfileInput>): Promise<void> {
   await writeProfile(input, false);
-}
-
-/**
- * Sign in (not sign up) only reaches accounts that finished sign-up. Google
- * creates an account on first use, so after a sign-in this says whether the
- * account still needs sign-up, and its email for the message.
- */
-export async function signedInAccountNeedsSignUp(): Promise<{ needsSignUp: boolean; email: string }> {
-  const { data: { session } } = await requireSupabase().auth.getSession();
-  if (!session) return { needsSignUp: true, email: '' };
-  const profile = await getCurrentProfile(session.user);
-  return { needsSignUp: needsProfileSetup(profile), email: session.user.email ?? '' };
 }
 
 /**
