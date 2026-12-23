@@ -1,8 +1,8 @@
 // The private keynote page (KEYNOTE_PATH, unlisted until the speaker is announced;
 // see src/models/keynote.ts): this year's speaker over a 3D Golden Gate
-// Bridge (src/landing/bridgeScene.ts) that the page's scroll crosses, from
-// pre-dawn to sunrise. Words and facts are in src/models/keynote.ts. Always on
-// night colors, whatever the site's theme, because the scene is.
+// Bridge (src/landing/bridgeScene.ts) that the page's scroll crosses.
+// Words and facts are in src/models/keynote.ts. The sky follows the theme button
+// and the clock (src/landing/skyTime.ts); the page's own panels stay navy.
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import LandingNav from '../components/LandingNav';
@@ -13,11 +13,19 @@ import { SUMMIT_DATE_LABEL, VENUE } from '../models/summitFacts';
 import { usePageMeta } from '../lib/pageMeta';
 import { reducedMotion } from '../components/verse/useCircleReveal';
 import type { BridgeScene } from '../landing/bridgeScene';
+import { useSkyTime } from '../landing/skyTime';
 import '../landing/landing.css';
 import '../landing/keynote.css';
 
 function BridgeBackdrop() {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const sceneRef = useRef<BridgeScene | null>(null);
+  const skyTime = useSkyTime();
+  const skyRef = useRef(skyTime);
+  useEffect(() => {
+    skyRef.current = skyTime;
+    sceneRef.current?.setTime(skyTime);
+  }, [skyTime]);
 
   useEffect(() => {
     const el = canvas.current;
@@ -33,7 +41,7 @@ function BridgeBackdrop() {
     import('../landing/bridgeScene')
       .then(({ createBridgeScene }) => {
         if (cancelled) return;
-        scene = createBridgeScene(el, reducedMotion());
+        scene = sceneRef.current = createBridgeScene(el, reducedMotion(), skyRef.current);
         if (!scene) return;
         el.dataset.ready = '';
         onScroll();
@@ -46,6 +54,7 @@ function BridgeBackdrop() {
       cancelled = true;
       window.removeEventListener('scroll', onScroll);
       scene?.dispose();
+      sceneRef.current = null;
     };
   }, []);
 

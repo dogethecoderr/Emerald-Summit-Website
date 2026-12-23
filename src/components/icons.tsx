@@ -68,6 +68,7 @@ import {
   PaintBrush,
   Palette as PhPalette,
   Path,
+  Pause as PhPause,
   PencilSimple,
   Phone as PhPhone,
   Planet,
@@ -206,6 +207,7 @@ export const Music = duotone(MusicNotes, 'Music');
 export const Orbit = duotone(Planet, 'Orbit');
 export const Paintbrush = duotone(PaintBrush, 'Paintbrush');
 export const Palette = duotone(PhPalette, 'Palette');
+export const Pause = duotone(PhPause, 'Pause');
 export const Pencil = duotone(PencilSimple, 'Pencil');
 export const Phone = duotone(PhPhone, 'Phone');
 export const Pin = duotone(PushPin, 'Pin');

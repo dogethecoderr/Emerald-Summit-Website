@@ -10,7 +10,7 @@ export interface RailPhoto {
 }
 
 /** Photos full size, one at a time; `open` is the index shown, or null when closed. */
-export function PhotoViewer({
+function PhotoViewer({
   photos,
   open,
   onOpenChange,

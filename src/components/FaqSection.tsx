@@ -16,7 +16,7 @@ const CONTACT_EMAIL = 'contact@ehsacademics.org';
 const FAQ_ITEMS: FaqItem[] = [
   {
     q: 'Who can attend Emerald Summit?',
-    a: 'Any Tri-Valley high schooler can participate, and 8th graders can in some tracks. Last year’s Summit drew 225+ signups from six schools. Bring a project or an idea to share, or come to look around as a spectator: curious minds of all ages are welcome. Middle schoolers and younger need a parent with them.',
+    a: 'Any Tri-Valley high schooler can participate, and 8th graders can in some tracks. Last year’s Summit drew 350+ signups from eight schools. Bring a project or an idea to share, or come to look around as a spectator: curious minds of all ages are welcome. Middle schoolers and younger need a parent with them.',
   },
   {
     q: 'When and where is the next Summit?',

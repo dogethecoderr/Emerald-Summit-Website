@@ -1,12 +1,14 @@
-// The keynote page's background: the Golden Gate Bridge from pre-dawn to sunrise.
+// The keynote page's background: the Golden Gate Bridge, at the time of day outside
+// (`setTime`, see skyTime.ts).
 // Scrolling (`setProgress`, 0..1) flies the camera from the water, through the
-// near tower, along the deck and up toward the far tower while the sun rises
+// near tower, along the deck and up toward the far tower while the sun moves
 // behind it. One unit is 10 meters, heights drawn a little taller than life.
 //
 // It has its own renderer, not the discipline worlds' engine, whose camera only
 // orbits a centred object. Reduced motion draws one still frame. It pauses in a
 // hidden tab and drops its resolution when frames run long.
 import * as THREE from 'three';
+import type { SkyTime } from './skyTime';
 import { TAU, clamp01, rng } from '../components/verse/worlds/kit';
 
 const HALF_SPAN = 64;
@@ -16,19 +18,41 @@ const DECK = 6.7;
 const CABLE_X = 1.45;
 
 const SKY_GLSL = /* glsl */ `
-  uniform vec3 uSun; uniform float uDawn;
+  uniform vec3 uSun; uniform vec3 uZenith; uniform vec3 uLow; uniform vec3 uGlow; uniform vec3 uHot; uniform vec2 uHaze;
   vec3 skyColor(vec3 d) {
     float h = max(d.y, 0.0);
-    vec3 zenith = mix(vec3(0.004, 0.011, 0.05), vec3(0.018, 0.07, 0.26), uDawn);
-    vec3 low = mix(vec3(0.02, 0.055, 0.2), vec3(0.1, 0.17, 0.36), uDawn);
-    vec3 c = mix(low, zenith, pow(min(h * 1.7, 1.0), 0.55));
+    vec3 c = mix(uLow, uZenith, pow(min(h * 1.7, 1.0), 0.55));
     float s = max(dot(d, uSun), 0.0);
-    float band = exp(-h * 7.0);
-    c = mix(c, vec3(0.95, 0.31, 0.045), pow(s, 4.0) * band * (0.4 + 0.45 * uDawn));
-    c = mix(c, vec3(1.25, 0.62, 0.1), pow(s, 40.0) * (0.25 + 0.55 * uDawn));
-    return c;
+    c = mix(c, uGlow, pow(s, 4.0) * exp(-h * 7.0) * uHaze.x);
+    return mix(c, uHot, pow(s, 40.0) * uHaze.y);
   }
 `;
+
+/**
+ * One time of day over the bay. Colors are linear RGB, as the sky shader uses
+ * them. The camera looks down the bridge at `turn` 0; `sun` is its elevation in
+ * degrees at the start and end of the crossing (the moon's, at night).
+ */
+const SKIES = {
+  morning: {
+    zenith: [0.045, 0.16, 0.42], low: [0.34, 0.42, 0.56], glow: [1, 0.5, 0.16], hot: [1.3, 0.8, 0.32], haze: [0.8, 0.75], disc: [3.2, 2.3, 1.2], glint: [1.8, 1.1, 0.5], deep: [0.012, 0.06, 0.13],
+    sun: [4, 9], turn: [-2], key: [1, 0.72, 0.4], power: [4.2], fill: [2.3], ambient: [2.6], fog: [0.44, 0.4, 0.4], bank: [1, 0.66, 0.4], hills: [0.05, 0.09, 0.1], lamps: [0.12], stars: [0],
+  },
+  day: {
+    zenith: [0.035, 0.19, 0.6], low: [0.36, 0.56, 0.8], glow: [0.5, 0.62, 0.8], hot: [0.6, 0.7, 0.85], haze: [0.3, 0.2], disc: [3, 2.8, 2.4], glint: [0.5, 0.5, 0.45], deep: [0.012, 0.085, 0.17],
+    sun: [44, 52], turn: [142], key: [1, 0.93, 0.82], power: [3.6], fill: [0.9], ambient: [2.8], fog: [0.36, 0.52, 0.72], bank: [0.85, 0.92, 1], hills: [0.09, 0.14, 0.06], lamps: [0], stars: [0],
+  },
+  evening: {
+    zenith: [0.03, 0.045, 0.2], low: [0.26, 0.12, 0.24], glow: [1.05, 0.25, 0.05], hot: [1.3, 0.48, 0.07], haze: [0.9, 0.85], disc: [3.4, 1.5, 0.5], glint: [1.9, 0.75, 0.2], deep: [0.012, 0.025, 0.08],
+    sun: [7, 1.2], turn: [-2], key: [1, 0.42, 0.14], power: [4.6], fill: [2], ambient: [1.9], fog: [0.26, 0.1, 0.1], bank: [1, 0.36, 0.2], hills: [0.012, 0.018, 0.055], lamps: [0.75], stars: [0.15],
+  },
+  night: {
+    zenith: [0.003, 0.008, 0.036], low: [0.014, 0.038, 0.135], glow: [0.05, 0.09, 0.2], hot: [0.09, 0.13, 0.24], haze: [0.5, 0.5], disc: [1.5, 1.6, 1.7], glint: [0.5, 0.6, 0.8], deep: [0.003, 0.009, 0.035],
+    sun: [15, 20], turn: [15], key: [0.5, 0.64, 1], power: [1.3], fill: [1], ambient: [1.15], fog: [0.003, 0.01, 0.065], bank: [0.06, 0.127, 0.456], hills: [0.007, 0.019, 0.068], lamps: [1], stars: [0.95],
+  },
+} satisfies Record<SkyTime, Record<string, number[]>>;
+type Sky = Record<keyof (typeof SKIES)['day'], number[]>;
+const mixSky = (a: Sky, b: Sky, k: number) => Object.fromEntries((Object.keys(a) as (keyof Sky)[]).map((key) => [key, a[key].map((v, i) => v + (b[key][i] - v) * k)])) as Sky;
 
 /** The main cable's height at z: a parabola between the towers, a straighter run down each side. */
 function cableY(z: number) {
@@ -92,6 +116,7 @@ function bridgeBoxes(): Box[] {
 
 export interface BridgeScene {
   setProgress(p: number): void;
+  setTime(t: SkyTime): void;
   dispose(): void;
 }
 
@@ -107,7 +132,7 @@ const PATH: Key[] = [
   { at: 1, pos: [7, 20, -2], look: [-1, 13, -70] },
 ];
 
-export function createBridgeScene(canvas: HTMLCanvasElement, reduced: boolean): BridgeScene | null {
+export function createBridgeScene(canvas: HTMLCanvasElement, reduced: boolean, skyTime: SkyTime): BridgeScene | null {
   let renderer: THREE.WebGLRenderer;
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'default' });
@@ -121,7 +146,8 @@ export function createBridgeScene(canvas: HTMLCanvasElement, reduced: boolean): 
   const fog = new THREE.FogExp2(0x0b1a44, 0.0062);
   scene.fog = fog;
   const camera = new THREE.PerspectiveCamera(42, 1, 0.4, 2000);
-  const sky = { uSun: { value: new THREE.Vector3(0, 0, -1) }, uDawn: { value: 0 } };
+  const v3 = () => ({ value: new THREE.Vector3() });
+  const sky = { uSun: v3(), uZenith: v3(), uLow: v3(), uGlow: v3(), uHot: v3(), uDisc: v3(), uGlint: v3(), uDeep: v3(), uHaze: { value: new THREE.Vector2() } };
   const time = { value: 0 };
 
   const dome = new THREE.Mesh(
@@ -132,11 +158,11 @@ export function createBridgeScene(canvas: HTMLCanvasElement, reduced: boolean): 
       uniforms: sky,
       vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: /* glsl */ `
-        varying vec3 vDir; ${SKY_GLSL}
+        varying vec3 vDir; uniform vec3 uDisc; ${SKY_GLSL}
         void main() {
           vec3 d = normalize(vDir);
           vec3 c = skyColor(d);
-          c += vec3(3.2, 2.1, 0.95) * smoothstep(0.99915, 0.99945, dot(d, uSun)) * smoothstep(-0.004, 0.004, d.y);
+          c += uDisc * smoothstep(0.99915, 0.99945, dot(d, uSun)) * smoothstep(-0.004, 0.004, d.y);
           gl_FragColor = vec4(c, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -152,7 +178,7 @@ export function createBridgeScene(canvas: HTMLCanvasElement, reduced: boolean): 
       uniforms: { ...sky, uTime: time },
       vertexShader: 'varying vec3 vPos; void main() { vPos = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vPos, 1.0); }',
       fragmentShader: /* glsl */ `
-        varying vec3 vPos; uniform float uTime; ${SKY_GLSL}
+        varying vec3 vPos; uniform float uTime; uniform vec3 uDeep; uniform vec3 uGlint; ${SKY_GLSL}
         float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
         float noise(vec2 p) {
           vec2 i = floor(p), f = fract(p); f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
@@ -175,9 +201,8 @@ export function createBridgeScene(canvas: HTMLCanvasElement, reduced: boolean): 
           vec3 n = normalize(vec3((w - waves(vPos.xz + vec2(0.35, 0.0), dist)) * rough * 2.0, 1.0, (w - waves(vPos.xz + vec2(0.0, 0.35), dist)) * rough * 2.0));
           vec3 r = reflect(-v, n); r.y = abs(r.y);
           float fresnel = 0.05 + 0.95 * pow(1.0 - max(dot(n, v), 0.0), 4.0);
-          vec3 deep = mix(vec3(0.003, 0.009, 0.035), vec3(0.008, 0.035, 0.095), uDawn);
-          vec3 c = mix(deep, skyColor(normalize(r)), fresnel);
-          c += vec3(1.6, 0.85, 0.3) * pow(max(dot(normalize(r), normalize(vec3(uSun.x, max(uSun.y, 0.015), uSun.z))), 0.0), 320.0) * (0.15 + uDawn);
+          vec3 c = mix(uDeep, skyColor(normalize(r)), fresnel);
+          c += uGlint * pow(max(dot(normalize(r), normalize(vec3(uSun.x, max(uSun.y, 0.015), uSun.z))), 0.0), 320.0);
           gl_FragColor = vec4(c, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -231,7 +256,8 @@ export function createBridgeScene(canvas: HTMLCanvasElement, reduced: boolean): 
     lp.setY(i, -1.5 + edge * (4.5 + 38 * away) * bumps);
   }
   land.computeVertexNormals();
-  const hills = new THREE.Mesh(land, new THREE.MeshStandardMaterial({ color: 0x14264a, roughness: 1 }));
+  const hillPaint = new THREE.MeshStandardMaterial({ roughness: 1 });
+  const hills = new THREE.Mesh(land, hillPaint);
   hills.position.z = -190;
   scene.add(hills);
 
@@ -299,12 +325,13 @@ export function createBridgeScene(canvas: HTMLCanvasElement, reduced: boolean): 
 
   const pos = new THREE.CatmullRomCurve3(PATH.map((k) => new THREE.Vector3(...k.pos)), false, 'centripetal');
   const look = new THREE.CatmullRomCurve3(PATH.map((k) => new THREE.Vector3(...k.look)), false, 'centripetal');
-  const nightFog = new THREE.Color(0x0a1a48);
-  const dayFog = new THREE.Color(0x8a5a3c);
-  const nightBank = new THREE.Color(0x4564b4);
-  const dayBank = new THREE.Color(0xffb768);
   const target = new THREE.Vector3();
 
+  // The sky outside, and the change to another one in progress.
+  let live: Sky = SKIES[skyTime];
+  let skyFrom = live;
+  let skyTo = live;
+  let fade = 1;
   let want = 0;
   let at = 0;
   let quality = 1;
@@ -328,21 +355,31 @@ export function createBridgeScene(canvas: HTMLCanvasElement, reduced: boolean): 
 
     // The setback: light drains and the fog closes in, then both lift for the comeback.
     const setback = Math.exp(-(((p - 0.77) / 0.065) ** 2));
-    const rise = 0.16 + 0.84 * THREE.MathUtils.smoothstep(p, 0.1, 0.95);
-    const dawn = rise * (1 - 0.8 * setback);
-    const el = THREE.MathUtils.degToRad(-0.6 + 8.2 * rise);
-    sky.uDawn.value = dawn;
-    sky.uSun.value.set(-0.03, Math.sin(el), -Math.cos(el)).normalize();
+    const c = setback > 0.01 ? mixSky(live, SKIES.night, 0.8 * setback) : live;
+    const el = THREE.MathUtils.degToRad(live.sun[0] + (live.sun[1] - live.sun[0]) * THREE.MathUtils.smoothstep(p, 0.05, 0.95));
+    const az = THREE.MathUtils.degToRad(live.turn[0]);
+    sky.uSun.value.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));
+    sky.uZenith.value.fromArray(c.zenith);
+    sky.uLow.value.fromArray(c.low);
+    sky.uGlow.value.fromArray(c.glow);
+    sky.uHot.value.fromArray(c.hot);
+    sky.uHaze.value.fromArray(c.haze);
+    sky.uDisc.value.fromArray(c.disc);
+    sky.uGlint.value.fromArray(c.glint);
+    sky.uDeep.value.fromArray(c.deep);
     sun.position.copy(sky.uSun.value).multiplyScalar(100);
-    sun.intensity = 0.8 + 4.2 * dawn;
-    fill.intensity = 0.9 + 1.2 * dawn;
-    ambient.intensity = 1.1 + 1.3 * dawn;
+    sun.color.fromArray(c.key);
+    sun.intensity = c.power[0];
+    fill.color.fromArray(c.key);
+    fill.intensity = c.fill[0];
+    ambient.intensity = c.ambient[0];
+    hillPaint.color.fromArray(c.hills);
     fog.density = 0.0055 + 0.016 * setback;
-    fog.color.lerpColors(nightFog, dayFog, dawn * 0.8);
+    fog.color.fromArray(c.fog);
     fogMat.opacity = 0.2 + 0.35 * setback;
-    fogMat.color.lerpColors(nightBank, dayBank, dawn);
-    (lamps.material as THREE.PointsMaterial).opacity = 1 - 0.7 * dawn;
-    (stars.material as THREE.PointsMaterial).opacity = Math.max(0, 0.95 - dawn * 1.5);
+    fogMat.color.fromArray(c.bank);
+    (lamps.material as THREE.PointsMaterial).opacity = c.lamps[0];
+    (stars.material as THREE.PointsMaterial).opacity = c.stars[0];
     drive(oncoming, 0.45, 5, t);
     drive(leaving, -0.75, -5, t);
     for (const s of banks) s.position.x = s.userData.x + Math.sin(t * 0.06 * s.userData.speed + s.userData.at) * 9;
@@ -353,7 +390,7 @@ export function createBridgeScene(canvas: HTMLCanvasElement, reduced: boolean): 
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
     if (!w || !h) return;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, w < 700 ? 1.25 : 1.5) * quality);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25) * quality);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.fov = w < h ? 58 : 42;
@@ -367,16 +404,21 @@ export function createBridgeScene(canvas: HTMLCanvasElement, reduced: boolean): 
     last = now;
     const dt = Math.min(raw, 0.05);
     time.value += dt;
+    if (fade < 1) {
+      fade = Math.min(1, fade + dt / 1.2);
+      live = mixSky(skyFrom, skyTo, THREE.MathUtils.smoothstep(fade, 0, 1));
+    }
     const ease = 1 - Math.exp(-dt * 3.5);
     at += (want - at) * ease;
     pointer.cx += (pointer.x - pointer.cx) * ease;
     pointer.cy += (pointer.y - pointer.cy) * ease;
     if (raw < 0.25) {
-      avg += (raw - avg) * 0.1;
+      // Capped, so one long frame (loading, another tab) can't lower the resolution by itself.
+      avg += (Math.min(raw, 0.05) - avg) * 0.05;
       judged += raw;
-      if (judged > 1 && avg > 1 / 42 && quality > 0.5) {
+      if (judged > 2.5 && avg > 1 / 36 && quality > 0.625) {
         judged = 0;
-        quality -= 0.125;
+        quality -= 0.1875;
         resize();
       }
     }
@@ -393,6 +435,8 @@ export function createBridgeScene(canvas: HTMLCanvasElement, reduced: boolean): 
   };
 
   if (reduced) at = want = 0.12;
+  // Every shader up front, so none is built in the middle of a scroll.
+  renderer.compile(scene, camera);
   const ro = new ResizeObserver(resize);
   ro.observe(canvas);
   resize();
@@ -405,6 +449,16 @@ export function createBridgeScene(canvas: HTMLCanvasElement, reduced: boolean): 
   return {
     setProgress(p) {
       if (!reduced) want = clamp01(p);
+    },
+    setTime(t) {
+      if (SKIES[t] === skyTo) return;
+      skyFrom = live;
+      skyTo = SKIES[t];
+      fade = 0;
+      if (!reduced) return;
+      live = skyTo;
+      fade = 1;
+      draw();
     },
     dispose() {
       cancelAnimationFrame(frame);

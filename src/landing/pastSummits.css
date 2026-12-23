@@ -25,14 +25,50 @@ html:has(.ps), body:has(.ps) { background: oklch(15.5% 0.022 165); }
 .ps-facts dt { color: var(--color-night-ink-2); font-size: var(--text-sm); }
 .ps-card__keynote { margin-top: var(--space-lg); padding-top: var(--space-md); border-top: 1px solid var(--color-night-rule); line-height: 1.45; }
 .ps-card__keynote strong { display: block; color: var(--color-night-muted); font-size: var(--text-sm); font-weight: 500; }
-.ps-card__pending { margin-top: var(--space-md); color: var(--color-night-muted); }
 
-.ps-highlights { display: flex; gap: var(--space-md); margin: var(--space-lg) 0 0; padding: 0; list-style: none; }
-.ps-highlights li { flex: 1 1 0; min-width: 0; }
-.ps-highlights button { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--space-xs); width: 100%; padding: 0; border: 0; border-radius: var(--radius-card); background: none; color: var(--color-night-ink); font: 500 var(--text-xs)/1.25 var(--font-body); text-align: center; cursor: pointer; }
-.ps-highlights img { width: 100%; max-width: 84px; aspect-ratio: 1; object-fit: cover; border: 3px solid var(--color-night); border-radius: var(--radius-pill); box-shadow: 0 0 0 2.5px var(--color-night-accent); transition: transform var(--dur-short) var(--ease-out); }
-.ps-highlights button:focus-visible { outline: 2px solid var(--color-night-focus); outline-offset: 6px; }
-@media (hover: hover) { .ps-highlights button:hover img { transform: scale(1.05); } }
+.ps-better { margin-top: var(--space-md); }
+.ps-better h3 { font-size: var(--text-lg); }
+.ps-better ul { margin: var(--space-2xs) 0 0; padding-left: 1.15rem; color: var(--color-night-ink-2); line-height: 1.5; list-style: disc; }
+.ps-better li::marker { color: var(--color-night-accent); }
+
+.ps-stories { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-sm); margin: var(--space-lg) 0 0; padding: 0; list-style: none; }
+.ps-stories button { position: relative; display: block; width: 100%; aspect-ratio: 4 / 3; padding: 0; overflow: hidden; border: 0; border-radius: 12px; background: var(--color-night-2); color: #fff; cursor: pointer; }
+.ps-stories img { width: 100%; height: 100%; object-fit: cover; transition: transform var(--dur-long) var(--ease-out); }
+.ps-stories button::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 35%, rgb(2 12 9 / 0.85)); }
+.ps-stories span { position: absolute; z-index: 1; left: 10px; right: 10px; bottom: 9px; font: 900 1.0625rem/1.05 var(--font-display); letter-spacing: -0.02em; text-align: left; }
+.ps-stories button:focus-visible, .ps-you:focus-visible { outline: 2px solid var(--color-night-focus); outline-offset: 3px; }
+
+.ps-you { display: flex; align-items: center; gap: var(--space-md); width: 100%; margin-top: var(--space-lg); padding: 0; border: 0; border-radius: var(--radius-card); background: none; color: var(--color-night-ink-2); font: 400 var(--text-md)/1.4 var(--font-body); text-align: left; cursor: pointer; }
+.ps-you strong { display: block; color: var(--color-night-ink); font: 700 var(--text-lg)/1.3 var(--font-display); }
+.ps-you__ring { display: grid; flex: none; place-items: center; width: 84px; height: 84px; border: 3px dashed var(--color-night-accent); border-radius: var(--radius-pill); color: var(--color-night-accent); font: 900 var(--text-lg)/1 var(--font-display); transition: transform var(--dur-short) var(--ease-out); }
+@media (hover: hover) { .ps-stories button:hover img, .ps-you:hover .ps-you__ring { transform: scale(1.05); } }
+
+/* The full-screen story (StoryViewer.tsx). */
+.st { position: fixed; inset: 0; z-index: var(--z-modal); overflow: hidden; background: oklch(12% 0.018 165); color: #fff; user-select: none; -webkit-user-select: none; }
+.st:focus { outline: none; }
+.st[data-state="open"] { animation: lp-fade-in var(--dur-short) var(--ease-out); }
+.st__stage { position: absolute; inset: 0; cursor: pointer; touch-action: none; -webkit-touch-callout: none; }
+.st__stage img { width: 100%; height: 100%; object-fit: cover; animation: lp-fade-in var(--dur-short) var(--ease-out); }
+.st__stage[data-tall] img { width: auto; margin-left: auto; margin-right: 12vw; }
+.st__stage::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgb(2 12 9 / 0.7), transparent 22%, transparent 45%, rgb(2 12 9 / 0.9)); }
+.st__top { position: absolute; inset: 0 0 auto; padding: max(var(--space-md), env(safe-area-inset-top)) var(--space-xl) 0; pointer-events: none; }
+.st__bars { display: flex; gap: 5px; }
+.st__bars span { flex: 1; height: 4px; overflow: hidden; border-radius: var(--radius-pill); background: rgb(255 255 255 / 0.35); }
+.st__bars i { display: block; height: 100%; background: #fff; transform: scaleX(0); transform-origin: left; }
+.st__bars .is-full { transform: none; }
+.st__bars .is-on { animation: st-fill 6s linear forwards; }
+@keyframes st-fill { to { transform: none; } }
+.st__head { display: flex; align-items: center; gap: var(--space-xs); margin-top: var(--space-sm); }
+.st__head p { flex: 1; min-width: 0; max-width: none; font-size: var(--text-md); }
+.st__head p span { color: rgb(255 255 255 / 0.85); }
+.st .lp-icon-btn { border-color: rgb(255 255 255 / 0.35); background: rgb(2 12 9 / 0.55); color: #fff; pointer-events: auto; }
+.st__words { position: absolute; left: 0; right: 0; bottom: 0; max-width: 60rem; padding: 0 clamp(var(--space-xl), 7vw, 7rem) max(var(--space-2xl), env(safe-area-inset-bottom)); pointer-events: none; }
+.st__headline { max-width: 12ch; color: #fff; font: 900 clamp(3rem, 6.4vw, 6rem)/0.98 var(--font-display); letter-spacing: -0.04em; text-wrap: balance; }
+.st__caption { max-width: 34rem; margin-top: var(--space-md); color: #fff; font-size: var(--text-lead); line-height: 1.45; }
+.st__words .lp-btn { margin-top: var(--space-lg); pointer-events: auto; }
+.st__step { position: absolute; top: 50%; margin-top: -24px; }
+.st__step--back { left: var(--space-lg); }
+.st__step--next { right: var(--space-lg); }
 
 .ps-next { display: flex; align-items: center; min-height: 130svh; }
 
@@ -47,8 +83,25 @@ html:has(.ps), body:has(.ps) { background: oklch(15.5% 0.022 165); }
   .ps-facts { gap: var(--space-xs); }
   .ps-facts dd { font-size: var(--text-xl); }
   .ps-facts dt { font-size: var(--text-xs); }
-  /* A row to swipe, like the ones it is modelled on; the padding keeps the rings from being clipped. */
-  .ps-highlights { gap: var(--space-sm); margin-inline: calc(-1 * var(--space-lg)); padding: 4px var(--space-lg); overflow-x: auto; scrollbar-width: none; }
-  .ps-highlights li { flex: 0 0 4.5rem; }
+  .ps-stories { gap: var(--space-xs); }
+  .ps-stories span { left: 8px; right: 8px; bottom: 7px; font-size: 0.9375rem; }
 }
-@media (prefers-reduced-motion: reduce) { .ps-backdrop canvas, .ps-highlights img { transition: none; } .ps-highlights button:hover img { transform: none; } }
+@media (max-width: 30rem) { .ps-stories { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Upright screens: the photo on top, the words under it, and tapping instead of arrows. */
+@media (max-aspect-ratio: 1/1) {
+  .st__stage img, .st__stage[data-tall] img { width: 100%; height: 72%; margin: 0; object-fit: cover; }
+  .st__stage::after { background: linear-gradient(rgb(2 12 9 / 0.7), transparent 20%, transparent 40%, oklch(12% 0.018 165) 72%); }
+  .st__top { padding-inline: var(--space-md); }
+  .st__words { padding-inline: var(--space-lg); }
+  .st__headline { font-size: clamp(2.75rem, 13vw, 5.5rem); }
+  .st__step { display: none; }
+}
+/* Short laptop screens: keep a Summit's whole card in view. */
+@media (max-height: 47rem) and (min-width: 56.25rem) { .ps-card--summit { padding-block: var(--space-md); } .ps-card--summit .ps-facts, .ps-card__keynote, .ps-stories { margin-top: var(--space-md); } .ps-stories button { aspect-ratio: 16 / 9; } }
+/* A phone on its side. */
+@media (max-height: 30rem) and (min-aspect-ratio: 1/1) { .st__headline { max-width: none; font-size: 2.25rem; } .st__caption { margin-top: var(--space-xs); font-size: 1rem; } .st__words { padding-bottom: var(--space-md); } .st__words .lp-btn { margin-top: var(--space-xs); } }
+@media (prefers-reduced-motion: reduce) {
+  .ps-backdrop canvas, .ps-stories img, .ps-you__ring { transition: none; }
+  .ps-stories button:hover img, .ps-you:hover .ps-you__ring { transform: none; }
+  .st[data-state="open"], .st__stage img { animation: none; }
+}

@@ -1,12 +1,14 @@
 // The past Summits page's background: Emerald High built from blueprint to
 // campus as the page scrolls (`setProgress`, 0..1), with each Summit between the
-// two building phases it really fell between. One unit is about 3 meters.
+// two building phases it really fell between. One unit is about 2 meters.
 //
-// shortcut: laid out by eye from one aerial photo, so distances are approximate
-// and the gym, student union and arts center are placed by guess; correct them in
-// `campusParts` once someone checks it against a site plan.
+// Seen from the front (the parking lot on the north side): the camera looks
+// south, so +z is north and +x is west. Footprints were measured off a satellite
+// photo of March 8, 2026, the day after Summit '26, straightened by the 16
+// degrees the school is turned; heights and fronts are from photos of it.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import type { SkyTime } from './skyTime';
 import { TAU, clamp01, easeInOutCubic, easeOutCubic, phase, rng } from '../components/verse/worlds/kit';
 
 /** Where each stop of the story sits on the 0..1 timeline; the page's stops use the same names. */
@@ -25,8 +27,12 @@ const LIME = 0x9be28d;
 const STEEL = 0xb4552d;
 const CONCRETE = 0xc9c8c2;
 const SOIL = 0x6d4f3a;
+const ASPHALT = 0x4b4e52;
+const PANE = 0x1c3a3a;
 
-type Kind = 'solid' | 'glass' | 'dim' | 'leaf';
+type Kind = 'solid' | 'glass' | 'dim' | 'leaf' | 'roof' | 'disc';
+/** Lettering on a building: which way it faces, and when it goes up. */
+interface Sign { text: string; p: [number, number, number]; h: number; face: 'north' | 'east' | 'up'; ink: string; at: number }
 interface Part {
   kind: Kind;
   p: [number, number, number];
@@ -43,6 +49,7 @@ interface Outline { p: [number, number, number]; s: [number, number, number]; fr
 function campusParts() {
   const parts: Part[] = [];
   const outlines: Outline[] = [];
+  const signs: Sign[] = [];
   const rand = rng(26);
 
   /** Adds boxes on one phase's clock: `t` is 0..1 inside [t0, t1]. */
@@ -51,10 +58,11 @@ function campusParts() {
       parts.push({ kind, how, p: [x, y, z], s: [w, h, d], color, at: t0 + t * (t1 - t0) * (1 - dur), dur: dur * (t1 - t0) });
     return add;
   };
+  type Add = ReturnType<typeof crew>;
   const outline = (x: number, z: number, w: number, h: number, d: number, from: number, to: number) => outlines.push({ p: [x, h / 2, z], s: [w, h, d], from, to });
 
   /** A bare steel frame: columns, then beams, floor by floor. */
-  const frame = (add: ReturnType<typeof crew>, cx: number, cz: number, w: number, d: number, floors: number, fh: number, bay: number, from: number, to: number) => {
+  const frame = (add: Add, cx: number, cz: number, w: number, d: number, floors: number, fh: number, bay: number, from: number, to: number) => {
     const nx = Math.max(1, Math.round(w / bay));
     const nz = Math.max(1, Math.round(d / bay));
     for (let f = 0; f < floors; f++) {
@@ -63,172 +71,315 @@ function campusParts() {
       for (let i = 0; i <= nx; i++)
         for (let j = 0; j <= nz; j++) {
           if (i > 0 && i < nx && j > 0 && j < nz) continue;
-          add('solid', 'rise', t + (j / nz) * step * 0.4, cx - w / 2 + (i / nx) * w, f * fh, cz + d / 2 - (j / nz) * d, 0.26, fh, 0.26, STEEL, 0.07);
+          add('solid', 'rise', t + (i / nx) * step * 0.4, cx - w / 2 + (i / nx) * w, f * fh, cz + d / 2 - (j / nz) * d, 0.26, fh, 0.26, STEEL, 0.07);
         }
       const y = (f + 1) * fh - 0.15;
-      for (let j = 0; j <= nz; j++) add('solid', 'set', t + step * (0.4 + (j / nz) * 0.4), cx, y, cz + d / 2 - (j / nz) * d, w, 0.22, 0.2, STEEL, 0.07);
-      for (const side of [-1, 1]) add('solid', 'set', t + step * 0.8, cx + (side * w) / 2, y, cz, 0.2, 0.22, d, STEEL, 0.07);
+      for (let i = 0; i <= nx; i++) add('solid', 'set', t + step * (0.4 + (i / nx) * 0.4), cx - w / 2 + (i / nx) * w, y, cz, 0.2, 0.22, d, STEEL, 0.07);
+      for (const side of [-1, 1]) add('solid', 'set', t + step * 0.8, cx, y, cz + (side * d) / 2, w, 0.22, 0.2, STEEL, 0.07);
     }
   };
 
-  /** One of the two three-story academic towers, its glass corner facing the plaza (+z). */
-  const tower = (cx: number, t0: number, t1: number) => {
+  /** Roof, parapet and a few air handlers. */
+  const roof = (add: Add, cx: number, cz: number, w: number, d: number, h: number, t: number, trim = WHITE) => {
+    add('solid', 'set', t, cx, h, cz, w + 0.1, 0.23, d + 0.1, 0xfafaf7);
+    for (const s of [-1, 1]) {
+      add('solid', 'set', t + 0.05, cx, h - 0.1, cz + (s * d) / 2, w + 0.3, 0.65, 0.3, trim);
+      add('solid', 'set', t + 0.05, cx + (s * w) / 2, h - 0.1, cz, 0.3, 0.65, d + 0.3, trim);
+    }
+    const n = Math.round((w * d) / 90);
+    for (let i = 0; i < n; i++) add('solid', 'set', t + 0.07, cx + (rand() - 0.5) * w * 0.75, h + 0.2, cz + (rand() - 0.5) * d * 0.5, 1.2 + rand() * 1.6, 0.5 + rand() * 0.6, 1.1 + rand(), GRAY);
+  };
+
+  /** A white building with a gray band and a ribbon of windows on each floor. */
+  const block = (cx: number, cz: number, w: number, d: number, h: number, floors: number, t0: number, t1: number, trim = WHITE, glassy = 0.75) => {
     const add = crew(t0, t1);
-    const W = 13;
-    const L = 40;
+    outline(cx, cz, w, h, d, t0, t1);
+    add('solid', 'rise', 0, cx, 0, cz, w + 0.4, 0.24, d + 0.4, CONCRETE);
+    const fh = h / floors;
+    frame(add, cx, cz, w - 0.7, d - 0.7, floors, fh, 5, 0.04, 0.42);
+    const wall = (along: number, n: number, put: (i: number) => [number, number, boolean, number]) => {
+      const len = along / n;
+      for (let f = 0; f < floors; f++)
+        for (let i = 0; i < n; i++) {
+          const [x, z, turned, out] = put(i);
+          const t = 0.42 + f * 0.1 + (i / n) * 0.14;
+          const at = (o: number, y: number, hh: number, l: number, kind: Kind, color: number, dt: number) =>
+            add(kind, 'set', t + dt, x + (turned ? out * o : 0), f * fh + y, z + (turned ? 0 : out * o), turned ? 0.3 : l, hh, turned ? l : 0.3, color);
+          at(0, 0, fh, len - 0.04, 'solid', WHITE, 0);
+          at(0.04, 0.05, fh * 0.24, len - 0.04, 'solid', GRAY, 0.04);
+          if (rand() < glassy) at(0.05, fh * 0.46, fh * 0.32, len * 0.8, rand() < 0.65 ? 'glass' : 'dim', PANE, 0.08);
+        }
+    };
+    const nw = Math.max(2, Math.round(w / 4));
+    const nd = Math.max(2, Math.round(d / 4));
+    for (const s of [-1, 1]) {
+      wall(w, nw, (i) => [cx - w / 2 + ((i + 0.5) * w) / nw, cz + (s * d) / 2, false, s]);
+      wall(d, nd, (i) => [cx + (s * w) / 2, cz - d / 2 + ((i + 0.5) * d) / nd, true, s]);
+    }
+    roof(add, cx, cz, w, d, h, 0.74, trim);
+    return add;
+  };
+
+  /** A grid of panes facing east (-x, `turned`) or north (+z), in a dark frame. */
+  const curtain = (add: Add, t: number, x: number, z: number, w: number, y: number, h: number, turned: boolean, cols: number, rows: number) => {
+    const at = (kind: Kind, along: number, yy: number, l: number, hh: number, thick: number, color: number) =>
+      add(kind, 'set', t + rand() * 0.06, turned ? x : x + along, yy, turned ? z + along : z, turned ? thick : l, hh, turned ? l : thick, color);
+    at('solid', 0, y - 0.1, w + 0.3, h + 0.3, 0.2, METAL);
+    for (let c = 0; c < cols; c++)
+      for (let r = 0; r < rows; r++) at((c + r) % 4 ? 'glass' : 'dim', -w / 2 + ((c + 0.5) * w) / cols, y + (r * h) / rows, w / cols - 0.12, h / rows - 0.12, 0.34, PANE);
+  };
+
+  /** A flat canopy on posts. */
+  const canopy = (add: Add, t: number, x: number, z: number, w: number, d: number, y: number, posts: [number, number][], thick = 0.45) => {
+    add('solid', 'set', t + 0.04, x, y, z, w, thick, d, METAL);
+    for (const [px, pz] of posts) add('solid', 'rise', t, px, 0, pz, 0.24, y, 0.24, METAL);
+  };
+
+  /**
+   * One of the two three-story academic towers: long side east to west, its glass
+   * corner facing the quad. `front` is the x of that end. Laid out with the glass
+   * corner toward the viewer, then turned a quarter so it faces -x.
+   */
+  const tower = (front: number, cz: number, letter: string, t0: number, t1: number) => {
+    const site = crew(t0, t1);
+    const add: Add = (kind, how, t, x, y, z, w, h, d, color, dur) => site(kind, how, t, front - z, y, cz + x, d, h, w, color, dur);
+    const W = 15;
+    const L = 48;
     const FH = 2.8;
-    const cz = -L / 2;
-    outline(cx, cz, W, FH * 3, L, t0, t1);
-    outline(cx + 2.2, -1.2, 5.4, 9.6, 4.4, t0, t1);
-    add('solid', 'rise', 0, cx, 0, cz, W + 0.4, 0.24, L + 0.4, CONCRETE);
-    frame(add, cx, cz, W - 0.7, L - 0.7, 3, FH, 4.4, 0.04, 0.46);
-    for (let f = 1; f <= 2; f++) add('solid', 'set', 0.2 + f * 0.14, cx, f * FH, cz, W - 0.8, 0.16, L - 0.8, CONCRETE);
+    outline(front + L / 2, cz, L, FH * 3, W, t0, t1);
+    outline(front + 1.2, cz + 2.4, 4.4, 9.6, 5.4, t0, t1);
+    add('solid', 'rise', 0, 0, 0, -L / 2, W + 0.4, 0.24, L + 0.4, CONCRETE);
+    frame(site, front + L / 2, cz, L - 0.7, W - 0.7, 3, FH, 4.8, 0.04, 0.46);
+    for (let f = 1; f <= 2; f++) add('solid', 'set', 0.2 + f * 0.14, 0, f * FH, -L / 2, W - 0.8, 0.16, L - 0.8, CONCRETE);
 
     // Long sides: panels bay by bay, a gray band under each ribbon of windows.
-    const BAYS = 10;
+    const BAYS = 12;
     const bay = L / BAYS;
     for (let f = 0; f < 3; f++)
       for (let b = 0; b < BAYS; b++)
         for (const side of [-1, 1]) {
           const z = -bay * (b + 0.5);
           const t = 0.4 + f * 0.11 + (b / BAYS) * 0.12;
-          const x = cx + side * (W / 2);
-          add('solid', 'set', t, x, f * FH, z, 0.3, FH, bay - 0.05, f === 0 ? (b % 3 === 1 ? GREEN : WHITE) : b % 5 === 3 ? GRAY : WHITE);
-          add('solid', 'set', t + 0.04, x + side * 0.04, f * FH + 0.3, z, 0.3, 0.62, bay - 0.05, GRAY);
-          if (b % 5 !== 4) add(rand() < 0.62 ? 'glass' : 'dim', 'set', t + 0.08, x + side * 0.05, f * FH + 1.3, z, 0.32, 0.95, bay * 0.8, 0x1c3a3a);
+          const x = side * (W / 2);
+          add('solid', 'set', t, x, f * FH, z, 0.3, FH, bay - 0.05, f === 0 && b % 4 !== 3 ? GREEN : b % 5 === 3 ? GRAY : WHITE);
+          if (f) add('solid', 'set', t + 0.04, x + side * 0.04, f * FH + 0.2, z, 0.3, 0.62, bay - 0.05, GRAY);
+          if (b % 6 !== 5) add(rand() < 0.62 ? 'glass' : 'dim', 'set', t + 0.08, x + side * 0.05, f * FH + 1.3, z, 0.32, 0.95, bay * 0.8, PANE);
         }
-    // The dark metal wrap along the inner run of the building.
-    for (const z of [-5.4, -L + 1]) add('solid', 'rise', 0.74, cx + W / 2 + 0.5, 0, z, 1.4, FH * 3 - 0.2, 1.2, METAL);
-    add('solid', 'set', 0.8, cx + W / 2 + 0.5, FH * 3 - 0.8, -L / 2 - 2.2, 1.5, 0.9, L - 5.2, METAL);
+    // The dark metal wrap along the north side.
+    for (const z of [-7, -L + 1]) add('solid', 'rise', 0.74, W / 2 + 0.5, 0, z, 1.4, FH * 3 - 0.2, 1.2, METAL);
+    add('solid', 'set', 0.8, W / 2 + 0.5, FH * 3 - 0.8, -L / 2 - 3, 1.5, 0.9, L - 6.8, METAL);
 
-    // Short ends: white with two gray bands and a pair of small windows.
+    // Short ends: white with gray bands and a pair of small windows.
     for (const [z, out] of [[0, 1], [-L, -1]] as const)
       for (let f = 0; f < 3; f++) {
-        add('solid', 'set', 0.5 + f * 0.1, cx, f * FH, z, W, FH, 0.3, f === 0 && out > 0 ? GREEN : WHITE);
-        add('solid', 'set', 0.56 + f * 0.1, cx, f * FH + 0.2, z + out * 0.05, W, 0.6, 0.3, GRAY);
-        if (f) for (const wx of [-4.6, -3.2]) add('glass', 'set', 0.62 + f * 0.1, cx + wx, f * FH + 1.2, z + out * 0.06, 1.1, 0.8, 0.3, 0x1c3a3a);
+        add('solid', 'set', 0.5 + f * 0.1, 0, f * FH, z, W, FH, 0.3, f === 0 && out > 0 ? GREEN : WHITE);
+        if (f) add('solid', 'set', 0.56 + f * 0.1, 0, f * FH + 0.2, z + out * 0.05, W, 0.6, 0.3, GRAY);
+        if (f) for (const wx of [-4.9, -3.4]) add('glass', 'set', 0.62 + f * 0.1, wx, f * FH + 1.2, z + out * 0.06, 1.1, 0.8, 0.3, PANE);
       }
 
     // The glass corner: tall window wall, green bands wrapping it, a dark cap.
-    const tx = cx + 2.2;
+    const tx = 2.4;
     add('solid', 'rise', 0.6, tx, 0, -1.2, 5.4, 9, 4.4, WHITE);
     add('solid', 'set', 0.8, tx, 9, -1.2, 5.7, 0.75, 4.7, METAL);
-    add('solid', 'set', 0.76, tx + 1.75, 6.9, -1.2, 2.02, 1.1, 4.52, GREEN);
-    add('solid', 'set', 0.74, tx + 1.75, 3.6, -1.2, 2.02, 1.3, 4.52, GREEN);
+    add('solid', 'set', 0.76, tx + 1.75, 6.4, -1.2, 2.02, 1.1, 4.52, GREEN);
+    add('solid', 'set', 0.74, tx + 1.75, 3.3, -1.2, 2.02, 1.3, 4.52, GREEN);
     for (let r = 0; r < 4; r++)
-      for (let c = 0; c < 4; c++)
-        add((r + c) % 3 ? 'glass' : 'dim', 'set', 0.7 + r * 0.03, tx - 1.95 + c * 0.82, 0.5 + r * 2.05, 1.02, 0.72, 1.85, 0.12, 0x1c3a3a);
-    add('solid', 'rise', 0.78, tx + 3.9, 2.4, -1.6, 2.6, 3.2, 3.6, LIME);
+      for (let c = 0; c < 4; c++) add((r + c) % 3 ? 'glass' : 'dim', 'set', 0.7 + r * 0.03, tx - 1.95 + c * 0.82, 0.5 + r * 2.05, 1.02, 0.72, 1.85, 0.12, PANE);
+    add('solid', 'rise', 0.78, tx + 3.9, 2.9, -1.4, 2.6, 2.7, 3.6, LIME);
+    signs.push({ text: letter, p: [front - 1.12, 8.1, cz + tx + 1.75], h: 0.9, face: 'east', ink: '#6a6b6e', at: t1 });
 
-    // Roof, parapet and plant.
-    add('solid', 'set', 0.74, cx, FH * 3, cz, W + 0.1, 0.2, L + 0.1, 0xfafaf7);
-    for (const side of [-1, 1]) add('solid', 'set', 0.8, cx + side * (W / 2), FH * 3, cz, 0.3, 0.55, L + 0.3, WHITE);
-    for (let i = 0; i < 9; i++) add('solid', 'set', 0.82 + i * 0.012, cx - 2 + rand() * 4, FH * 3 + 0.2, -7 - i * 3.4, 1.2 + rand() * 1.4, 0.6 + rand() * 0.7, 1.4 + rand(), GRAY);
-
+    roof(site, front + L / 2, cz, L, W, FH * 3, 0.74);
     // The canopy over the entrance, on thin posts.
-    add('solid', 'set', 0.88, cx + 0.8, 2.75, 2, W + 3.4, 0.28, 4, METAL);
-    for (let i = 0; i < 7; i++) add('solid', 'rise', 0.84, cx - 6.4 + i * 2.4, 0, 3.7, 0.16, 2.75, 0.16, METAL);
-  };
-
-  /** A low, wide building with a green parapet: the gym, the student union. */
-  const hall = (cx: number, cz: number, w: number, h: number, d: number, t0: number, t1: number) => {
-    const add = crew(t0, t1);
-    outline(cx, cz, w, h, d, t0, t1);
-    add('solid', 'rise', 0, cx, 0, cz, w + 0.4, 0.24, d + 0.4, CONCRETE);
-    frame(add, cx, cz, w - 0.7, d - 0.7, 1, h, 4, 0.05, 0.35);
-    const n = Math.round(w / 3);
-    for (let i = 0; i < n; i++)
-      for (const side of [-1, 1]) {
-        const x = cx - w / 2 + ((i + 0.5) * w) / n;
-        const z = cz + (side * d) / 2;
-        add('solid', 'set', 0.4 + (i / n) * 0.2, x, 0, z, w / n - 0.04, h, 0.3, WHITE);
-        add('solid', 'set', 0.5 + (i / n) * 0.2, x, 0, z + side * 0.04, w / n - 0.04, h * 0.32, 0.3, GRAY);
-        add('glass', 'set', 0.6 + (i / n) * 0.2, x, h * 0.55, z + side * 0.05, (w / n) * 0.78, h * 0.24, 0.3, 0x1c3a3a);
-      }
-    for (const side of [-1, 1]) add('solid', 'set', 0.55, cx + (side * w) / 2, 0, cz, 0.3, h, d, WHITE);
-    add('solid', 'set', 0.72, cx, h, cz, w + 0.1, 0.2, d + 0.1, 0xfafaf7);
-    for (const side of [-1, 1]) {
-      add('solid', 'set', 0.8, cx, h - 0.5, cz + side * (d / 2 + 0.1), w + 0.7, 1.1, 0.35, GREEN);
-      add('solid', 'set', 0.8, cx + side * (w / 2 + 0.1), h - 0.5, cz, 0.35, 1.1, d + 0.5, GREEN);
-    }
-    for (let i = 0; i < 5; i++) add('solid', 'set', 0.86, cx - w * 0.3 + i * w * 0.15, h + 0.2, cz + (i % 2 ? 1.6 : -1.6), 1.4, 0.6, 1.4, GRAY);
-    add('solid', 'set', 0.88, cx, 2.5, cz + d / 2 + 1.4, w * 0.5, 0.24, 2.8, METAL);
-    for (const s of [-1, 1]) add('solid', 'rise', 0.85, cx + s * w * 0.23, 0, cz + d / 2 + 2.6, 0.18, 2.5, 0.18, METAL);
-    for (let i = 0; i < 4; i++) add('glass', 'set', 0.86, cx - 2.1 + i * 1.4, 0.2, cz + d / 2 + 0.12, 1.2, 2.1, 0.3, 0x1c3a3a);
+    add('solid', 'set', 0.88, 0.8, 2.75, 2, W + 2.4, 0.28, 4, METAL);
+    for (let i = 0; i < 7; i++) add('solid', 'rise', 0.84, -7 + i * 2.6, 0, 3.7, 0.16, 2.75, 0.16, METAL);
   };
 
   const [a0, a1] = PHASE_1;
   const [b0, b1] = PHASE_2;
   const span = a1 - a0;
-
-  // Paving goes down in squares, spreading out from the middle of the plaza.
-  for (let i = 0; i < 10; i++)
-    for (let j = 0; j < 12; j++) {
-      const x = -30 + i * 8;
-      const z = -46 + j * 8;
-      const far = Math.hypot(x, z - 10) / 75;
-      parts.push({ kind: 'solid', how: 'set', p: [x, 0, z], s: [7.94, 0.1, 7.94], color: (i + j) % 2 ? 0xc3c2bb : 0xcbcac4, at: a0 + span * (0.02 + far * 0.5), dur: span * 0.12 });
-    }
-
-  tower(11, a0, a0 + span * 0.86);
-  hall(-13, 25, 22, 6.2, 15, a0 + span * 0.12, a0 + span * 0.9);
-  hall(15, 27, 16, 4, 11, a0 + span * 0.24, a0 + span * 0.96);
-  hall(37, -28, 12, 5.6, 22, a0 + span * 0.2, a0 + span);
-
-  tower(-12, b0, b0 + (b1 - b0) * 0.86);
-  // The bridge between the towers.
+  const A = (k: number) => a0 + span * k;
+  const B = (k: number) => b0 + (b1 - b0) * k;
+  const site = crew(a0, a1);
   const link = crew(b0, b1);
-  link('solid', 'set', 0.86, -0.4, 3, -15, 10.4, 0.3, 2.6, METAL);
-  link('solid', 'set', 0.9, -0.4, 5.2, -15, 10.4, 0.5, 2.8, GREEN);
-  for (const z of [-13.8, -16.2]) link('glass', 'set', 0.88, -0.4, 3.3, z, 10.2, 1.9, 0.1, 0x1c3a3a);
 
-  // The stadium: track, turf, lines, stands, lights and the ticket booth.
-  const SX = -50;
-  const SZ = -14;
-  outline(SX, SZ, 27, 0.4, 54, b0, b1);
-  link('solid', 'rise', 0.04, SX, 0, SZ, 27, 0.12, 54, 0xa5432f);
-  link('solid', 'rise', 0.16, SX, 0.02, SZ, 19, 0.16, 44, 0x2f8a3d);
-  for (let i = 0; i <= 10; i++) link('solid', 'set', 0.3 + i * 0.02, SX, 0.1, SZ - 18 + i * 3.6, 17.4, 0.1, 0.16, 0xffffff);
+  // The neighbourhood that was already there: rows of homes east and west, the park, the streets.
+  const near = crew(0.02, 0.08);
+  const home = (x: number, z: number, w: number, d: number) => {
+    const t = rand() * 0.6;
+    near('solid', 'rise', t, x, -0.05, z, w, 3.4, d, [0xd9cdb8, 0xe6dccb, 0xcdbfa8][Math.floor(rand() * 3)], 0.3);
+    near('roof', 'rise', t + 0.1, x, 3.3, z, w + 1, 2, d + 1, [0x8c6a52, 0x9c7a60, 0x7a6256][Math.floor(rand() * 3)], 0.3);
+  };
+  for (let i = 0; i < 9; i++) home(-79, 55 - i * 15.5, 27, 9.5);
+  for (let i = 0; i < 9; i++) home(-113, 48 - i * 15.5, 26, 9.5);
+  for (let i = 0; i < 7; i++) home(-88 - (i % 2) * 24, -112 - Math.floor(i / 2) * 20, 18, 14);
+  for (let i = 0; i < 6; i++) for (const c of [0, 1]) home(105 + c * 26, 50 - i * 17, 20, 11);
+  for (let i = 0; i < 5; i++) for (const c of [0, 1]) home(72 + c * 27, -74 - i * 17, 19, 11);
+  for (let i = 0; i < 8; i++) home(-78 + i * 26, 92, 20, 11);
+  near('solid', 'rise', 0, 0, -0.08, 73, 330, 0.12, 15, ASPHALT, 0.3);
+  near('solid', 'rise', 0, 0, -0.08, -157, 330, 0.12, 14, ASPHALT, 0.3);
+  near('disc', 'rise', 0, 68, -0.02, -34, 31, 0.1, 44, 0x4f8a3e, 0.3);
+  near('disc', 'rise', 0.1, 70, 0, -20, 11, 0.14, 11, 0xd8d0bd, 0.3);
+
+  // Paving goes down in squares, spreading out from the quad.
+  for (let i = 0; i < 16; i++)
+    for (let j = 0; j < 13; j++) {
+      const x = -42 + i * 8;
+      const z = -48 + j * 8;
+      if (x < -5 && (z > 24 || z < -24)) continue; // the parking lot and the softball field
+      if (x > 50 && z < -4) continue; // the park
+      const far = Math.hypot(x, z) / 90;
+      parts.push({ kind: 'solid', how: 'set', p: [x, 0, z], s: [7.94, 0.1, 7.94], color: (i + j) % 2 ? 0xc3c2bb : 0xcbcac4, at: A(0.02 + Math.min(1, far) * 0.5), dur: span * 0.12 });
+    }
+  // Parking in front of the gym, and the drive past Administration.
+  const stripes = (add: Add, t: number, x: number, z: number, w: number, rows: number, gap: number) => {
+    for (let r = 0; r < rows; r++) for (let i = 0; i <= w / 1.6; i++) add('solid', 'set', t + r * 0.03, x - w / 2 + i * 1.6, 0.16, z - r * gap, 0.12, 0.03, 4.4, 0xf4f4f0, 0.08);
+  };
+  // Laid a little over the paving: surfaces at one height flicker where they overlap.
+  site('solid', 'rise', 0.1, -26, 0, 46, 42, 0.16, 37, ASPHALT);
+  site('solid', 'rise', 0.14, 40, 0, 59, 92, 0.13, 11, ASPHALT);
+  stripes(site, 0.5, -27, 60, 34, 4, 7.6);
+  for (const z of [48.5, 56.2]) site('solid', 'rise', 0.6, -27, 0.08, z - 2, 34, 0.14, 1.1, 0x6f7f4c);
+
+  // F, the first academic tower; its letter and the rest are the school's own.
+  tower(1.2, -12.5, 'F', A(0), A(0.86));
+
+  // M, the gym: a low ring with the tall hall inside it, and the long canopy facing the parking lot.
+  const gym = block(-24, 9.8, 37.6, 23, 4.6, 1, A(0.08), A(0.9), WHITE, 0.35);
+  gym('solid', 'rise', 0.62, -26.5, 4.6, 9, 24, 3, 14.5, WHITE);
+  gym('solid', 'set', 0.68, -26.5, 5.1, 9, 24.2, 0.7, 14.7, GRAY);
+  for (let i = 0; i < 6; i++) gym('glass', 'set', 0.72, -35.5 + i * 3.6, 6.1, 16.3, 3.1, 0.7, 0.2, PANE);
+  roof(gym, -26.5, 9, 24, 14.5, 7.6, 0.76, METAL);
+  for (let i = 0; i < 8; i++) gym('solid', 'set', 0.6, -40 + i * 3.4, 0.1, 21.45, 3.3, 1.7, 0.3, GREEN);
+  curtain(gym, 0.7, -10.2, 21.5, 6.4, 0.3, 3.6, false, 6, 3);
+  gym('solid', 'rise', 0.72, -14.6, 0.1, 22, 2.2, 2.6, 1.2, LIME);
+  canopy(gym, 0.84, -24, 23.6, 38.6, 5, 4.08, Array.from({ length: 8 }, (_, i): [number, number] => [-42 + i * 5.1, 25.4]), 0.8);
+  signs.push({ text: 'GYMNASIUM', p: [-11.4, 4.5, 26.14], h: 0.66, face: 'north', ink: '#e9e9e6', at: A(0.9) });
+  // L, lockers and weight room, behind it.
+  block(-26, -14.8, 32, 13, 4.2, 1, A(0.2), A(0.94), WHITE, 0.5);
+
+  // A, Administration: two stories, a dark raised roof, the main entrance and its lime wall.
+  const admin = block(17.5, 35.8, 17.5, 15, 5.2, 2, A(0.1), A(0.92));
+  admin('solid', 'rise', 0.66, 17, 5.2, 36.6, 14, 1.9, 9, 0x77716a);
+  admin('solid', 'set', 0.78, 16.4, 7.1, 36.6, 17.4, 0.5, 11, METAL);
+  for (let i = 0; i < 7; i++) admin('glass', 'set', 0.74, 11.2 + i * 1.95, 6, 41.15, 1.7, 0.7, 0.16, PANE);
+  admin('solid', 'rise', 0.72, 8.55, 0.1, 40, 0.5, 4.6, 6.4, LIME);
+  curtain(admin, 0.74, 8.55, 34, 5, 0.3, 2.9, true, 5, 2);
+  canopy(admin, 0.84, 5.6, 34.2, 6.4, 8.4, 3.7, [[3.2, 31], [3.2, 37.4], [6.2, 31]], 0.7);
+  for (const z of [31, 37.4]) admin('solid', 'rise', 0.84, 3.2, 0, z, 0.6, 3.7, 0.6, CONCRETE);
+  signs.push({ text: 'EMERALD HIGH SCHOOL', p: [2.36, 4.06, 34.2], h: 0.56, face: 'east', ink: '#f1f1ee', at: A(0.92) });
+  signs.push({ text: 'ADMINISTRATION', p: [8.24, 3.4, 40], h: 0.62, face: 'east', ink: '#3f5a43', at: A(0.92) });
+  const wing = block(34.5, 36.6, 16.5, 11, 4.6, 1, A(0.2), A(0.94));
+  canopy(wing, 0.84, 33, 43.6, 9, 3.4, 3.1, [[29, 44.9], [37, 44.9]]);
+
+  // D, the student union: a tall glass front set back between the library and Administration.
+  const union = block(36.7, 23, 29, 13.5, 6.6, 1, A(0.16), A(0.94), METAL, 0.4);
+  curtain(union, 0.72, 21.95, 24, 7.6, 0.3, 5.2, true, 8, 5);
+  union('solid', 'set', 0.84, 21.2, 5.7, 24, 2, 1.3, 9, METAL);
+  union('glass', 'set', 0.84, 37.8, 6.75, 24.6, 15, 0.35, 2.8, PANE);
+  signs.push({ text: 'STUDENT UNION', p: [20.14, 6.35, 24], h: 0.72, face: 'east', ink: '#f1f1ee', at: A(0.94) });
+
+  // E, the library: white and green, with a gray-framed glass corner on the quad.
+  const library = block(21.5, 13.8, 25, 12, 6.8, 2, A(0.12), A(0.92), WHITE, 0.6);
+  library('solid', 'set', 0.7, 8.9, 0.1, 13.4, 0.36, 7, 3.6, GREEN);
+  library('solid', 'set', 0.68, 8.86, 4, 9.8, 0.36, 0.7, 3.7, GREEN);
+  library('solid', 'rise', 0.66, 9.6, 0, 18, 4, 6.1, 4.8, 0x77716a);
+  curtain(library, 0.76, 7.6, 18, 3.9, 0.3, 4.6, true, 4, 4);
+  curtain(library, 0.76, 9.6, 20.4, 3.2, 0.3, 4.6, false, 3, 4);
+  signs.push({ text: 'LIBRARY', p: [7.44, 5.5, 18], h: 0.62, face: 'east', ink: '#f1f1ee', at: A(0.92) });
+  signs.push({ text: 'E', p: [8.68, 6, 8.8], h: 0.8, face: 'east', ink: '#6a6b6e', at: A(0.92) });
+
+  // C, visual and performing arts, behind the student union.
+  block(64.6, 16.2, 27.6, 24.3, 5, 1, A(0.24), a1, METAL, 0.45);
+
+  // G, the second tower, and the covered bridge across to F.
+  tower(0.6, -33.3, 'G', B(0), B(0.86));
+  link('solid', 'set', 0.86, 22.5, 3, -22.9, 3.2, 0.3, 6.2, METAL);
+  link('solid', 'set', 0.9, 22.5, 5.2, -22.9, 3.4, 0.5, 6.2, GREEN);
+  for (const x of [21, 24]) link('glass', 'set', 0.88, x, 3.3, -22.9, 0.1, 1.9, 6.2, PANE);
+
+  // The stadium: an oval track, turf, yard lines, both stands and the lights.
+  const SX = 3.4;
+  const SZ = -94.2;
+  outline(SX, SZ, 50, 0.4, 85, b0, b1);
+  const oval = (t: number, w: number, y: number, color: number) => {
+    link('solid', 'rise', t, SX, y, SZ, w, 0.14, 35, color);
+    for (const s of [-1, 1]) link('disc', 'rise', t, SX, y - 0.004, SZ + s * 17.5, w, 0.14, w, color);
+  };
+  oval(0.04, 50, 0, 0xb5513f);
+  oval(0.16, 36, 0.03, 0x2f8a3d);
+  for (let i = 0; i < 10; i++) if (i % 2) link('solid', 'rise', 0.22, SX, 0.05, SZ - 24.75 + i * 5.5, 25, 0.14, 5.5, 0x37994a);
+  for (let i = 0; i <= 20; i++) link('solid', 'set', 0.3 + i * 0.01, SX, 0.16, SZ - 27.5 + i * 2.75, 25, 0.06, i % 2 ? 0.1 : 0.2, 0xffffff);
   for (const s of [-1, 1]) {
-    link('solid', 'set', 0.54, SX + s * 8.7, 0.1, SZ, 0.16, 0.1, 36, 0xffffff);
-    link('solid', 'rise', 0.6, SX, 0, SZ + s * 20, 0.16, 3.4, 0.16, 0xf0c93a);
-    link('solid', 'set', 0.66, SX, 1.5, SZ + s * 20, 2.6, 0.14, 0.14, 0xf0c93a);
-    for (const z of [-34, 6]) {
-      link('solid', 'rise', 0.62, SX + s * 15.6, 0, z, 0.24, 11, 0.24, METAL);
-      link('glass', 'set', 0.74, SX + s * 15.6, 11, z, 0.5, 1, 2.4, 0x33403c);
+    link('solid', 'set', 0.52, SX + s * 12.5, 0.16, SZ, 0.25, 0.06, 55, 0xffffff);
+    link('solid', 'rise', 0.6, SX, 0, SZ + s * 28, 0.2, 2, 0.2, 0xf0c93a);
+    link('solid', 'set', 0.64, SX, 2, SZ + s * 28, 3, 0.18, 0.18, 0xf0c93a);
+    for (const k of [-1, 1]) link('solid', 'rise', 0.66, SX + k * 1.4, 2, SZ + s * 28, 0.16, 3.6, 0.16, 0xf0c93a);
+  }
+  signs.push({ text: 'EHS', p: [SX, 0.26, SZ], h: 5.4, face: 'up', ink: '#ffffff', at: B(0.6) });
+  for (let r = 0; r < 9; r++) link('solid', 'rise', 0.36 + r * 0.04, -21.2 - r * 1.05, 0, SZ, 1.05, 0.6 + r * 0.6, 34, r % 2 ? 0x8d989c : 0x76828a);
+  link('solid', 'set', 0.76, -29.2, 5.6, SZ, 2.2, 1.8, 8, WHITE);
+  for (let r = 0; r < 5; r++) link('solid', 'rise', 0.4 + r * 0.05, 28.6 + r * 0.95, 0, SZ + 3, 0.95, 0.5 + r * 0.5, 30, r % 2 ? 0x8d989c : 0x76828a);
+  for (const x of [-32, 36]) for (const z of [SZ - 20, SZ + 22]) {
+    link('solid', 'rise', 0.62, x, 0, z, 0.3, 15, 0.3, METAL);
+    link('glass', 'set', 0.74, x, 15, z, 0.5, 1.2, 3, 0x33403c);
+  }
+  // The ticket booth, its neighbour and the grounds building.
+  for (const [x, z, w, d] of [[-27, -62, 8.4, 3.8], [-27.6, -69.8, 6.7, 6.2], [22, -53, 7.3, 6]] as const) {
+    outline(x, z, w, 3, d, b0, b1);
+    link('solid', 'rise', 0.6, x, 0, z, w, 2.3, d, 0x8d8a83);
+    link('solid', 'set', 0.72, x, 2.2, z, w + 0.9, 0.9, d + 0.9, x > 0 ? WHITE : GREEN);
+  }
+  // Seven tennis courts in a green surround behind a dark fence.
+  const court = (x: number, z: number, turned: boolean, t: number) => {
+    const c = (y: number, w: number, l: number, color: number) => link('solid', 'rise', t, x, y, z, turned ? l : w, 0.1, turned ? w : l, color);
+    c(0.08, 5.3, 11.6, 0xffffff);
+    c(0.1, 5, 11.3, 0x3f7fc4);
+    link('solid', 'rise', t + 0.05, x, 0.1, z, turned ? 0.1 : 5.6, 0.6, turned ? 5.6 : 0.1, 0xe8ecec);
+  };
+  for (const [x, z, w, d] of [[45.6, -106, 18, 64], [38, -64, 10, 19]] as const) {
+    link('solid', 'rise', 0.3, x, 0.02, z, w, 0.1, d, 0x3f8a55);
+    for (const s of [-1, 1]) {
+      link('solid', 'rise', 0.7, x + (s * w) / 2, 0, z, 0.1, 1.5, d, 0x1f4a3a);
+      link('solid', 'rise', 0.7, x, 0, z + (s * d) / 2, w, 1.5, 0.1, 0x1f4a3a);
     }
   }
-  for (let r = 0; r < 6; r++) link('solid', 'rise', 0.4 + r * 0.05, SX - 15 - r * 0.9, 0, SZ, 0.9, 0.6 + r * 0.55, 26, r % 2 ? 0x8f9693 : 0x7b8380);
-  outline(-31, 14, 5, 2.8, 4, b0, b1);
-  link('solid', 'rise', 0.6, -31, 0, 14, 5, 2.3, 4, 0x8d8a83);
-  link('solid', 'set', 0.72, -31, 2.2, 14.2, 5.8, 0.9, 5, GREEN);
+  for (const z of [-83, -115, -130]) for (const x of [41.3, 49.9]) court(x, z, false, 0.45);
+  court(45.6, -99, true, 0.5);
+  court(38, -64, false, 0.5);
+  // The softball field, and the parking lot by the home stands.
+  link('solid', 'rise', 0.5, -26, 0, -39, 31, 0.15, 23, 0xb7a486);
+  link('disc', 'rise', 0.56, -34, 0.02, -45, 9, 0.18, 9, 0xcdb58d);
+  link('solid', 'rise', 0.2, -49, 0, -110, 26, 0.1, 55, ASPHALT);
+  for (let r = 0; r < 4; r++) for (let i = 0; i <= 30; i++) link('solid', 'set', 0.5 + r * 0.03, -58 + r * 6, 0.1, -135 + i * 1.6, 4, 0.03, 0.12, 0xf4f4f0, 0.08);
 
-  // The performing arts center: only its steel is up, the rest is still a drawing.
-  const AX = 38;
-  const AZ = 13;
+  // The performing arts center, north of the visual arts building: only its steel is up, the rest is still a drawing.
+  const AX = 61;
+  const AZ = 42;
   const arts = crew(...PHASE_3);
-  outline(AX, AZ, 16, 6, 18, PHASE_3[0], 2);
-  outline(AX, AZ - 5, 11, 10, 7, PHASE_3[0], 2);
-  arts('solid', 'rise', 0, AX, 0.05, AZ, 17, 0.24, 19, SOIL);
-  arts('solid', 'rise', 0.1, AX, 0.05, AZ, 16, 0.4, 18, CONCRETE);
-  frame(arts, AX, AZ, 15.4, 17.4, 2, 3, 4, 0.16, 0.8);
-  frame(arts, AX, AZ - 5, 10.6, 6.6, 3, 3.3, 3.5, 0.5, 1);
+  outline(AX, AZ, 27, 6, 18, PHASE_3[0], 2);
+  outline(AX + 5, AZ, 13, 11, 13, PHASE_3[0], 2);
+  arts('solid', 'rise', 0, AX, 0.05, AZ, 30, 0.24, 21, SOIL);
+  arts('solid', 'rise', 0.1, AX, 0.05, AZ, 27, 0.4, 18, CONCRETE);
+  frame(arts, AX, AZ, 26.4, 17.4, 2, 3, 4.4, 0.16, 0.8);
+  frame(arts, AX + 5, AZ, 12.6, 12.6, 3, 3.6, 4.2, 0.5, 1);
 
   // Planting last in each phase: beds, trunks, then leaves.
-  const tree = (x: number, z: number, at: number) => {
-    const h = 1.1 + rand() * 0.5;
-    const r = 1.5 + rand() * 0.9;
+  const tree = (x: number, z: number, at: number, big = 1) => {
+    const h = (1.1 + rand() * 0.5) * big;
+    const r = (1.5 + rand() * 0.9) * big;
     parts.push({ kind: 'solid', how: 'rise', p: [x, 0.02, z], s: [2.1, 0.16, 2.1], color: 0x7d6a4c, at, dur: 0.012 });
-    parts.push({ kind: 'solid', how: 'rise', p: [x, 0.1, z], s: [0.18, h, 0.18], color: 0x6b4d36, at: at + 0.004, dur: 0.012 });
+    parts.push({ kind: 'solid', how: 'rise', p: [x, 0.1, z], s: [0.18 * big, h, 0.18 * big], color: 0x6b4d36, at: at + 0.004, dur: 0.012 });
     parts.push({ kind: 'leaf', how: 'rise', p: [x, h - 0.2, z], s: [r * 1.15, r * 1.2, r * 1.15], color: [0x3f8f45, 0x55a24b, 0x2f7a40][Math.floor(rand() * 3)], at: at + 0.008, dur: 0.02 });
   };
-  for (let i = 0; i < 8; i++) {
-    tree(22.4, 4 - i * 5.4, a1 - 0.03 + i * 0.001);
-    tree(27.6, 4 - i * 5.4, a1 - 0.028 + i * 0.001);
-  }
-  for (const [x, z] of [[3, 9], [9, 10.5], [16, 9.5], [1.5, 22], [2, 31], [26, 20], [26, 33], [25, 41], [-27, 22], [-27, 30], [-27, 38]]) tree(x, z, a1 - 0.025 + rand() * 0.005);
-  for (const [x, z] of [[-18, 8], [-12, 9.5], [-6, 9], [-25, 9], [-28, -4], [-28, -14], [-28, -24], [-28, -34], [-0.5, -5], [-0.5, -24], [-0.5, -33]]) tree(x, z, b1 - 0.02 + rand() * 0.005);
-  return { parts, outlines };
+  for (let i = 0; i < 26; i++) tree(-60 + i * 6.2, 65.4, 0.03 + rand() * 0.02, 1.5);
+  for (let i = 0; i < 12; i++) tree(-63, 50 - i * 9, 0.03 + rand() * 0.02, 1.4);
+  for (let i = 0; i < 9; i++) tree(54 + (i % 3) * 13, -12 - i * 5, 0.03 + rand() * 0.02, 1.7);
+  for (const [x, z] of [[2, 2], [2, 12], [-1.5, 19], [4, 25], [12, 24.5], [16, 23], [2, 45], [9, 47], [15, 47], [22, 47.5], [-2, 41], [-2, -4]]) tree(x, z, a1 - 0.025 + rand() * 0.005);
+  for (let i = 0; i < 9; i++) tree(8 + i * 4.8, 2.4, a1 - 0.028 + i * 0.001);
+  for (let i = 0; i < 4; i++) tree(-40 + i * 8.6, 38.6, a1 - 0.025 + i * 0.001);
+  for (let i = 0; i < 8; i++) tree(8 + i * 5.4, -43.6, b1 - 0.02 + i * 0.001);
+  for (const [x, z] of [[-4, -22], [-4, -30], [-4, -38], [-6, -48]]) tree(x, z, b1 - 0.02);
+  return { parts, outlines, signs };
 }
 
 /** The lit EHS letters that stood at the entrance, as strokes on a 5-wide grid each. */
@@ -238,32 +389,33 @@ const LETTERS: [number, number, number, number][] = [
   [10.8, 0, 4, 1], [10.8, 3, 4, 1], [10.8, 6, 4, 1], [10.8, 4, 1, 2], [13.8, 1, 1, 2],
 ];
 
-interface Look { at: number; top: number; low: number; sun: number; elev: number; turn: number; power: number; fill: number; lit: number }
-// The light at each stop: work happens by day, each Summit at golden hour, and the next one waits at dusk.
-const LOOKS: Look[] = [
-  { at: 0, top: 0x03100c, low: 0x0f3d2f, sun: 0x9fe8c8, elev: 38, turn: 40, power: 0.7, fill: 0.75, lit: 0 },
-  { at: 0.09, top: 0x2b6ea6, low: 0xb4d3e2, sun: 0xfff0d8, elev: 48, turn: 30, power: 2.7, fill: 1.5, lit: 0 },
-  { at: 0.23, top: 0x2a72b4, low: 0xb9d8e6, sun: 0xfff3df, elev: 52, turn: 48, power: 3, fill: 1.6, lit: 0 },
-  { at: 0.36, top: 0x3a4f86, low: 0xf3bd8c, sun: 0xffc48a, elev: 20, turn: 64, power: 3, fill: 1.35, lit: 0.9 },
-  { at: 0.46, top: 0x2a72b4, low: 0xb9d8e6, sun: 0xfff3df, elev: 50, turn: 20, power: 3, fill: 1.6, lit: 0 },
-  { at: 0.57, top: 0x2a72b4, low: 0xb9d8e6, sun: 0xfff3df, elev: 46, turn: 10, power: 3, fill: 1.6, lit: 0 },
-  { at: 0.68, top: 0x3c4a86, low: 0xf0ad98, sun: 0xffb892, elev: 19, turn: 58, power: 3, fill: 1.35, lit: 0.9 },
-  { at: 0.8, top: 0x2a72b4, low: 0xb9d8e6, sun: 0xfff3df, elev: 44, turn: 66, power: 2.9, fill: 1.6, lit: 0 },
-  { at: 0.88, top: 0x2f6ba4, low: 0xcfdbdc, sun: 0xffe8c8, elev: 34, turn: 66, power: 2.8, fill: 1.5, lit: 0 },
-  { at: 1, top: 0x05141f, low: 0x24584f, sun: 0x9cc9dc, elev: 32, turn: 50, power: 0.95, fill: 0.95, lit: 1.2 },
-];
+interface Look { top: number; low: number; sun: number; elev: number; turn: number; power: number; fill: number; lit: number; green: number }
+/** The opening: the plan on a drawing board, whatever the time outside. */
+const BLUEPRINT: Look = { top: 0x03100c, low: 0x0f3d2f, sun: 0x9fe8c8, elev: 38, turn: 40, power: 0.7, fill: 0.75, lit: 0, green: 1 };
+/** The light the campus is built in. The sun crosses from the east (positive `turn`) to the west; `lit` is the windows, `green` how far dry grass fades into night. */
+const SKIES: Record<SkyTime, Look> = {
+  morning: { top: 0x4f86bd, low: 0xf6dcbc, sun: 0xffdcae, elev: 25, turn: 62, power: 3, fill: 1.55, lit: 0.12, green: 0 },
+  day: { top: 0x2a72b4, low: 0xb9d8e6, sun: 0xfff3df, elev: 52, turn: 34, power: 3, fill: 1.6, lit: 0, green: 0 },
+  evening: { top: 0x3c4a86, low: 0xf0a585, sun: 0xffb07c, elev: 17, turn: -48, power: 2.9, fill: 1.35, lit: 0.9, green: 0.1 },
+  night: { top: 0x040d1a, low: 0x1d4650, sun: 0x9cc9dc, elev: 32, turn: 50, power: 0.95, fill: 0.95, lit: 1.2, green: 0.75 },
+};
+const mixColor = (a: number, b: number, k: number) => new THREE.Color(a).lerp(new THREE.Color(b), k).getHex();
+const mixLook = (a: Look, b: Look, k: number): Look => {
+  const n = (key: keyof Look) => a[key] + (b[key] - a[key]) * k;
+  return { top: mixColor(a.top, b.top, k), low: mixColor(a.low, b.low, k), sun: mixColor(a.sun, b.sun, k), elev: n('elev'), turn: n('turn'), power: n('power'), fill: n('fill'), lit: n('lit'), green: n('green') };
+};
 
 const VIEWS: { at: number; pos: [number, number, number]; look: [number, number, number] }[] = [
-  { at: 0, pos: [58, 50, 92], look: [-10, 0, -6] },
-  { at: 0.1, pos: [56, 34, 74], look: [2, 1, -4] },
-  { at: 0.2, pos: [56, 30, 70], look: [6, 1, -4] },
-  { at: 0.36, pos: [13, 10, 75], look: [-6, 4, 22] },
-  { at: 0.46, pos: [-30, 30, 66], look: [-14, 2, -8] },
-  { at: 0.54, pos: [-52, 34, 58], look: [-21, 0, -10] },
-  { at: 0.68, pos: [22, 15, 72], look: [-9, 4, 12] },
-  { at: 0.76, pos: [58, 24, 56], look: [24, 3, 6] },
-  { at: 0.84, pos: [76, 23, 50], look: [33, 3, 8] },
-  { at: 1, pos: [60, 42, 94], look: [-6, 0, -2] },
+  { at: 0, pos: [-86, 92, 128], look: [4, 0, -26] },
+  { at: 0.1, pos: [-68, 52, 104], look: [10, 0, 2] },
+  { at: 0.2, pos: [-60, 38, 96], look: [8, 0, 6] },
+  { at: 0.36, pos: [-32, 9, 74], look: [5, 4, 33] },
+  { at: 0.46, pos: [-66, 46, 44], look: [4, 0, -20] },
+  { at: 0.54, pos: [-92, 62, -36], look: [2, 0, -62] },
+  { at: 0.68, pos: [-34, 17, 58], look: [3, 2, 14] },
+  { at: 0.76, pos: [0, 34, 104], look: [40, 0, 30] },
+  { at: 0.84, pos: [18, 30, 100], look: [51, 2, 34] },
+  { at: 1, pos: [-74, 62, 122], look: [4, 0, -14] },
 ];
 
 /** The two entries of a timeline around p, and how far between them it is. */
@@ -275,10 +427,11 @@ function between<T extends { at: number }>(list: T[], p: number): [T, T, number]
 
 export interface CampusScene {
   setProgress(p: number): void;
+  setTime(t: SkyTime): void;
   dispose(): void;
 }
 
-export function createCampusScene(canvas: HTMLCanvasElement, reduced: boolean): CampusScene | null {
+export function createCampusScene(canvas: HTMLCanvasElement, reduced: boolean, skyTime: SkyTime): CampusScene | null {
   let renderer: THREE.WebGLRenderer;
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'default' });
@@ -293,13 +446,13 @@ export function createCampusScene(canvas: HTMLCanvasElement, reduced: boolean): 
   renderer.shadowMap.autoUpdate = false;
 
   const scene = new THREE.Scene();
-  const fog = new THREE.Fog(0xffffff, 115, 330);
+  const fog = new THREE.Fog(0xffffff, 190, 520);
   scene.fog = fog;
-  const camera = new THREE.PerspectiveCamera(34, 1, 1, 900);
+  const camera = new THREE.PerspectiveCamera(34, 1, 2, 1200);
 
   const skyUniforms = { uTop: { value: new THREE.Color() }, uLow: { value: new THREE.Color() } };
   const dome = new THREE.Mesh(
-    new THREE.SphereGeometry(600, 24, 16),
+    new THREE.SphereGeometry(900, 24, 16),
     new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
@@ -320,64 +473,97 @@ export function createCampusScene(canvas: HTMLCanvasElement, reduced: boolean): 
   const sun = new THREE.DirectionalLight(0xffffff, 1);
   sun.castShadow = true;
   const small = canvas.clientWidth < 700;
-  sun.shadow.mapSize.setScalar(small ? 1024 : 2048);
-  Object.assign(sun.shadow.camera, { left: -78, right: 62, top: 62, bottom: -62, near: 10, far: 330 });
+  sun.shadow.mapSize.setScalar(small ? 2048 : 3072);
+  Object.assign(sun.shadow.camera, { left: -125, right: 125, top: 105, bottom: -105, near: 10, far: 480 });
   sun.shadow.bias = -0.0006;
   sun.shadow.normalBias = 0.12;
   scene.add(hemi, sun, sun.target);
 
   // The lot, then dry Tri-Valley grass running out to the hills.
-  const flat = (r: number, y: number, color: number) => {
-    const m = new THREE.Mesh(new THREE.CircleGeometry(r, 64).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color, roughness: 1 }));
-    m.position.set(-6, y, -6);
+  const flat = (geo: THREE.BufferGeometry, x: number, y: number, z: number, color: number) => {
+    const m = new THREE.Mesh(geo.rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color }));
+    m.position.set(x, y, z);
     m.receiveShadow = true;
     scene.add(m);
     return m.material;
   };
-  const grass = flat(560, -0.12, 0x7f9360);
-  const lot = flat(76, -0.04, 0x9b9377);
+  const grass = flat(new THREE.CircleGeometry(860, 64), 0, -0.12, -40, 0x7f9360);
+  const lot = flat(new THREE.PlaneGeometry(145, 212), 13, -0.04, -44, 0x9b9377);
   const [grassColor, lotColor, night] = [grass.color.clone(), lot.color.clone(), new THREE.Color(0x1c6a50)];
-  const hillGeo = new THREE.CylinderGeometry(330, 380, 1, 160, 6, true);
+  const hillGeo = new THREE.CylinderGeometry(520, 600, 1, 160, 6, true);
   const hp = hillGeo.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < hp.count; i++) {
     const a = Math.atan2(hp.getZ(i), hp.getX(i));
-    const ridge = 17 + 7 * Math.sin(a * 5 + 1) + 5 * Math.sin(a * 11 + 2.4) + 2.5 * Math.sin(a * 23);
+    const ridge = 26 + 11 * Math.sin(a * 5 + 1) + 8 * Math.sin(a * 11 + 2.4) + 4 * Math.sin(a * 23);
     hp.setY(i, (hp.getY(i) + 0.5) * ridge - 1);
   }
   hillGeo.computeVertexNormals();
-  scene.add(new THREE.Mesh(hillGeo, new THREE.MeshStandardMaterial({ color: 0x5f7f5c, roughness: 1, side: THREE.DoubleSide })));
+  scene.add(new THREE.Mesh(hillGeo, new THREE.MeshLambertMaterial({ color: 0x5f7f5c, side: THREE.DoubleSide })));
 
   // Every part of the campus, instanced by material.
-  const { parts, outlines } = campusParts();
+  const { parts, outlines, signs } = campusParts();
   const box = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
   const clump = (radius: number, x: number, y: number, z: number) => new THREE.IcosahedronGeometry(radius, 1).translate(x, y, z);
   const leafGeo = mergeGeometries([clump(0.42, 0, 0.45, 0), clump(0.32, 0.26, 0.36, 0.12), clump(0.3, -0.24, 0.4, -0.14), clump(0.3, 0.02, 0.76, 0.08)]);
+  // A gable roof: a box whose top edge is pinched to a ridge along its length.
+  const roofGeo = box.clone();
+  const rp = roofGeo.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < rp.count; i++) if (rp.getY(i) > 0.5) rp.setXYZ(i, rp.getX(i) * 0.8, 1, 0);
+  roofGeo.computeVertexNormals();
+  const shapes: Record<Kind, THREE.BufferGeometry> = { solid: box, glass: box, dim: box, leaf: leafGeo, roof: roofGeo, disc: new THREE.CylinderGeometry(0.5, 0.5, 1, 56).translate(0, 0.5, 0) };
   const glass = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25, metalness: 0.2, emissive: 0xffc56b, emissiveIntensity: 0 });
   const dim = glass.clone();
-  const materials: Record<Kind, THREE.MeshStandardMaterial> = {
-    solid: new THREE.MeshStandardMaterial({ roughness: 0.82 }),
+  const materials: Record<Kind, THREE.Material> = {
+    // Matte surfaces use the cheap material: they cover most of the screen.
+    solid: new THREE.MeshLambertMaterial(),
     glass,
     dim,
-    leaf: new THREE.MeshStandardMaterial({ roughness: 0.9, flatShading: true }),
+    leaf: new THREE.MeshLambertMaterial({ flatShading: true }),
+    roof: new THREE.MeshLambertMaterial(),
+    disc: new THREE.MeshLambertMaterial(),
   };
   const o = new THREE.Object3D();
   const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
   const color = new THREE.Color();
   const groups = (Object.keys(materials) as Kind[]).map((kind) => {
     const list = parts.filter((x) => x.kind === kind);
-    const mesh = new THREE.InstancedMesh(kind === 'leaf' ? leafGeo : box, materials[kind], list.length);
+    const mesh = new THREE.InstancedMesh(shapes[kind], materials[kind], list.length);
     list.forEach((x, i) => {
       mesh.setMatrixAt(i, hidden);
       mesh.setColorAt(i, color.setHex(x.color));
     });
-    mesh.castShadow = kind === 'solid' || kind === 'leaf';
+    mesh.castShadow = kind === 'solid' || kind === 'leaf' || kind === 'roof';
     mesh.receiveShadow = true;
     mesh.frustumCulled = false;
     scene.add(mesh);
     return { mesh, list, shown: new Float32Array(list.length) };
   });
 
+  // The lettering on the buildings, in the school's own condensed capitals.
+  const letterings = signs.map((x) => {
+    const c = document.createElement('canvas');
+    const g = c.getContext('2d')!;
+    const font = '120px Impact, "Haettenschweiler", "Arial Narrow Bold", sans-serif';
+    g.font = font;
+    c.width = Math.ceil(g.measureText(x.text).width) + 24;
+    c.height = 136;
+    g.font = font;
+    g.fillStyle = x.ink;
+    g.textBaseline = 'middle';
+    g.fillText(x.text, 12, 72);
+    const map = new THREE.CanvasTexture(c);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = 4;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry((x.h * c.width) / c.height, x.h), new THREE.MeshLambertMaterial({ map, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 }));
+    m.position.set(...x.p);
+    if (x.face === 'east') m.rotation.y = -Math.PI / 2;
+    if (x.face === 'up') m.rotation.set(-Math.PI / 2, 0, Math.PI / 2);
+    scene.add(m);
+    return { m, map, at: x.at };
+  });
+
   const build = (p: number) => {
+    for (const l of letterings) l.m.visible = p >= l.at - 0.004;
     let changed = false;
     for (const { mesh, list, shown } of groups) {
       let touched = false;
@@ -426,29 +612,27 @@ export function createCampusScene(canvas: HTMLCanvasElement, reduced: boolean): 
     return { m, x };
   });
   const gridPts: number[] = [];
-  for (let i = -72; i <= 60; i += 6) {
-    gridPts.push(i, 0.04, -60, i, 0.04, 48);
-    if (i >= -60 && i <= 48) gridPts.push(-72, 0.04, i, 60, 0.04, i);
-  }
+  for (let i = -58; i <= 84; i += 7.1) gridPts.push(i, 0.04, -150, i, 0.04, 62);
+  for (let i = -150; i <= 62.1; i += 7.066) gridPts.push(-58, 0.04, i, 84, 0.04, i);
   const grid = drawing(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(gridPts, 3)));
 
   // Tower cranes, up only while their phase is being built.
-  const craneMat = new THREE.MeshStandardMaterial({ color: 0xf2b632, roughness: 0.6 });
-  const cranes = ([[1, -20, 24, PHASE_1, 0.4], [-25, 8, 17, PHASE_1, 2.4], [-1.4, -26, 23, PHASE_2, 3.6], [50, 2, 20, [PHASE_3[0], 2], 2.2]] as const).map(([x, z, h, [from, to], turn]) => {
+  const craneMat = new THREE.MeshLambertMaterial({ color: 0xf2b632 });
+  const cranes = ([[-3.5, -10, 24, PHASE_1, 0.2], [-46, 14, 18, PHASE_1, 0.6], [46, 36, 21, PHASE_1, 2.4], [-3.5, -36, 23, PHASE_2, 0.3], [43, 48, 21, [PHASE_3[0], 2], 0.4]] as const).map(([x, z, h, [from, to], turn]) => {
     const g = new THREE.Group();
     const arm = new THREE.Group();
-    const bar = (parent: THREE.Object3D, px: number, py: number, w: number, hh: number, d: number, rz = 0) => {
-      const m = new THREE.Mesh(box, craneMat);
-      m.position.set(px, py, 0);
-      m.scale.set(w, hh, d);
-      m.rotation.z = rz;
-      m.castShadow = true;
-      parent.add(m);
-      return m;
+    // Each half is merged into one mesh: drawn bar by bar, five cranes cost more than the whole campus.
+    const bars = new Map<THREE.Object3D, THREE.BufferGeometry[]>([[g, []], [arm, []]]);
+    const bar = (parent: THREE.Object3D, px: number, py: number, w: number, hh: number, d: number, rz = 0, pz = 0) => {
+      o.position.set(px, py, pz);
+      o.scale.set(w, hh, d);
+      o.rotation.set(0, 0, rz);
+      o.updateMatrix();
+      bars.get(parent)!.push(box.clone().applyMatrix4(o.matrix));
     };
     // Lattice mast: four legs and zigzag braces.
-    for (const sx of [-0.45, 0.45]) for (const sz of [-0.45, 0.45]) bar(g, sx, 0, 0.13, h, 0.13).position.z = sz;
-    for (let y = 0; y < h - 1; y += 1.1) for (const sz of [-0.45, 0.45]) bar(g, (y / 1.1) % 2 < 1 ? -0.45 : 0.45, y, 0.08, 1.42, 0.08, (y / 1.1) % 2 < 1 ? -0.69 : 0.69).position.z = sz;
+    for (const sx of [-0.45, 0.45]) for (const sz of [-0.45, 0.45]) bar(g, sx, 0, 0.13, h, 0.13, 0, sz);
+    for (let y = 0; y < h - 1; y += 1.1) for (const sz of [-0.45, 0.45]) bar(g, (y / 1.1) % 2 < 1 ? -0.45 : 0.45, y, 0.08, 1.42, 0.08, (y / 1.1) % 2 < 1 ? -0.69 : 0.69, sz);
     arm.position.y = h;
     bar(arm, 7, 0, 21, 0.28, 0.5);
     bar(arm, 7, 1, 19, 0.12, 0.12);
@@ -457,6 +641,12 @@ export function createCampusScene(canvas: HTMLCanvasElement, reduced: boolean): 
     bar(arm, -4.6, -1.2, 1.8, 1.5, 1.2);
     bar(arm, 12, -7, 0.05, 7, 0.05);
     bar(arm, 12, -7.5, 1.6, 0.4, 0.5);
+    o.rotation.set(0, 0, 0);
+    for (const [parent, list] of bars) {
+      const m = new THREE.Mesh(mergeGeometries(list), craneMat);
+      m.castShadow = true;
+      parent.add(m);
+    }
     g.add(arm);
     g.position.set(x, 0, z);
     scene.add(g);
@@ -465,7 +655,9 @@ export function createCampusScene(canvas: HTMLCanvasElement, reduced: boolean): 
 
   // Summit day: the EHS letters, balloons and people walking in to the gym.
   const party = new THREE.Group();
-  party.position.set(1.5, 0.1, 36);
+  // By the main doors, where they stood, turned to face the parking lot.
+  party.position.set(-1.6, 0.1, 47);
+  party.rotation.y = -0.62;
   const bulb = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffe2a8, emissiveIntensity: 0.9 });
   for (const [x, y, w, h] of LETTERS) {
     const m = new THREE.Mesh(box, bulb);
@@ -488,19 +680,20 @@ export function createCampusScene(canvas: HTMLCanvasElement, reduced: boolean): 
   scene.add(party);
 
   const CROWD = small ? 110 : 220;
-  const crowd = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.15, 0.36, 3, 8).scale(1, 1, 0.75).translate(0, 0.33, 0), new THREE.MeshStandardMaterial({ roughness: 0.8 }), CROWD);
+  const crowd = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.15, 0.36, 3, 8).scale(1, 1, 0.75).translate(0, 0.33, 0), new THREE.MeshLambertMaterial(), CROWD);
   const heads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.115, 8, 6).translate(0, 0.78, 0), crowd.material, CROWD);
   const skin = [0x8d5a3c, 0xc68a5e, 0xe3b48c, 0x6b4430, 0xd9a279];
   const shirts = [0x0b7a45, 0x1f2a37, 0xf3efe6, 0x3c5fa8, 0xb34a3c, 0xe0b040, 0x6a6f76, 0x7dc49a];
-  const DOOR = new THREE.Vector2(-13, 33.4);
+  const DOOR = new THREE.Vector2(-10, 22.6);
   const walkers = Array.from({ length: CROWD }, (_, i) => {
     crowd.setColorAt(i, color.setHex(shirts[Math.floor(rand() * shirts.length)]));
     heads.setColorAt(i, color.setHex(skin[Math.floor(rand() * skin.length)]));
-    const from = rand() < 0.5 ? new THREE.Vector2(-34 + rand() * 76, 45 + rand() * 3) : new THREE.Vector2(-2 + rand() * 26, 4 + rand() * 12);
-    // A bend on the way, so nobody cuts through the student union or the letters.
-    const mid = new THREE.Vector2(-8 + rand() * 9, 38.4 + rand() * 4);
-    const stays = rand() < 0.45;
-    return { from, mid, stays, at: rand(), speed: 0.018 + rand() * 0.014, spot: new THREE.Vector2(-24 + rand() * 48, rand() < 0.6 ? 39.5 + rand() * 6 : 6 + rand() * 9), turn: rand() * TAU };
+    // Out of the cars or across the quad, through the gate beside the gym, to its doors.
+    const from = rand() < 0.6 ? new THREE.Vector2(-40 + rand() * 36, 40 + rand() * 18) : new THREE.Vector2(-4 + rand() * 4, -34 + rand() * 40);
+    const mid = new THREE.Vector2(-5 + rand() * 6, 27 + rand() * 5);
+    const stays = rand() < 0.5;
+    const spot = rand() < 0.55 ? new THREE.Vector2(-5 + rand() * 7, 26 + rand() * 25) : new THREE.Vector2(-4 + rand() * 9, 4 + rand() * 20);
+    return { from, mid, stays, at: rand(), speed: 0.018 + rand() * 0.014, spot, turn: rand() * TAU };
   });
   crowd.frustumCulled = heads.frustumCulled = false;
   scene.add(crowd, heads);
@@ -514,6 +707,13 @@ export function createCampusScene(canvas: HTMLCanvasElement, reduced: boolean): 
   let want = 0;
   let at = 0;
   let drawnAt = -1;
+  let shadowsDue = false;
+  let shadowTurn = false;
+  // The sky outside, and the change to another one in progress.
+  let sky = SKIES[skyTime];
+  let skyFrom = sky;
+  let skyTo = sky;
+  let fade = 1;
   let time = 0;
   let quality = 1;
   let avg = 1 / 60;
@@ -536,29 +736,24 @@ export function createCampusScene(canvas: HTMLCanvasElement, reduced: boolean): 
     if (Math.abs(p - drawnAt) > 1e-5) {
       drawnAt = p;
       build(p);
-      const [a, b, raw] = between(LOOKS, p);
-      const k = easeInOutCubic(raw);
-      const mix = (key: 'elev' | 'turn' | 'power' | 'fill' | 'lit') => a[key] + (b[key] - a[key]) * k;
-      skyUniforms.uTop.value.setHex(a.top).lerp(tint.setHex(b.top), k);
-      skyUniforms.uLow.value.setHex(a.low).lerp(tint.setHex(b.low), k);
+      const now = mixLook(BLUEPRINT, sky, easeInOutCubic(phase(p, 0.02, 0.1)));
+      skyUniforms.uTop.value.setHex(now.top);
+      skyUniforms.uLow.value.setHex(now.low);
       fog.color.copy(skyUniforms.uLow.value);
       hemi.color.copy(skyUniforms.uLow.value).lerp(tint.setHex(0xffffff), 0.55);
-      hemi.intensity = mix('fill');
-      sun.color.setHex(a.sun).lerp(tint.setHex(b.sun), k);
-      sun.intensity = mix('power');
-      const el = THREE.MathUtils.degToRad(mix('elev'));
-      const az = THREE.MathUtils.degToRad(mix('turn'));
-      sun.target.position.set(-8, 0, -6);
-      sun.position.set(-8 + Math.sin(az) * Math.cos(el) * 160, Math.sin(el) * 160, -6 + Math.cos(az) * Math.cos(el) * 160);
-      const lit = mix('lit');
-      glass.emissiveIntensity = lit * 1.15;
-      dim.emissiveIntensity = lit * 0.28;
+      hemi.intensity = now.fill;
+      sun.color.setHex(now.sun);
+      sun.intensity = now.power;
+      const el = THREE.MathUtils.degToRad(now.elev);
+      const az = THREE.MathUtils.degToRad(now.turn);
+      sun.target.position.set(8, 0, -38);
+      sun.position.set(8 - Math.sin(az) * Math.cos(el) * 240, Math.sin(el) * 240, -38 + Math.cos(az) * Math.cos(el) * 240);
+      glass.emissiveIntensity = now.lit * 1.15;
+      dim.emissiveIntensity = now.lit * 0.28;
 
       const open = 1 - phase(p, 0.03, 0.09);
-      // Drawing-board green at the start, and green again at dusk: bare dirt only by day.
-      const green = Math.max(open, 0.75 * phase(p, 0.88, 1));
-      grass.color.copy(grassColor).lerp(night, green);
-      lot.color.copy(lotColor).lerp(night, green);
+      grass.color.copy(grassColor).lerp(night, now.green);
+      lot.color.copy(lotColor).lerp(night, now.green);
       const grids = grid.material as THREE.LineBasicMaterial;
       grids.opacity = 0.2 * open;
       grid.visible = open > 0;
@@ -579,7 +774,7 @@ export function createCampusScene(canvas: HTMLCanvasElement, reduced: boolean): 
       party.visible = summit > 0;
       party.scale.setScalar(Math.max(0.001, easeOutCubic(summit)));
       crowd.visible = heads.visible = summit > 0;
-      renderer.shadowMap.needsUpdate = true;
+      shadowsDue = true;
     }
     for (const c of cranes) if (c.g.visible) c.arm.rotation.y = c.turn + Math.sin(time * 0.12 + c.turn) * 0.7;
     if (crowd.visible) {
@@ -600,6 +795,11 @@ export function createCampusScene(canvas: HTMLCanvasElement, reduced: boolean): 
       o.rotation.set(0, 0, 0);
       crowd.instanceMatrix.needsUpdate = heads.instanceMatrix.needsUpdate = true;
     }
+    // Shadows follow at half the frame rate while things move, and always catch up once they stop.
+    if (shadowsDue && (reduced || (shadowTurn = !shadowTurn))) {
+      renderer.shadowMap.needsUpdate = true;
+      shadowsDue = false;
+    }
     renderer.render(scene, camera);
   };
 
@@ -607,7 +807,7 @@ export function createCampusScene(canvas: HTMLCanvasElement, reduced: boolean): 
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
     if (!w || !h) return;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, w < 700 ? 1.25 : 1.5) * quality);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25) * quality);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.fov = w < h ? 50 : 34;
@@ -623,16 +823,22 @@ export function createCampusScene(canvas: HTMLCanvasElement, reduced: boolean): 
     last = now;
     const dt = Math.min(raw, 0.05);
     time += dt;
+    if (fade < 1) {
+      fade = Math.min(1, fade + dt / 1.2);
+      sky = mixLook(skyFrom, skyTo, easeInOutCubic(fade));
+      drawnAt = -1;
+    }
     const ease = 1 - Math.exp(-dt * 4);
     at = Math.abs(want - at) < 1e-4 ? want : at + (want - at) * ease;
     pointer.cx += (pointer.x - pointer.cx) * ease;
     pointer.cy += (pointer.y - pointer.cy) * ease;
     if (raw < 0.25) {
-      avg += (raw - avg) * 0.1;
+      // Capped, so one long frame (loading, another tab) can't lower the resolution by itself.
+      avg += (Math.min(raw, 0.05) - avg) * 0.05;
       judged += raw;
-      if (judged > 1 && avg > 1 / 42 && quality > 0.5) {
+      if (judged > 2.5 && avg > 1 / 36 && quality > 0.625) {
         judged = 0;
-        quality -= 0.125;
+        quality -= 0.1875;
         resize();
       }
     }
@@ -648,6 +854,8 @@ export function createCampusScene(canvas: HTMLCanvasElement, reduced: boolean): 
     if (!document.hidden) frame = requestAnimationFrame(tick);
   };
 
+  // Every shader up front, so none is built in the middle of a scroll.
+  renderer.compile(scene, camera);
   const ro = new ResizeObserver(resize);
   ro.observe(canvas);
   resize();
@@ -669,6 +877,17 @@ export function createCampusScene(canvas: HTMLCanvasElement, reduced: boolean): 
       at = still;
       draw();
     },
+    setTime(t) {
+      if (SKIES[t] === skyTo) return;
+      skyFrom = sky;
+      skyTo = SKIES[t];
+      fade = 0;
+      if (!reduced) return;
+      sky = skyTo;
+      fade = 1;
+      drawnAt = -1;
+      draw();
+    },
     dispose() {
       cancelAnimationFrame(frame);
       ro.disconnect();
@@ -680,6 +899,7 @@ export function createCampusScene(canvas: HTMLCanvasElement, reduced: boolean): 
         (m.material as THREE.Material | undefined)?.dispose();
         if (m.isInstancedMesh) m.dispose?.();
       });
+      for (const l of letterings) l.map.dispose();
       renderer.dispose();
     },
   };
