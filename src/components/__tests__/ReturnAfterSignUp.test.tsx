@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import ReturnAfterSignUp from '../ReturnAfterSignUp';
-import { pendingReturn, rememberReturn } from '../../lib/returnAfterSignUp';
+import { pendingPage, pendingReturn, rememberPage, rememberReturn } from '../../lib/returnAfterSignUp';
 
 const gate = vi.hoisted(() => ({ ready: true }));
 vi.mock('../../hooks/useRequireProfile', () => ({
@@ -51,6 +51,27 @@ describe('back to the track after sign-up', () => {
     rememberReturn('/sessions/s1', 's1', 'AI Playground');
     renderAt('/profile');
     expect(screen.getByTestId('where').textContent).toBe('/profile null');
+  });
+
+  test('Home sends them back to a page they opened signed out, once', () => {
+    rememberPage('/pick-tracks');
+    renderAt('/home');
+    expect(screen.getByTestId('where').textContent).toBe('/pick-tracks null');
+    expect(pendingPage()).toBeNull();
+  });
+
+  test('a track they wanted to add comes before the page', () => {
+    rememberPage('/pick-tracks');
+    rememberReturn('/sessions/s1', 's1', 'AI Playground');
+    renderAt('/home');
+    expect(screen.getByTestId('where').textContent).toBe('/sessions/s1 {"add":true}');
+  });
+
+  test('the page is never another site, and a stale one is forgotten', () => {
+    rememberPage('//evil.example/x');
+    expect(pendingPage()).toBeNull();
+    localStorage.setItem('es-return-page', JSON.stringify({ path: '/pick-tracks', at: Date.now() - 7 * 60 * 60 * 1000 }));
+    expect(pendingPage()).toBeNull();
   });
 
   test('never another site, and forgets a stale one', () => {

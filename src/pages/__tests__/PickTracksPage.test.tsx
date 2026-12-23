@@ -5,16 +5,18 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import PickTracksPage from '../PickTracksPage';
 import { MOCK_SESSIONS, type Session } from '../../models/sessions';
+import { pendingPage } from '../../lib/returnAfterSignUp';
 import { setSiteSwitchesForTests } from '../../services/siteSwitches';
 
 const state = vi.hoisted(() => ({
-  profile: {} as Record<string, unknown>,
+  profile: {} as Record<string, unknown> | null,
+  signedIn: true,
   toggle: vi.fn(),
   reload: vi.fn(),
   mySchedule: [] as string[],
 }));
 vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({
-  session: { user: { id: 'user-1' } }, profile: state.profile, loadingProfile: false, refreshProfile: vi.fn(),
+  session: state.signedIn ? { user: { id: 'user-1' } } : null, profile: state.profile, loadingProfile: false, refreshProfile: vi.fn(),
 }) }));
 vi.mock('../../context/ScheduleContext', () => ({ useSchedule: () => ({
   loading: false, expertSchedule: [], mySchedule: state.mySchedule, spectating: [], volunteerSchedule: [], reload: state.reload,
@@ -240,4 +242,28 @@ test('a locked track can still be read', async () => {
   expect(screen.getByRole('checkbox', { name: 'AI Playground' })).toBeDisabled();
   await user.click(screen.getByRole('button', { name: 'Details for AI Playground' }));
   expect(screen.getByText('Learn about prompt engineering.')).toBeVisible();
+});
+
+test('opened signed out, it is remembered through sign-in; once here, it is forgotten', async () => {
+  const at = () => render(
+    <MemoryRouter initialEntries={['/pick-tracks']}>
+      <Routes>
+        <Route path="/pick-tracks" element={<PickTracksPage />} />
+        <Route path="/home" element={<div>Home page</div>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  const profile = state.profile;
+  state.signedIn = false;
+  state.profile = null;
+  const first = at();
+  expect(screen.getByText('Home page')).toBeInTheDocument();
+  expect(pendingPage()).toBe('/pick-tracks');
+  first.unmount();
+
+  state.signedIn = true;
+  state.profile = profile;
+  at();
+  await waitFor(() => expect(pendingPage()).toBeNull());
+  expect(screen.queryByText('Home page')).not.toBeInTheDocument();
 });

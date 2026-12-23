@@ -1,14 +1,15 @@
 import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useRequireProfile } from '../hooks/useRequireProfile';
-import { clearReturn, pendingReturn } from '../lib/returnAfterSignUp';
+import { clearPage, clearReturn, pendingPage, pendingReturn } from '../lib/returnAfterSignUp';
 
 /**
  * Every way of signing up or in ends on /home (the email code, Google,
  * LinkedIn, the sign-up questions, BeAMentor). If a signed-out visitor was
  * sent to sign up from a track's "Add to my day", this takes them from Home
  * back to that track page, with "Add to my day" open, once their account is
- * fully set up. Mounted once, beside the routes.
+ * fully set up. The same goes for a page they opened signed out, such as
+ * /pick-tracks from an email. Mounted once, beside the routes.
  */
 export default function ReturnAfterSignUp() {
   const { pathname } = useLocation();
@@ -21,7 +22,12 @@ export default function ReturnAfterSignUp() {
   useEffect(() => {
     if (pathname !== '/home' || !ready) return;
     const back = pendingReturn();
-    if (!back) return;
+    if (!back) {
+      const page = pendingPage();
+      clearPage();
+      if (page) navigate(page, { replace: true });
+      return;
+    }
     clearReturn();
     navigate(back.path, { replace: true, state: { add: true } });
   }, [pathname, ready, navigate]);

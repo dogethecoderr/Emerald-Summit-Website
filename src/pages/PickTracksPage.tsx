@@ -21,9 +21,10 @@ import { TeamCodeChip } from '../components/session/ProjectCard';
 import RegistrationForm, { type RegistrationFormResult } from '../components/session/RegistrationForm';
 import { useAuth } from '../context/AuthContext';
 import { useSchedule } from '../context/ScheduleContext';
+import { clearPage, rememberPage } from '../lib/returnAfterSignUp';
 import { needsCodeOfConduct } from '../models/codeOfConduct';
 import { USER_DISCIPLINES } from '../models/disciplines';
-import { choosesHowToJoin, silentProject, trackJoins, type JoinType, type TrackJoin } from '../models/pickTracks';
+import { choosesHowToJoin, PICK_TRACKS_PATH, silentProject, trackJoins, type JoinType, type TrackJoin } from '../models/pickTracks';
 import { missingGateField } from '../models/profileFields';
 import { conflictMessage, registrationAsksAnything, type RegistrationResult } from '../models/registration';
 import { roleByName, USER_ROLES } from '../models/roles';
@@ -78,15 +79,25 @@ export default function PickTracksPage() {
     if (!showHow && el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: 'start', behavior: 'instant' });
   }, [showHow, discipline, choosing]);
 
+  // Opened signed out (from an email, say): Home asks them to sign in, and
+  // ReturnAfterSignUp brings them back here. Once here, it's done with.
+  const signedOut = !loadingProfile && session == null;
+  const unfinished = needsProfileSetup(profile) || missingGateField(profile as Parameters<typeof missingGateField>[0]) || needsCodeOfConduct(profile);
+  const arrived = profile != null && !unfinished && profile.role !== 'expert';
+  useEffect(() => {
+    if (signedOut) rememberPage(PICK_TRACKS_PATH);
+    else if (arrived) clearPage();
+  }, [signedOut, arrived]);
+
   // Tracks already on their day stay as they are; their own page changes them.
   const onDay = useMemo(
     () => new Set([...schedule.mySchedule, ...schedule.expertSchedule, ...schedule.spectating, ...schedule.volunteerSchedule]),
     [schedule.mySchedule, schedule.expertSchedule, schedule.spectating, schedule.volunteerSchedule],
   );
 
-  if (!loadingProfile && session == null) return <Navigate to="/home" replace />;
+  if (signedOut) return <Navigate to="/home" replace />;
   if (loadingProfile || profile == null) return <FunFactLoader label="Loading your account" />;
-  if (needsProfileSetup(profile) || missingGateField(profile as Parameters<typeof missingGateField>[0]) || needsCodeOfConduct(profile)) {
+  if (unfinished) {
     return <Navigate to="/profile" replace />;
   }
   if (profile.role === 'expert') return <Navigate to="/expert/tracks" replace />;

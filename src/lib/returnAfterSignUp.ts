@@ -60,3 +60,42 @@ export function clearReturn(): void {
     /* ignore */
   }
 }
+
+/**
+ * The same for a page that isn't a track: someone signed out opened
+ * /pick-tracks (from an email, say). Kept apart from the track above, which
+ * changes what sign-up itself shows; this one only matters once they reach
+ * Home.
+ */
+const PAGE_KEY = 'es-return-page';
+
+export function rememberPage(path: string): void {
+  if (!isOwnPath(path)) return;
+  try {
+    localStorage.setItem(PAGE_KEY, JSON.stringify({ path, at: Date.now() }));
+  } catch {
+    /* storage blocked: they land on Home as before */
+  }
+}
+
+/** The remembered page, or null when there is none or it is stale. */
+export function pendingPage(): string | null {
+  try {
+    const raw = localStorage.getItem(PAGE_KEY);
+    if (!raw) return null;
+    const value = JSON.parse(raw) as { path?: unknown; at?: unknown };
+    if (isOwnPath(value.path) && typeof value.at === 'number' && Date.now() - value.at <= MAX_AGE_MS) return value.path;
+    localStorage.removeItem(PAGE_KEY);
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearPage(): void {
+  try {
+    localStorage.removeItem(PAGE_KEY);
+  } catch {
+    /* ignore */
+  }
+}

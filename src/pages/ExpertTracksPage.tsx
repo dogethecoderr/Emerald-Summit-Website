@@ -42,6 +42,7 @@ import { conflictMessage } from '../models/registration';
 import { MOCK_SESSIONS } from '../models/sessions';
 import { roleByName, USER_ROLES } from '../models/roles';
 import { needsProfileSetup, saveExpertLinkedIn } from '../services/auth';
+import { clearPage } from '../lib/returnAfterSignUp';
 import { toggleRegistration } from '../services/sessionRegistration';
 import { useSiteSwitches } from '../services/siteSwitches';
 import { useSummitContent } from '../services/summitContent';
@@ -105,6 +106,12 @@ export default function ExpertTracksPage() {
   }, [schedule.loading, schedule.expertSchedule, profile]);
 
   const sessions = MOCK_SESSIONS;
+  // /pick-tracks sends experts here, so a remembered visit to it is done with.
+  const arrived = profile?.role === 'expert' && !needsProfileSetup(profile) && !needsCodeOfConduct(profile) && !needsBeamentor(profile);
+  useEffect(() => {
+    if (arrived) clearPage();
+  }, [arrived]);
+
   // Everything else on their day: spectating, participating, managing.
   const busy = useMemo(
     () => new Set([...schedule.mySchedule, ...schedule.spectating, ...schedule.volunteerSchedule]),

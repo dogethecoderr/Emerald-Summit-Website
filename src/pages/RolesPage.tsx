@@ -8,7 +8,7 @@ import { CHOOSER_ROLES, roleByName, roleLabelFor, type RoleInfo } from '../model
 import { cn } from '@/lib/utils';
 import BackButton from '../components/BackButton';
 import { usePageMeta } from '../lib/pageMeta';
-import { pendingReturn } from '../lib/returnAfterSignUp';
+import { pendingPage, pendingReturn } from '../lib/returnAfterSignUp';
 
 const CONTACT_EMAIL = 'contact@ehsacademics.org';
 
@@ -39,6 +39,8 @@ export default function RolesPage() {
   const currentRole = signedIn ? ((profile?.role as string | undefined) ?? null) : null;
   // Sent here from a track's "Add to my day": say where they will land afterwards.
   const returning = signedIn ? null : pendingReturn();
+  // Or from Pick your tracks, the only page that remembers itself.
+  const returningToPick = !signedIn && returning == null && pendingPage() != null;
 
   const go = (roleName: string, signUp = false) => {
     clearSignInError();
@@ -129,6 +131,13 @@ export default function RolesPage() {
                 Sign up or sign in, and we will bring you back to{' '}
                 <span className="font-semibold">{returning.title || 'your track'}</span> to add it to your day.
               </p>
+            </div>
+          )}
+
+          {returningToPick && (
+            <div className="mb-6 flex items-start gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-4">
+              <Info className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+              <p className="text-sm">Sign up or sign in, and we will bring you back to pick your tracks.</p>
             </div>
           )}
 
