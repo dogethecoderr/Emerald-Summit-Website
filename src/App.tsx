@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
+import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 import ScrollToTop from './components/ScrollToTop';
 import GetTheAppBanner from './components/GetTheAppBanner';
 import PageRouteBoundary from './components/PageRouteBoundary';
@@ -12,6 +12,7 @@ import { lazyPage } from './lib/staleBuild';
 // for pages most visitors never open.
 import WelcomePage from './pages/WelcomePage';
 import { KEYNOTE_PATH } from './models/keynote';
+import { LINEUP_PATHS } from './models/lineup';
 import { PAST_SUMMITS_PATH } from './models/pastSummits';
 import { PRIVACY_PATH } from './models/privacy';
 import { PICK_TRACKS_PATH } from './models/pickTracks';
@@ -49,12 +50,6 @@ const PastSummitsPage = lazyPage(() => import('./pages/PastSummitsPage'));
 const PrivacyPage = lazyPage(() => import('./pages/PrivacyPage'));
 const LineupPage = lazyPage(() => import('./pages/LineupPage'));
 
-/** /keynote-and-team was the Lineup page's address; forward, keeping the section a link asked for. */
-function OldLineupAddress() {
-  const { state, hash } = useLocation();
-  return <Navigate to={{ pathname: '/lineup', hash }} state={state} replace />;
-}
-
 function LegacyApplicationRedirect() {
   const { role } = useParams();
   return <Navigate to={role ? `/login/${role}` : '/roles'} replace />;
@@ -68,19 +63,20 @@ export default function App() {
       <PageRouteBoundary>
         <Routes>
           <Route path="/" element={<WelcomePage />} />
-          <Route path="/lineup" element={<LineupPage />} />
+          <Route path={LINEUP_PATHS.keynote} element={<LineupPage page="keynote" />} />
+          <Route path={LINEUP_PATHS.sponsors} element={<LineupPage page="sponsors" />} />
+          <Route path={LINEUP_PATHS.team} element={<LineupPage page="team" />} />
           {/* Unlisted until the speaker is announced: nothing links here (src/models/keynote.ts). */}
           <Route path={KEYNOTE_PATH} element={<KeynotePage />} />
-          {/* A test page: nothing links here yet (src/models/pastSummits.ts). */}
           <Route path={PAST_SUMMITS_PATH} element={<PastSummitsPage />} />
           {/* A draft until EAF approves it (src/models/privacy.ts). */}
           <Route path={PRIVACY_PATH} element={<PrivacyPage />} />
-          {/* The page's old address (until Nov 25, 2026); keeps any section it was sent to. */}
-          <Route path="/keynote-and-team" element={<OldLineupAddress />} />
+          {/* The page's old address (until Nov 25, 2026). */}
+          <Route path="/keynote-and-team" element={<Navigate to={LINEUP_PATHS.keynote} replace />} />
           {/* Short links to share (also reached from emeraldsummit27.ehsacademics.org). /disciplines is one too, signed out (VersesPage). */}
-          <Route path="/keynote" element={<Navigate to="/lineup" state={{ scrollTo: 'keynote' }} replace />} />
+          <Route path="/keynote" element={<Navigate to={LINEUP_PATHS.keynote} replace />} />
           <Route path="/calendar" element={<ToLandingDisciplines view="calendar" />} />
-          <Route path="/experts" element={<Navigate to="/lineup" state={{ scrollTo: 'experts' }} replace />} />
+          <Route path="/experts" element={<Navigate to={LINEUP_PATHS.experts} state={{ scrollTo: 'experts' }} replace />} />
           <Route path="/home" element={<HomePage />} />
           <Route path="/roles" element={<RolesPage />} />
           <Route path="/login/:role" element={<LoginPage />} />

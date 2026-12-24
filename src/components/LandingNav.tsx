@@ -7,17 +7,19 @@ import { ChevronDown, Menu, X } from '@/components/icons';
 import BrandMark from './BrandMark';
 import { NAV_LOGO_ATTR, playSummit27Intro } from './Summit27Intro';
 import { cn } from '@/lib/utils';
+import { LINEUP_PATHS } from '../models/lineup';
+import { PAST_SUMMITS_PATH } from '../models/pastSummits';
 
-/** Keynote, Experts and Team live on their own page (KeynoteTeamPage); the rest are sections of "/". */
-const LINEUP_PATH = '/lineup';
+/** `path` is the page the section is on; without one it's a section of "/". */
 type SectionLink = { id: string; label: string; path?: string };
 /** Grouped under one "Summit '27" menu so the bar isn't nine links wide. */
 const SUMMIT_LINKS: SectionLink[] = [
-  // All four live on the Lineup page, in its order.
-  { id: 'keynote', label: 'Keynote', path: LINEUP_PATH },
-  { id: 'sponsors', label: 'Sponsors', path: LINEUP_PATH },
-  { id: 'experts', label: 'Experts', path: LINEUP_PATH },
-  { id: 'team', label: 'Team', path: LINEUP_PATH },
+  // Each opens its own page, except Sponsors and Experts, which share one and scroll to their section.
+  { id: 'keynote', label: 'Keynote', path: LINEUP_PATHS.keynote },
+  { id: 'sponsors', label: 'Sponsors', path: LINEUP_PATHS.sponsors },
+  { id: 'experts', label: 'Experts', path: LINEUP_PATHS.experts },
+  { id: 'team', label: 'Team', path: LINEUP_PATHS.team },
+  { id: 'main', label: 'Past Summits', path: PAST_SUMMITS_PATH },
 ];
 const SUMMIT_LABEL = "Summit '27";
 const SECTION_LINKS: (SectionLink | 'summit')[] = [
@@ -153,7 +155,7 @@ export default function LandingNav({
                       summitBtnRef.current?.focus();
                     }}
                   >
-                    {/* The label goes to "Who makes the Summit happen?" (no intro; that waits for a section link); hover or keyboard focus opens the menu of its four sections. */}
+                    {/* The label goes to "Who makes the Summit happen?" (no intro; that waits for a section link); hover or keyboard focus opens the menu of its pages. */}
                     <button
                       ref={summitBtnRef}
                       type="button"
@@ -289,12 +291,12 @@ const TRACKED = ['about', 'disciplines', 'lineup', 'faq', 'donate', 'contact'];
 /**
  * Which nav tab the reader is on, so it shows in emerald: the landing section
  * crossing the middle of the screen (one IntersectionObserver, nothing per
- * frame), Summit '27 anywhere on the Lineup page, nothing elsewhere.
+ * frame), Summit '27 on any page of its menu, nothing elsewhere.
  */
 function useCurrentSection(pathname: string): string | null {
   const [here, setHere] = useState<string | null>(null);
   useEffect(() => {
-    setHere(pathname === '/lineup' ? 'summit' : null);
+    setHere(SUMMIT_LINKS.some((l) => l.path === pathname) ? 'summit' : null);
     if (pathname !== '/' || typeof IntersectionObserver === 'undefined') return;
     const io = new IntersectionObserver(
       (entries) => {

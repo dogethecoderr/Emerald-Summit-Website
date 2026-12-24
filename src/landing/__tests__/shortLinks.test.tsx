@@ -18,7 +18,7 @@ function Where({ page }: { page: string }) {
   return <p>{JSON.stringify({ page, search, state })}</p>;
 }
 vi.mock('../../pages/WelcomePage', () => ({ default: () => <Where page="landing" /> }));
-vi.mock('../../pages/LineupPage', () => ({ default: () => <Where page="lineup" /> }));
+vi.mock('../../pages/LineupPage', () => ({ default: ({ page }: { page: string }) => <Where page={page} /> }));
 
 import App from '../../App';
 import { jumpToSection } from '../shortLinks';
@@ -31,9 +31,9 @@ const at = (page: string, search: string, state: object) => screen.findByText(JS
 
 beforeEach(() => { auth.session = null; });
 
-test('/keynote opens the Lineup page at Keynote', async () => {
+test('/keynote opens the Keynote page', async () => {
   open('/keynote');
-  await at('lineup', '', { scrollTo: 'keynote' });
+  await screen.findByText(JSON.stringify({ page: 'keynote', search: '', state: null }));
 });
 
 test('/disciplines opens the landing page at Disciplines', async () => {

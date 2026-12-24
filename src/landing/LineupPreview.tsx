@@ -1,7 +1,7 @@
 // "Who makes the Summit happen?" on the landing page: a slideshow of the
-// Lineup page's sections (Keynote, Sponsors, Experts, Team, in its order), each
+// Lineup pages' sections (Keynote, Sponsors, Experts, Team, in its order), each
 // a live, scaled-down copy of the real section fading out toward the bottom,
-// with a "View …" button that opens /lineup on that section.
+// with a "View …" button that opens that section's page.
 //
 // Kept light: the copies load only when the section nears the screen (their
 // module is split out), they're static (inert, no buttons, so the sponsor
@@ -13,6 +13,7 @@ import { useNavigate } from 'react-router-dom';
 import { useReducedMotion } from 'framer-motion';
 import { ArrowRight } from '@/components/icons';
 import { playSummit27Intro } from '../components/Summit27Intro';
+import { LINEUP_PATHS } from '../models/lineup';
 import { cn } from '@/lib/utils';
 
 const SLIDES = [
@@ -95,7 +96,7 @@ export default function LineupPreview() {
   }, [playing, active]);
 
   // Like the Summit '27 menu's links, the first of these in a browser session plays the Summit '27 intro.
-  const open = (id: SlideId) => playSummit27Intro(() => navigate('/lineup', { state: { scrollTo: id } }));
+  const open = (id: SlideId) => playSummit27Intro(() => navigate(LINEUP_PATHS[id], { state: { scrollTo: id } }));
   const current = SLIDES[active];
 
   return (

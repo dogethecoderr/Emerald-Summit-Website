@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import type { TeamMention } from '../models/team';
+import { LINEUP_PATHS } from '../models/lineup';
 import { teamLinkHref, teamTextParts } from '../models/teamLinks';
 
 /**
@@ -13,7 +14,7 @@ export default function TeamLinkedText({ text, mentions }: {
 }) {
   const { pathname } = useLocation();
   const inPortal = pathname === '/summit-27/team';
-  const teamReturnTo = inPortal ? pathname : '/lineup';
+  const teamReturnTo = inPortal ? pathname : LINEUP_PATHS.team;
   return (
     <>
       {teamTextParts(text, mentions).map((part, index) => part.target ? (

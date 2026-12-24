@@ -40,15 +40,16 @@ html:has(.ps), body:has(.ps) { background: oklch(15.5% 0.022 165); }
 .ps-you__ring { display: grid; flex: none; place-items: center; width: 84px; height: 84px; border: 3px dashed var(--color-night-accent); border-radius: var(--radius-pill); color: var(--color-night-accent); font: 900 var(--text-lg)/1 var(--font-display); transition: transform var(--dur-short) var(--ease-out); }
 @media (hover: hover) { .ps-stories button:hover img, .ps-you:hover .ps-you__ring { transform: scale(1.05); } }
 
-/* The full-screen story (StoryViewer.tsx). */
-.st { position: fixed; inset: 0; z-index: var(--z-modal); overflow: hidden; background: oklch(12% 0.018 165); color: #fff; user-select: none; -webkit-user-select: none; }
+/* The story popup (StoryViewer.tsx): wide on wide screens, upright on upright ones, the page always showing around it. */
+.st-overlay { position: fixed; inset: 0; z-index: var(--z-modal); background: rgb(2 12 9 / 0.7); animation: lp-fade-in var(--dur-short) var(--ease-out); }
+.st { position: fixed; inset: 0; z-index: var(--z-modal); width: min(56rem, 86vw, 120svh); height: fit-content; aspect-ratio: 3 / 2; margin: auto; overflow: hidden; border-radius: 20px; background: oklch(12% 0.018 165); color: #fff; user-select: none; -webkit-user-select: none; }
 .st:focus { outline: none; }
 .st[data-state="open"] { animation: lp-fade-in var(--dur-short) var(--ease-out); }
 .st__stage { position: absolute; inset: 0; cursor: pointer; touch-action: none; -webkit-touch-callout: none; }
 .st__stage img { width: 100%; height: 100%; object-fit: cover; animation: lp-fade-in var(--dur-short) var(--ease-out); }
-.st__stage[data-tall] img { width: auto; margin-left: auto; margin-right: 12vw; }
+.st__stage[data-tall] img { width: auto; margin-left: auto; margin-right: 6%; }
 .st__stage::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgb(2 12 9 / 0.7), transparent 22%, transparent 45%, rgb(2 12 9 / 0.9)); }
-.st__top { position: absolute; inset: 0 0 auto; padding: max(var(--space-md), env(safe-area-inset-top)) var(--space-xl) 0; pointer-events: none; }
+.st__top { position: absolute; inset: 0 0 auto; padding: var(--space-md) var(--space-lg) 0; pointer-events: none; }
 .st__bars { display: flex; gap: 5px; }
 .st__bars span { flex: 1; height: 4px; overflow: hidden; border-radius: var(--radius-pill); background: rgb(255 255 255 / 0.35); }
 .st__bars i { display: block; height: 100%; background: #fff; transform: scaleX(0); transform-origin: left; }
@@ -59,8 +60,8 @@ html:has(.ps), body:has(.ps) { background: oklch(15.5% 0.022 165); }
 .st__head p { flex: 1; min-width: 0; max-width: none; font-size: var(--text-md); }
 .st__head p span { color: rgb(255 255 255 / 0.85); }
 .st .lp-icon-btn { border-color: rgb(255 255 255 / 0.35); background: rgb(2 12 9 / 0.55); color: #fff; pointer-events: auto; }
-.st__words { position: absolute; left: 0; right: 0; bottom: 0; max-width: 60rem; padding: 0 clamp(var(--space-xl), 7vw, 7rem) max(var(--space-2xl), env(safe-area-inset-bottom)); pointer-events: none; }
-.st__headline { max-width: 12ch; color: #fff; font: 900 clamp(3rem, 6.4vw, 6rem)/0.98 var(--font-display); letter-spacing: -0.04em; text-wrap: balance; }
+.st__words { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 5rem var(--space-xl); pointer-events: none; }
+.st__headline { max-width: 12ch; color: #fff; font: 900 clamp(2rem, 4.4vw, 3.75rem)/0.98 var(--font-display); letter-spacing: -0.04em; text-wrap: balance; }
 .st__words .lp-btn { margin-top: var(--space-lg); pointer-events: auto; }
 .st__step { position: absolute; top: 50%; margin-top: -24px; }
 .st__step--back { left: var(--space-lg); }
@@ -84,19 +85,20 @@ html:has(.ps), body:has(.ps) { background: oklch(15.5% 0.022 165); }
 }
 /* Upright screens: the photo on top, the words under it, and tapping instead of arrows. */
 @media (max-aspect-ratio: 1/1) {
+  .st { width: min(86vw, 26rem, 48svh); aspect-ratio: 9 / 16; }
   .st__stage img, .st__stage[data-tall] img { width: 100%; height: 72%; margin: 0; object-fit: cover; }
   .st__stage::after { background: linear-gradient(rgb(2 12 9 / 0.7), transparent 20%, transparent 40%, oklch(12% 0.018 165) 72%); }
   .st__top { padding-inline: var(--space-md); }
   .st__words { padding-inline: var(--space-lg); }
-  .st__headline { font-size: clamp(2.75rem, 13vw, 5.5rem); }
-  .st__step { display: none; }
+  .st__headline { font-size: min(10vw, 3rem); }
+  .st .st__step { display: none; }
 }
 /* Short laptop screens: keep a Summit's whole card in view. */
 @media (max-height: 47rem) and (min-width: 56.25rem) { .ps-card--summit { padding-block: var(--space-md); } .ps-card--summit .ps-facts, .ps-card__keynote, .ps-stories { margin-top: var(--space-md); } .ps-stories button { aspect-ratio: 1; } }
 /* A phone on its side. */
-@media (max-height: 30rem) and (min-aspect-ratio: 1/1) { .st__headline { max-width: none; font-size: 2.25rem; } .st__words { padding-bottom: var(--space-md); } .st__words .lp-btn { margin-top: var(--space-xs); } }
+@media (max-height: 30rem) and (min-aspect-ratio: 1/1) { .st__headline { max-width: none; font-size: 1.75rem; } .st__words { padding-bottom: var(--space-md); } .st__words .lp-btn { margin-top: var(--space-xs); } }
 @media (prefers-reduced-motion: reduce) {
   .ps-backdrop canvas, .ps-stories img, .ps-you__ring { transition: none; }
   .ps-stories button:hover img, .ps-you:hover .ps-you__ring { transform: none; }
-  .st[data-state="open"], .st__stage img { animation: none; }
+  .st-overlay, .st[data-state="open"], .st__stage img { animation: none; }
 }

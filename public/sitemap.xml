@@ -7,6 +7,12 @@
     <loc>https://emerald-summit.vercel.app/lineup</loc>
   </url>
   <url>
+    <loc>https://emerald-summit.vercel.app/lineup/keynote</loc>
+  </url>
+  <url>
+    <loc>https://emerald-summit.vercel.app/lineup/team</loc>
+  </url>
+  <url>
     <loc>https://emerald-summit.vercel.app/roles</loc>
   </url>
 </urlset>

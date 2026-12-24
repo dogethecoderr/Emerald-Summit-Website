@@ -1,21 +1,18 @@
-// The Lineup page's sections, shared by the page itself (src/pages/LineupPage.tsx)
+// The Lineup pages' sections, shared by the pages themselves (src/pages/LineupPage.tsx)
 // and the landing page's "Who makes the Summit happen?" previews
 // (LineupPreview.tsx), so a preview is always the real thing, never a stale picture.
 import ExpertsDirectory, { EXPERTS_INTRO } from './ExpertsDirectory';
 import TeamDirectory from './TeamDirectory';
 import SponsorTiers from './SponsorTiers';
+import type { LineupId } from '../models/lineup';
 
-export type LineupId = 'keynote' | 'sponsors' | 'experts' | 'team';
-
-/** The page's order: Keynote, Sponsors, Experts, Team. The landing previews follow it. */
+/** In order; which page each is on is in LINEUP_PATHS. The landing previews follow it. */
 export const LINEUP_SECTIONS: { id: LineupId; title: string; lead?: string }[] = [
   { id: 'keynote', title: 'Keynote' },
   { id: 'sponsors', title: 'Sponsors' },
   { id: 'experts', title: 'Experts', lead: EXPERTS_INTRO },
   { id: 'team', title: 'Team' },
 ];
-
-export const LINEUP_PATH = '/lineup';
 
 /**
  * A section's body, under its heading. `focus` drives the Sponsors pyramid's zoom (the pinned page section only);

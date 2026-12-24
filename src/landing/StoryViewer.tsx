@@ -1,4 +1,4 @@
-// Full-screen stories, like the NBA app's: tap or swipe through photos that each
+// Stories in a popup, like the NBA app's: tap or swipe through photos that each
 // have a short headline. The filling progress bar is the timer, so
 // pausing the CSS animation pauses the story.
 import { useEffect, useRef, useState } from 'react';
@@ -52,6 +52,7 @@ export default function StoryViewer({ stories, start, title, onClose }: { storie
 
   const release = (e: React.PointerEvent) => {
     const from = down.current;
+    const box = e.currentTarget.getBoundingClientRect();
     down.current = null;
     setHeld(false);
     if (!from) return;
@@ -60,12 +61,13 @@ export default function StoryViewer({ stories, start, title, onClose }: { storie
     if (dy > 90 && dy > Math.abs(dx)) onClose();
     else if (Math.abs(dx) > 50) (dx < 0 ? next : back)();
     // A longer press was only holding the photo still.
-    else if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && e.timeStamp - from.t < 300) (e.clientX < window.innerWidth / 3 ? back : next)();
+    else if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && e.timeStamp - from.t < 300) (e.clientX - box.left < box.width / 3 ? back : next)();
   };
 
   return (
     <Dialog.Root open onOpenChange={onClose}>
       <Dialog.Portal>
+        <Dialog.Overlay className="st-overlay" />
         <Dialog.Content
           className="lp lp-night st"
           aria-describedby={undefined}

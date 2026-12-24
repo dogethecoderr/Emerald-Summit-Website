@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
+import { LINEUP_PATHS } from '../models/lineup';
 import { Button } from '@/components/ui/button';
 import LandingNav from '../components/LandingNav';
 import LandingFooter from '../components/LandingFooter';
@@ -24,7 +25,7 @@ export default function TeamTrackPage() {
   const [attempt, setAttempt] = useState(0);
   const [loading, setLoading] = useState(true);
   const returnTo = (state as { teamReturnTo?: string } | null)?.teamReturnTo === '/summit-27/team'
-    ? '/summit-27/team' : '/lineup';
+    ? '/summit-27/team' : LINEUP_PATHS.team;
 
   useEffect(() => {
     if (target?.kind !== 'track' && !exact) return;
@@ -71,7 +72,7 @@ export default function TeamTrackPage() {
     </main>
   );
   // Reached from the public Team section: keep the landing page's navbar and footer around it.
-  return returnTo === '/lineup' ? (
+  return returnTo === LINEUP_PATHS.team ? (
     <div className="lp lp-page">
       <LandingNav />
       <div className="lp-lineup">{body}</div>

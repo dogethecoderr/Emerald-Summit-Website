@@ -8,7 +8,6 @@ import type { CampusStop } from '../landing/campusScene';
 import type { Story, StorySlide } from '../landing/StoryViewer';
 import { SUMMIT_DATE_LABEL } from './summitFacts';
 
-/** Not linked from anywhere yet: a test page to look at before it joins the site. */
 export const PAST_SUMMITS_PATH = '/past-summits';
 
 export interface CampusStory {

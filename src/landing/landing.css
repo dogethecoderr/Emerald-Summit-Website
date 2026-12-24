@@ -85,7 +85,7 @@
 .lp-nav__group [aria-expanded="true"] .lp-nav__caret { transform: rotate(180deg); }
 /* padding-top bridges the gap under the button so the pointer can reach the panel without it closing. */
 .lp-nav__dropdown { position: absolute; top: 100%; left: 0; z-index: 10; padding-top: 6px; }
-.lp-nav__dropdown-panel { display: grid; gap: 2px; min-width: 11rem; padding: var(--space-2xs); border: 1px solid var(--color-night-rule); border-radius: var(--radius-card); background: var(--color-night); box-shadow: 0 12px 32px rgb(0 0 0 / 0.35); }
+.lp-nav__dropdown-panel { white-space: nowrap; display: grid; gap: 2px; min-width: 11rem; padding: var(--space-2xs); border: 1px solid var(--color-night-rule); border-radius: var(--radius-card); background: var(--color-night); box-shadow: 0 12px 32px rgb(0 0 0 / 0.35); }
 .lp-nav__dropdown .lp-nav__link { width: 100%; justify-content: flex-start; border-radius: calc(var(--radius-card) - 4px); }
 .lp-nav__actions { display: flex; align-items: center; gap: var(--space-sm); }
 .lp-nav__actions .lp-btn { min-height: 44px; }

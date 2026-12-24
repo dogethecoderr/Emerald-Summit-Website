@@ -1,7 +1,6 @@
-// The public Lineup page (/lineup; /keynote-and-team until Nov 25, 2026):
-// Keynote, Sponsors, Experts and Team, reached from the landing nav's Summit '27
-// menu and the landing page's previews, each of which scrolls to its own
-// section here. Team shares its profiles with the portal, while Experts fills
+// The public Lineup pages (addresses in src/models/lineup.ts): Keynote, Sponsors
+// & Experts, and Team, reached from the landing nav's Summit '27 menu and the
+// landing page's previews, which scroll to their own section. Team shares its profiles with the portal, while Experts fills
 // in by itself (ExpertsDirectory). /experts lands on Experts.
 //
 // Sponsors is pinned on wider screens: as the reader scrolls, the pyramid
@@ -13,19 +12,36 @@ import { useReducedMotion } from 'framer-motion';
 import LandingNav from '../components/LandingNav';
 import LandingFooter from '../components/LandingFooter';
 import { LINEUP_SECTIONS, LineupBody } from '../components/LineupSections';
+import { LINEUP_PATHS } from '../models/lineup';
 import { SPONSOR_TIERS } from '../models/sponsors';
 import { useIsPhoneScreen } from '../lib/device';
 import { cn } from '@/lib/utils';
 import '../landing/landing.css';
 import { usePageMeta, useJsonLd } from '../lib/pageMeta';
 
-export default function LineupPage() {
+const META = {
+  keynote: {
+    title: 'Keynote | Emerald Summit 2027',
+    description: 'The keynote at Emerald Summit, Jan 23, 2027 at Emerald High School, Dublin, CA. Speaker to be announced.',
+  },
+  sponsors: {
+    title: 'Sponsors & Experts | Emerald Summit 2027',
+    description: 'The sponsors and visiting industry experts who make Emerald Summit happen, Jan 23, 2027 at Emerald High School, Dublin, CA.',
+  },
+  team: {
+    title: 'Team | Emerald Summit 2027',
+    description: 'The student team running Emerald Summit, Jan 23, 2027 at Emerald High School, Dublin, CA.',
+  },
+};
+
+export default function LineupPage({ page }: { page: keyof typeof META }) {
   const location = useLocation();
+  const path = LINEUP_PATHS[page];
+  const name = META[page].title.split(' | ')[0];
 
   usePageMeta({
-    title: "Lineup | Emerald Summit 2027: Keynote, Sponsors, Experts & Team",
-    description: "Who makes Emerald Summit happen: the keynote speaker, sponsors, visiting industry experts, and the student team running the Jan 23, 2027 event at Emerald High School, Dublin, CA.",
-    path: '/lineup',
+    ...META[page],
+    path,
   });
   useJsonLd([
     {
@@ -33,7 +49,7 @@ export default function LineupPage() {
       '@type': 'BreadcrumbList',
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'Emerald Summit', item: 'https://emerald-summit.vercel.app/' },
-        { '@type': 'ListItem', position: 2, name: 'Lineup', item: 'https://emerald-summit.vercel.app/lineup' },
+        { '@type': 'ListItem', position: 2, name, item: `https://emerald-summit.vercel.app${path}` },
       ],
     },
   ]);
@@ -55,8 +71,8 @@ export default function LineupPage() {
     <div className="lp lp-page">
       <LandingNav />
       <main id="main" className="lp-lineup">
-        <h1 className="sr-only">Emerald Summit ’27 Lineup</h1>
-        {LINEUP_SECTIONS.map((s) =>
+        <h1 className="sr-only">Emerald Summit ’27 {name}</h1>
+        {LINEUP_SECTIONS.filter((s) => LINEUP_PATHS[s.id] === path).map((s) =>
           s.id === 'sponsors' ? (
             <SponsorsSection key={s.id} title={s.title} lead={s.lead} />
           ) : (

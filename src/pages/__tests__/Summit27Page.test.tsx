@@ -55,7 +55,7 @@ describe("Summit '27 page", () => {
     await user.hover(summit);
     expect(summit).toHaveAttribute('aria-expanded', 'true');
     expect(within(nav).getAllByRole('button').map((b) => b.textContent)).toEqual(
-      ['About', 'Disciplines', "Summit '27", 'Keynote', 'Sponsors', 'Experts', 'Team', 'FAQ', 'Donate', 'Contact'],
+      ['About', 'Disciplines', "Summit '27", 'Keynote', 'Sponsors', 'Experts', 'Team', 'Past Summits', 'FAQ', 'Donate', 'Contact'],
     );
     await user.unhover(summit);
     expect(summit).toHaveAttribute('aria-expanded', 'false');
@@ -67,13 +67,15 @@ describe("Summit '27 page", () => {
     expect(summit).toHaveFocus();
   });
 
-  test("the landing navbar groups Keynote, Sponsors, Experts and Team under Summit '27; Team opens the Lineup page", async () => {
+  test("the landing navbar's Summit '27 menu opens separate pages", async () => {
     const user = userEvent.setup();
     render(
       <MemoryRouter initialEntries={['/']}>
         <Routes>
           <Route path="/" element={<LandingNav />} />
-          <Route path="/lineup" element={<LineupPage />} />
+          <Route path="/lineup" element={<LineupPage page="sponsors" />} />
+          <Route path="/lineup/team" element={<LineupPage page="team" />} />
+          <Route path="/past-summits" element={<><LandingNav /><p>Past Summits page</p></>} />
         </Routes>
       </MemoryRouter>,
     );
@@ -84,13 +86,23 @@ describe("Summit '27 page", () => {
     await user.hover(within(nav).getByRole('button', { name: "Summit '27" }));
     // fireEvent: user-event's pointer move between buttons reads as leaving the menu in jsdom (no relatedTarget), closing it.
     fireEvent.click(within(nav).getByRole('button', { name: 'Team' }));
-    // All four on one page, in the Lineup's order.
-    const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
-    expect(headings).toEqual(['Keynote', 'Sponsors', 'Experts', 'Team']);
-    expect(await screen.findByText(EXPERTS_EMPTY)).toBeInTheDocument();
-    expect(screen.getAllByText('Coming soon')).toHaveLength(1);
+    const headings = () => screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+    expect(headings()).toEqual(['Team']);
     expect(['Event Organizers', 'Developers', 'Ambassadors', 'EAF Team'].flatMap((name) => within(screen.getByRole('list', { name })).getAllByRole('listitem'))).toHaveLength(TEAM_MEMBERS.length);
     expect(screen.getByRole('heading', { name: 'Deep Shah' })).toBeInTheDocument();
+
+    const pick = (name: string) => {
+      const main = screen.getByRole('navigation', { name: 'Main' });
+      fireEvent.focus(within(main).getByRole('button', { name: "Summit '27" }));
+      fireEvent.click(within(main).getByRole('button', { name }));
+    };
+    // Sponsors and Experts share a page.
+    pick('Experts');
+    expect(headings()).toEqual(['Sponsors', 'Experts']);
+    expect(await screen.findByText(EXPERTS_EMPTY)).toBeInTheDocument();
+    pick('Past Summits');
+    expect(screen.getByText('Past Summits page')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: "Summit '27" })).toHaveAttribute('aria-current', 'location');
   });
 
   test('the sidebar has one Summit \'27 tab, opening Keynote, for every role', () => {

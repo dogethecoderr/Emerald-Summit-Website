@@ -1,4 +1,4 @@
-// Past Summits (PAST_SUMMITS_PATH, opened from the landing page's previous-years section): Emerald High
+// Past Summits (PAST_SUMMITS_PATH, opened from the nav's Summit '27 menu and the landing page's previous-years section): Emerald High
 // built in 3D as you scroll (src/landing/campusScene.ts), with each Summit in the
 // year it happened. Words, dates and photos are in src/models/pastSummits.ts.
 // The sky follows the theme button and the clock (src/landing/skyTime.ts); the
@@ -35,7 +35,7 @@ const progressAt = (stops: CampusStops) => {
   return a.at + ((b.at - a.at) * -a.y) / (b.y - a.y);
 };
 
-/** Covers, one per story; each opens full screen and plays on into the next. */
+/** Covers, one per story; each opens in a popup and plays on into the next. */
 function Stories({ stories, year }: { stories: Story[]; year: string }) {
   const [open, setOpen] = useState<number | null>(null);
   return (
@@ -107,7 +107,7 @@ export default function PastSummitsPage() {
     description: 'Photos and numbers from Emerald Summit ’25 and ’26, with Emerald High’s campus in 3D.',
     path: PAST_SUMMITS_PATH,
   });
-  // A test page for now: keep it out of search, and take the tag away on leaving.
+  // Keep it out of search for now, and take the tag away on leaving.
   useEffect(() => {
     const tag = document.createElement('meta');
     tag.name = 'robots';

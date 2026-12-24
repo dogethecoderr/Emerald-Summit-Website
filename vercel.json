@@ -5,11 +5,19 @@
       "destination": "/lineup.html"
     },
     {
+      "source": "/lineup/keynote",
+      "destination": "/lineup-keynote.html"
+    },
+    {
+      "source": "/lineup/team",
+      "destination": "/lineup-team.html"
+    },
+    {
       "source": "/roles",
       "destination": "/roles.html"
     },
     {
-      "source": "/((?!assets/|favicon\\.svg|favicon\\.ico|robots\\.txt|sitemap\\.xml|llms\\.txt|\\.well-known/|lineup\\.html|roles\\.html).*)",
+      "source": "/((?!assets/|favicon\\.svg|favicon\\.ico|robots\\.txt|sitemap\\.xml|llms\\.txt|\\.well-known/|lineup\\.html|lineup-keynote\\.html|lineup-team\\.html|roles\\.html).*)",
       "destination": "/index.html"
     }
   ],
