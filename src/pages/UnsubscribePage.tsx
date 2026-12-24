@@ -14,9 +14,9 @@ import { unsubscribeFromEmail } from '../services/emailUpdates';
 type Stage = 'ask' | 'saving' | 'done' | 'failed' | 'bad-link';
 
 const TITLES: Record<Stage, string> = {
-  ask: 'Unsubscribe from Summit emails?',
-  saving: 'Unsubscribe from Summit emails?',
-  failed: 'Unsubscribe from Summit emails?',
+  ask: 'Unsubscribe from general emails?',
+  saving: 'Unsubscribe from general emails?',
+  failed: 'Unsubscribe from general emails?',
   done: "You're unsubscribed",
   'bad-link': "This link doesn't work",
 };
@@ -60,7 +60,7 @@ export default function UnsubscribePage() {
         {(stage === 'ask' || stage === 'saving' || stage === 'failed') && (
           <>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-              You&rsquo;ll stop getting news and reminders from the Summit team. Sign-in codes will still arrive.
+              You&rsquo;ll stop getting general emails sent to everyone. Summit announcements and emails about your account, your tracks and your schedule will still arrive.
             </p>
             {stage === 'failed' && (
               <p role="alert" className="mt-3 text-sm font-medium text-red-600 dark:text-red-400">That didn&rsquo;t save. Try again.</p>

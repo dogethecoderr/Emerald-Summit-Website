@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
-import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Loader2, Lock, Mail, ShieldCheck } from '@/components/icons';
 import { toast } from 'sonner';
+import { AGREEMENT_EMAILS, PRIVACY_DRAFT, PRIVACY_PATH } from '../models/privacy';
 import { SIGN_IN_ROLES } from '../models/roles';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -217,6 +218,11 @@ export default function LoginPage() {
               <button type="button" onClick={() => switchMode(!signingUp)} className="font-semibold text-foreground underline underline-offset-4">
                 {signingUp ? 'Sign in' : 'Sign up'}
               </button>
+            </p>
+          )}
+          {!isOrganizer && (
+            <p className="text-center text-[12.5px] leading-relaxed text-muted-foreground">
+              By continuing, you agree {!PRIVACY_DRAFT && <>to our <Link to={PRIVACY_PATH} className="underline underline-offset-4">Privacy Policy</Link> and </>}{AGREEMENT_EMAILS}.
             </p>
           )}
           {needsList && <p className="flex items-start gap-2 text-[12.5px] leading-relaxed text-muted-foreground"><ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" style={{ color: role.color }} />{role.label}s need their sign-in email on the Summit team's {role.label.toLowerCase()} list.</p>}

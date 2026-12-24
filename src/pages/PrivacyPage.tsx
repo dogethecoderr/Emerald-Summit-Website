@@ -44,7 +44,7 @@ export default function PrivacyPage() {
             {s.intro && <p className="mt-4 text-[17px] leading-relaxed">{s.intro}</p>}
             {s.points.map((p) => (
               <div key={p.text} className="mt-4 text-[17px] leading-relaxed">
-                <p>{p.lead && <strong>{p.lead}. </strong>}{p.text}</p>
+                <p>{p.lead && <strong>{p.lead}. </strong>}{p.text}{p.href && <> <a className="underline underline-offset-4" href={p.href} target="_blank" rel="noopener noreferrer">{p.lead}’s privacy policy</a></>}</p>
                 {PRIVACY_DRAFT && p.confirm && (
                   <p className="mt-2 rounded-lg bg-amber-500/15 px-4 py-2.5 text-[15px]"><strong>EAF to confirm:</strong> {p.confirm}</p>
                 )}

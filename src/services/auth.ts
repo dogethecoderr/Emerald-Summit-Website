@@ -842,7 +842,7 @@ export async function updateProfileSettings(input: Partial<SaveProfileInput>): P
  * then clears the local session. Throws a readable message when it can't.
  */
 export async function deleteMyAccount(): Promise<void> {
-  await requireRealSession();
+  const { user } = await requireRealSession();
   const { error } = await requireSupabase().rpc('delete_my_account');
   if (error) {
     // PGRST202 / 42883: the function isn't on the backend yet.
@@ -851,6 +851,10 @@ export async function deleteMyAccount(): Promise<void> {
     }
     throw new Error("Couldn't delete your account. Nothing was changed. Try again, or contact the Summit team.");
   }
+  // The headshot is public and may be a copy of their LinkedIn photo, so it
+  // goes too, but only once the account is really gone. The session token still
+  // works for this call. The app does the same.
+  await removeOtherExpertPhotos(user.id, null);
   await signOut();
 }
 

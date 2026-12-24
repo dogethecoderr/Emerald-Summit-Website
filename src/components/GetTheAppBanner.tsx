@@ -110,7 +110,7 @@ export default function GetTheAppBanner() {
             <div className="min-w-0 flex-1 pr-1">
               <p className="text-[14px] font-semibold leading-snug">Better in the app</p>
               <p className="mt-0.5 text-[12.5px] leading-snug text-muted-foreground">
-                Your schedule, QR pass and news in one place. Free on {store}.
+                Your schedule, QR pass and Summit announcements in one place. Free on {store}.
               </p>
             </div>
             <a

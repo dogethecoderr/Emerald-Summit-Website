@@ -1,6 +1,6 @@
-// Email updates: news and reminders the Summit team emails
-// (profiles.email_updates; app repo, supabase/one_time_emails.sql). Sign-in
-// codes and bug-report copies don't look at it.
+// Email updates: general emails sent to everyone (profiles.email_updates; app
+// repo, supabase/one_time_emails.sql). Sign-in codes, bug-report copies, Summit
+// announcements and emails about a person's own account, tracks and schedule don't look at it.
 import { supabase } from '../lib/supabase';
 
 /** The switch in Profile, for the signed-in account. Throws if it didn't save. */

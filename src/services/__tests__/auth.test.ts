@@ -3,7 +3,7 @@ import type { User } from '@supabase/supabase-js';
 
 // The auth trigger owns account creation and role eligibility. This fake only
 // permits the website to read/update its own shared mobile profile.
-const { db, backend } = vi.hoisted(() => {
+const { db, backend, photos } = vi.hoisted(() => {
   const db = {
     profiles: [] as Record<string, any>[],
     tables: [] as string[],
@@ -46,9 +46,14 @@ const { db, backend } = vi.hoisted(() => {
     };
     return builder;
   };
+  const photos = {
+    list: vi.fn(async (_folder: string) => ({ data: [{ name: '1.jpg' }, { name: '2.jpg' }] })),
+    remove: vi.fn(async (_paths: string[]) => ({ data: [], error: null })),
+  };
   const backend = {
     from,
-    rpc: vi.fn(async () => ({ data: [], error: null })),
+    rpc: vi.fn(async (_name?: string): Promise<{ data: unknown; error: null | { code: string } }> => ({ data: [], error: null })),
+    storage: { from: vi.fn((_bucket: string) => photos) },
     auth: {
       getSession: async () => ({ data: { session: db.session } }),
       signOut: vi.fn(async () => ({ error: null })),
@@ -57,7 +62,7 @@ const { db, backend } = vi.hoisted(() => {
       verifyOtp: vi.fn(async (_input: unknown) => ({ error: null })),
     },
   };
-  return { db, backend };
+  return { db, backend, photos };
 });
 vi.mock('../../lib/supabase', () => ({ supabase: backend, isSupabaseConfigured: true }));
 
@@ -237,5 +242,28 @@ describe('removed demo mode', () => {
     await auth.signOut();
     expect(localStorage.getItem('pending_user_role')).toBeNull();
     expect(backend.auth.signOut).toHaveBeenCalled();
+  });
+});
+
+describe('deleting an account', () => {
+  test('takes the public headshot down after the account is gone, then signs out', async () => {
+    db.session = { user: { id: 'user-1' } };
+    await auth.deleteMyAccount();
+    expect(backend.rpc).toHaveBeenCalledWith('delete_my_account');
+    expect(backend.storage.from).toHaveBeenCalledWith('expert_photos');
+    expect(photos.list).toHaveBeenCalledWith('user-1');
+    expect(photos.remove).toHaveBeenCalledWith(['user-1/1.jpg', 'user-1/2.jpg']);
+    const [deleted, removed, signedOut] = [backend.rpc, photos.remove, backend.auth.signOut]
+      .map((fn) => fn.mock.invocationCallOrder[0]);
+    expect(deleted).toBeLessThan(removed);
+    expect(removed).toBeLessThan(signedOut);
+  });
+
+  test('keeps the headshot when the account could not be deleted', async () => {
+    db.session = { user: { id: 'user-1' } };
+    backend.rpc.mockResolvedValueOnce({ data: null, error: { code: '23503' } });
+    await expect(auth.deleteMyAccount()).rejects.toThrow('Nothing was changed');
+    expect(photos.remove).not.toHaveBeenCalled();
+    expect(backend.auth.signOut).not.toHaveBeenCalled();
   });
 });

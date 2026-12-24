@@ -223,7 +223,7 @@ function EmailUpdatesRow({ profile }: { profile: Profile }) {
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald/15 text-emerald-mint"><Mail className="h-4 w-4" /></span>
       <span className="min-w-0 flex-1">
         <label htmlFor="email-updates" className="block text-[14px] font-semibold">Email updates</label>
-        <span className="mt-0.5 block text-[12px] text-muted-foreground">News and reminders from the Summit team</span>
+        <span className="mt-0.5 block text-[12px] text-muted-foreground">General emails to everyone. Summit announcements and emails about your account and tracks always arrive.</span>
       </span>
       <Switch id="email-updates" checked={on} disabled={saving} onCheckedChange={(next) => void change(next)} />
     </div>

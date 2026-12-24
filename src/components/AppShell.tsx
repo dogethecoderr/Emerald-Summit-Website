@@ -40,6 +40,7 @@ import BrandMark from './BrandMark';
 import QrPassModal from './QrPassModal';
 import ChangeRoleDialog from './ChangeRoleDialog';
 import { cn } from '@/lib/utils';
+import AgreementPopup from './AgreementPopup';
 import BeamentorBanner from './BeamentorBanner';
 import ExpertNoTrackBanner from './ExpertNoTrackBanner';
 import { openSummit27 } from './Summit27Intro';
@@ -636,7 +637,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
         </div>
 
         <main ref={mainRef} className="min-w-0 px-4 pb-28 pt-[calc(4.5rem+env(safe-area-inset-top))] sm:px-6 lg:px-8 lg:pb-12 lg:pt-7">
-          <div className="mx-auto max-w-[1400px]"><ExpertNoTrackBanner /><BeamentorBanner />{children}</div>
+          <div className="mx-auto max-w-[1400px]"><AgreementPopup /><ExpertNoTrackBanner /><BeamentorBanner />{children}</div>
         </main>
       </div>
 

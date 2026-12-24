@@ -149,3 +149,11 @@ test('with email codes off, role pages show only Google and organizers keep the 
   expect(await screen.findByLabelText('Email')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Send sign-in code' })).toBeInTheDocument();
 });
+
+test('people are told which emails they agree to, whether they sign up or sign in', async () => {
+  for (const path of ['/login/participant?mode=signup', '/login/expert', '/login/volunteer']) {
+    const { unmount } = render(<MemoryRouter initialEntries={[path]}><Routes><Route path="/login/:role" element={<LoginPage />} /></Routes></MemoryRouter>);
+    expect(await screen.findByText(/^By continuing, you agree .*to get emails and notifications about your account/)).toBeInTheDocument();
+    unmount();
+  }
+});
