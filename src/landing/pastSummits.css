@@ -8,7 +8,7 @@ html:has(.ps), body:has(.ps) { background: oklch(15.5% 0.022 165); }
 .ps .lp-footer { position: relative; }
 
 .ps-hero { display: flex; align-items: center; min-height: 100svh; padding-block: calc(var(--bar-h) + var(--space-lg)) var(--space-2xl); }
-.ps-hero h1 { max-width: 9ch; font-size: clamp(3rem, 6.6vw, 6.5rem); font-weight: 900; line-height: 1; letter-spacing: -0.04em; text-wrap: balance; }
+.ps-hero h1 { max-width: 9ch; font-size: clamp(3.5rem, 8vw, 8rem); font-weight: 900; line-height: 1; letter-spacing: -0.04em; text-wrap: balance; }
 .ps-hero p { max-width: 27rem; margin-top: var(--space-lg); color: var(--color-night-ink-2); font-size: var(--text-lead); line-height: 1.5; }
 
 .ps-story { margin-block: 0; padding-block: 40svh 0; list-style: none; }
@@ -27,17 +27,13 @@ html:has(.ps), body:has(.ps) { background: oklch(15.5% 0.022 165); }
 .ps-card__keynote { margin-top: var(--space-lg); padding-top: var(--space-md); border-top: 1px solid var(--color-night-rule); line-height: 1.45; }
 .ps-card__keynote strong { display: block; color: var(--color-night-muted); font-size: var(--text-sm); font-weight: 500; }
 
-.ps-better { margin-top: var(--space-md); }
-.ps-better h3 { font-size: var(--text-lg); }
-.ps-better ul { margin: var(--space-2xs) 0 0; padding-left: 1.15rem; color: var(--color-night-ink-2); line-height: 1.5; list-style: disc; }
-.ps-better li::marker { color: var(--color-night-accent); }
-
-.ps-stories { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-sm); margin: var(--space-lg) 0 0; padding: 0; list-style: none; }
-.ps-stories button { position: relative; display: block; width: 100%; aspect-ratio: 4 / 3; padding: 0; overflow: hidden; border: 0; border-radius: 12px; background: var(--color-night-2); color: #fff; cursor: pointer; }
+/* Covers like the NBA app's: a few tall photos with one bold label each. */
+.ps-stories { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-md); margin: var(--space-lg) 0 0; padding: 0; list-style: none; }
+.ps-stories button { position: relative; display: block; width: 100%; aspect-ratio: 5 / 7; padding: 0; overflow: hidden; border: 0; border-radius: 16px; background: var(--color-night-2); color: #fff; cursor: pointer; box-shadow: 0 0 0 3px oklch(15.5% 0.022 165), 0 0 0 5px var(--color-night-accent); }
 .ps-stories img { width: 100%; height: 100%; object-fit: cover; transition: transform var(--dur-long) var(--ease-out); }
-.ps-stories button::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 35%, rgb(2 12 9 / 0.85)); }
-.ps-stories span { position: absolute; z-index: 1; left: 10px; right: 10px; bottom: 9px; font: 900 1.0625rem/1.05 var(--font-display); letter-spacing: -0.02em; text-align: left; }
-.ps-stories button:focus-visible, .ps-you:focus-visible { outline: 2px solid var(--color-night-focus); outline-offset: 3px; }
+.ps-stories button::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 45%, rgb(2 12 9 / 0.9)); }
+.ps-stories span { position: absolute; z-index: 1; left: 12px; right: 8px; bottom: 12px; font: 900 1.1875rem/1.05 var(--font-display); letter-spacing: -0.03em; text-align: left; }
+.ps-stories button:focus-visible, .ps-you:focus-visible { outline: 2px solid var(--color-night-focus); outline-offset: 7px; }
 
 .ps-you { display: flex; align-items: center; gap: var(--space-md); width: 100%; margin-top: var(--space-lg); padding: 0; border: 0; border-radius: var(--radius-card); background: none; color: var(--color-night-ink-2); font: 400 var(--text-md)/1.4 var(--font-body); text-align: left; cursor: pointer; }
 .ps-you strong { display: block; color: var(--color-night-ink); font: 700 var(--text-lg)/1.3 var(--font-display); }
@@ -65,7 +61,6 @@ html:has(.ps), body:has(.ps) { background: oklch(15.5% 0.022 165); }
 .st .lp-icon-btn { border-color: rgb(255 255 255 / 0.35); background: rgb(2 12 9 / 0.55); color: #fff; pointer-events: auto; }
 .st__words { position: absolute; left: 0; right: 0; bottom: 0; max-width: 60rem; padding: 0 clamp(var(--space-xl), 7vw, 7rem) max(var(--space-2xl), env(safe-area-inset-bottom)); pointer-events: none; }
 .st__headline { max-width: 12ch; color: #fff; font: 900 clamp(3rem, 6.4vw, 6rem)/0.98 var(--font-display); letter-spacing: -0.04em; text-wrap: balance; }
-.st__caption { max-width: 34rem; margin-top: var(--space-md); color: #fff; font-size: var(--text-lead); line-height: 1.45; }
 .st__words .lp-btn { margin-top: var(--space-lg); pointer-events: auto; }
 .st__step { position: absolute; top: 50%; margin-top: -24px; }
 .st__step--back { left: var(--space-lg); }
@@ -84,10 +79,9 @@ html:has(.ps), body:has(.ps) { background: oklch(15.5% 0.022 165); }
   .ps-facts { gap: var(--space-xs); }
   .ps-facts dd { font-size: var(--text-xl); }
   .ps-facts dt { font-size: var(--text-xs); }
-  .ps-stories { gap: var(--space-xs); }
-  .ps-stories span { left: 8px; right: 8px; bottom: 7px; font-size: 0.9375rem; }
+  .ps-stories { gap: 12px; }
+  .ps-stories span { left: 8px; right: 2px; bottom: 9px; font-size: min(0.9375rem, 3.5vw); }
 }
-@media (max-width: 30rem) { .ps-stories { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* Upright screens: the photo on top, the words under it, and tapping instead of arrows. */
 @media (max-aspect-ratio: 1/1) {
   .st__stage img, .st__stage[data-tall] img { width: 100%; height: 72%; margin: 0; object-fit: cover; }
@@ -98,9 +92,9 @@ html:has(.ps), body:has(.ps) { background: oklch(15.5% 0.022 165); }
   .st__step { display: none; }
 }
 /* Short laptop screens: keep a Summit's whole card in view. */
-@media (max-height: 47rem) and (min-width: 56.25rem) { .ps-card--summit { padding-block: var(--space-md); } .ps-card--summit .ps-facts, .ps-card__keynote, .ps-stories { margin-top: var(--space-md); } .ps-stories button { aspect-ratio: 16 / 9; } }
+@media (max-height: 47rem) and (min-width: 56.25rem) { .ps-card--summit { padding-block: var(--space-md); } .ps-card--summit .ps-facts, .ps-card__keynote, .ps-stories { margin-top: var(--space-md); } .ps-stories button { aspect-ratio: 1; } }
 /* A phone on its side. */
-@media (max-height: 30rem) and (min-aspect-ratio: 1/1) { .st__headline { max-width: none; font-size: 2.25rem; } .st__caption { margin-top: var(--space-xs); font-size: 1rem; } .st__words { padding-bottom: var(--space-md); } .st__words .lp-btn { margin-top: var(--space-xs); } }
+@media (max-height: 30rem) and (min-aspect-ratio: 1/1) { .st__headline { max-width: none; font-size: 2.25rem; } .st__words { padding-bottom: var(--space-md); } .st__words .lp-btn { margin-top: var(--space-xs); } }
 @media (prefers-reduced-motion: reduce) {
   .ps-backdrop canvas, .ps-stories img, .ps-you__ring { transition: none; }
   .ps-stories button:hover img, .ps-you:hover .ps-you__ring { transform: none; }

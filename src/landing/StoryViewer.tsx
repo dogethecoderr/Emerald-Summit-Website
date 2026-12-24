@@ -1,5 +1,5 @@
 // Full-screen stories, like the NBA app's: tap or swipe through photos that each
-// have a headline and a caption. The filling progress bar is the timer, so
+// have a short headline. The filling progress bar is the timer, so
 // pausing the CSS animation pauses the story.
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -10,7 +10,6 @@ import { reducedMotion } from '../components/verse/useCircleReveal';
 export interface StorySlide {
   photo: { src: string; alt: string; width: number; height: number };
   headline: string;
-  caption: string;
   /** What must stay in view when the photo is cropped (CSS object-position). */
   focus?: string;
   cta?: { label: string; to: string };
@@ -146,7 +145,6 @@ export default function StoryViewer({ stories, start, title, onClose }: { storie
 
           <div className="st__words" aria-live={paused || still ? 'polite' : 'off'}>
             <Dialog.Title className="st__headline">{slide.headline}</Dialog.Title>
-            <p className="st__caption">{slide.caption}</p>
             <span className="visually-hidden">
               {i + 1} of {slides.length}
             </span>

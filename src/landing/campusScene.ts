@@ -202,12 +202,26 @@ function campusParts() {
   const site = crew(a0, a1);
   const link = crew(b0, b1);
 
-  // The neighbourhood that was already there: rows of homes east and west, the park, the streets.
+  // The neighbourhood that was already there: rows of three-story townhomes, the park, the streets.
   const near = crew(0.02, 0.08);
+  const STUCCO = [0xe9e2d3, 0xc4b49c, 0xf0ede6, 0x9a948b, 0xb8937a];
+  /** One row: homes side by side, each its own color and depth, under its own roof. Windows and doors run through, so both long sides have them. */
   const home = (x: number, z: number, w: number, d: number) => {
     const t = rand() * 0.6;
-    near('solid', 'rise', t, x, -0.05, z, w, 3.4, d, [0xd9cdb8, 0xe6dccb, 0xcdbfa8][Math.floor(rand() * 3)], 0.3);
-    near('roof', 'rise', t + 0.1, x, 3.3, z, w + 1, 2, d + 1, [0x8c6a52, 0x9c7a60, 0x7a6256][Math.floor(rand() * 3)], 0.3);
+    const n = Math.round(w / 4.4);
+    const u = w / n;
+    const first = Math.floor(rand() * STUCCO.length);
+    for (let i = 0; i < n; i++) {
+      const cx = x - w / 2 + (i + 0.5) * u;
+      const out = i % 2 ? 0 : 0.9;
+      const tall = i % 2 ? 5 : 5.4;
+      const deep = d + out;
+      near('solid', 'rise', t, cx, -0.05, z, u, tall, deep, STUCCO[(first + i) % STUCCO.length], 0.3);
+      near('roof', 'rise', t + 0.1, cx, tall - 0.05, z, u + 0.3, 1.3, deep + 0.7, [0x5d5550, 0x6f5a4c][i % 2], 0.3);
+      near('solid', 'rise', t + 0.1, cx, 0, z, u * 0.62, 1.25, deep + 0.12, i % 3 ? 0xf4f2ec : 0x5b4636, 0.3);
+      near('solid', 'rise', t + 0.1, cx, 1.62, z, u, 0.14, deep + 0.3, 0xf4f2ec, 0.3);
+      for (const y of [2.15, 3.75]) for (const k of [-0.24, 0.24]) near(rand() < 0.5 ? 'glass' : 'dim', 'rise', t + 0.12, cx + k * u, y, z, u * 0.3, 0.95, deep + 0.14, PANE, 0.3);
+    }
   };
   for (let i = 0; i < 9; i++) home(-79, 55 - i * 15.5, 27, 9.5);
   for (let i = 0; i < 9; i++) home(-113, 48 - i * 15.5, 26, 9.5);
@@ -679,24 +693,69 @@ export function createCampusScene(canvas: HTMLCanvasElement, reduced: boolean, s
   }
   scene.add(party);
 
+  // People, about 1.7 meters tall, facing +z. Arms and legs are their own meshes, hung from the shoulder and hip, so they can swing.
   const CROWD = small ? 110 : 220;
-  const crowd = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.15, 0.36, 3, 8).scale(1, 1, 0.75).translate(0, 0.33, 0), new THREE.MeshLambertMaterial(), CROWD);
-  const heads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.115, 8, 6).translate(0, 0.78, 0), crowd.material, CROWD);
+  const limb = (r: number, len: number, y: number, z = 0) => new THREE.CapsuleGeometry(r, len, 2, 6).translate(0, y, z);
+  const orb = (r: number, y: number, z: number) => new THREE.SphereGeometry(r, 10, 8).translate(0, y, z);
+  const shirtGeo = mergeGeometries([
+    new THREE.CapsuleGeometry(0.095, 0.17, 3, 10).scale(1.15, 1, 0.72).translate(0, 0.57, 0),
+    limb(0.042, 0.07, 0.63).translate(-0.125, 0, 0),
+    limb(0.042, 0.07, 0.63).translate(0.125, 0, 0),
+  ]);
+  const headGeo = mergeGeometries([orb(0.066, 0.83, 0).scale(0.92, 1, 1), new THREE.CylinderGeometry(0.03, 0.034, 0.08, 7).translate(0, 0.755, 0)]);
+  const hairGeo = orb(0.071, 0.85, -0.014).scale(0.95, 1, 1);
+  const longHairGeo = mergeGeometries([hairGeo.clone(), new THREE.CapsuleGeometry(0.05, 0.09, 2, 8).scale(1.1, 1, 0.6).translate(0, 0.77, -0.045)]);
+  const armGeo = limb(0.026, 0.2, -0.12);
+  const legGeo = mergeGeometries([limb(0.046, 0.32, -0.21), new THREE.BoxGeometry(0.075, 0.05, 0.16).translate(0, -0.42, 0.03)]);
+  const cloth = new THREE.MeshLambertMaterial();
+  const people = (geo: THREE.BufferGeometry, tones: number[], pick: Float32Array) => {
+    const m = new THREE.InstancedMesh(geo, cloth, CROWD);
+    pick.forEach((k, i) => m.setColorAt(i, color.setHex(tones[Math.floor(k * tones.length)])));
+    m.frustumCulled = false;
+    scene.add(m);
+    return m;
+  };
+  const picks = () => Float32Array.from({ length: CROWD }, () => rand() * 0.999);
   const skin = [0x8d5a3c, 0xc68a5e, 0xe3b48c, 0x6b4430, 0xd9a279];
-  const shirts = [0x0b7a45, 0x1f2a37, 0xf3efe6, 0x3c5fa8, 0xb34a3c, 0xe0b040, 0x6a6f76, 0x7dc49a];
+  const skinPick = picks();
+  const pantsPick = picks();
+  const pants = [0x232a38, 0x2f3f5c, 0x1c1d20, 0x8a7a62, 0x4a4f57];
+  const hairTones = [0x15110f, 0x1f1713, 0x2c1d15, 0x15110f, 0x5a3d28, 0x8c8a86];
+  const hairPick = picks();
+  // The Summit's own mix: dark suits and hoodies, white shirts, some green.
+  const torsos = people(shirtGeo, [0x1f2a37, 0x1b1c20, 0xeeeae2, 0x0b7a45, 0x4f6f9f, 0x7a7f86, 0x8c3f38, 0xb9c7d6], picks());
+  const heads = people(headGeo, skin, skinPick);
+  const hair = people(hairGeo, hairTones, hairPick);
+  const longHair = people(longHairGeo, hairTones, hairPick);
+  const arms = [-1, 1].map((side) => ({ side, mesh: people(armGeo, skin, skinPick) }));
+  const legs = [-1, 1].map((side) => ({ side, mesh: people(legGeo, pants, pantsPick) }));
+  // They keep moving while the real shadows are only redrawn on a scroll, so each has a soft patch under the feet.
+  const patches = new THREE.InstancedMesh(new THREE.CircleGeometry(0.21, 12).rotateX(-Math.PI / 2).translate(0, 0.02, 0), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.32, depthWrite: false }), CROWD);
+  patches.frustumCulled = false;
+  scene.add(patches);
+  const crowd = [patches, torsos, heads, hair, longHair, ...arms.map((x) => x.mesh), ...legs.map((x) => x.mesh)];
+  const joint = new THREE.Object3D();
+  const jointAt = new THREE.Matrix4();
   const DOOR = new THREE.Vector2(-10, 22.6);
+  // Half of them stand talking in twos, threes and fours, clear of the EHS letters.
+  const clusters = Array.from({ length: Math.ceil(CROWD / 6) }, () => {
+    const spot = new THREE.Vector2();
+    do {
+      if (rand() < 0.55) spot.set(-5 + rand() * 7, 26 + rand() * 25);
+      else spot.set(-4 + rand() * 9, 4 + rand() * 20);
+    } while (spot.distanceTo(new THREE.Vector2(party.position.x, party.position.z)) < 5.5);
+    return { spot, size: 2 + Math.floor(rand() * 3), turn: rand() * TAU, taken: 0 };
+  });
   const walkers = Array.from({ length: CROWD }, (_, i) => {
-    crowd.setColorAt(i, color.setHex(shirts[Math.floor(rand() * shirts.length)]));
-    heads.setColorAt(i, color.setHex(skin[Math.floor(rand() * skin.length)]));
     // Out of the cars or across the quad, through the gate beside the gym, to its doors.
     const from = rand() < 0.6 ? new THREE.Vector2(-40 + rand() * 36, 40 + rand() * 18) : new THREE.Vector2(-4 + rand() * 4, -34 + rand() * 40);
     const mid = new THREE.Vector2(-5 + rand() * 6, 27 + rand() * 5);
-    const stays = rand() < 0.5;
-    const spot = rand() < 0.55 ? new THREE.Vector2(-5 + rand() * 7, 26 + rand() * 25) : new THREE.Vector2(-4 + rand() * 9, 4 + rand() * 20);
-    return { from, mid, stays, at: rand(), speed: 0.018 + rand() * 0.014, spot, turn: rand() * TAU };
+    const g = clusters.find((x) => x.taken < x.size);
+    const stays = i % 2 === 0 && g !== undefined;
+    const a = stays ? g.turn + (g.taken++ / g.size) * TAU : 0;
+    const spot = stays ? new THREE.Vector2(g.spot.x + Math.sin(a) * 0.42, g.spot.y + Math.cos(a) * 0.42) : from;
+    return { from, mid, stays, at: rand(), speed: 0.012 + rand() * 0.008, spot, turn: a + Math.PI, tall: 0.94 + rand() * 0.16, long: rand() < 0.42 };
   });
-  crowd.frustumCulled = heads.frustumCulled = false;
-  scene.add(crowd, heads);
 
   const pos = new THREE.CatmullRomCurve3(VIEWS.map((v) => new THREE.Vector3(...v.pos)), false, 'centripetal');
   const look = new THREE.CatmullRomCurve3(VIEWS.map((v) => new THREE.Vector3(...v.look)), false, 'centripetal');
@@ -773,27 +832,44 @@ export function createCampusScene(canvas: HTMLCanvasElement, reduced: boolean, s
       }
       party.visible = summit > 0;
       party.scale.setScalar(Math.max(0.001, easeOutCubic(summit)));
-      crowd.visible = heads.visible = summit > 0;
+      for (const m of crowd) m.visible = summit > 0;
       shadowsDue = true;
     }
     for (const c of cranes) if (c.g.visible) c.arm.rotation.y = c.turn + Math.sin(time * 0.12 + c.turn) * 0.7;
-    if (crowd.visible) {
+    if (summit > 0) {
       walkers.forEach((w, i) => {
+        let stride = 0;
         if (w.stays) {
           o.position.set(w.spot.x, 0.1, w.spot.y);
-          o.rotation.y = w.turn;
+          o.rotation.y = w.turn + Math.sin(time * 0.5 + i) * 0.12;
         } else {
           const k = (w.at + time * w.speed) % 1;
           const j = 1 - k;
-          o.position.set(j * j * w.from.x + 2 * j * k * w.mid.x + k * k * DOOR.x, 0.1 + Math.abs(Math.sin(time * 5 + i)) * 0.05, j * j * w.from.y + 2 * j * k * w.mid.y + k * k * DOOR.y);
+          const step = time * 6.5 + i;
+          stride = Math.sin(step) * 0.5;
+          o.position.set(j * j * w.from.x + 2 * j * k * w.mid.x + k * k * DOOR.x, 0.1 + Math.abs(Math.cos(step)) * 0.015, j * j * w.from.y + 2 * j * k * w.mid.y + k * k * DOOR.y);
+          o.rotation.y = Math.atan2(j * (w.mid.x - w.from.x) + k * (DOOR.x - w.mid.x), j * (w.mid.y - w.from.y) + k * (DOOR.y - w.mid.y));
         }
-        o.scale.setScalar(clamp01(summit * 1.6 - (i / CROWD) * 0.6) * 1.15 || 0.0001);
+        o.scale.setScalar(clamp01(summit * 1.6 - (i / CROWD) * 0.6) * w.tall * 1.1 || 0.0001);
         o.updateMatrix();
-        crowd.setMatrixAt(i, o.matrix);
+        patches.setMatrixAt(i, o.matrix);
+        torsos.setMatrixAt(i, o.matrix);
         heads.setMatrixAt(i, o.matrix);
+        hair.setMatrixAt(i, w.long ? hidden : o.matrix);
+        longHair.setMatrixAt(i, w.long ? o.matrix : hidden);
+        const swing = (list: typeof arms, x: number, y: number, angle: number, spread: number) => {
+          for (const { side, mesh } of list) {
+            joint.position.set(side * x, y, 0);
+            joint.rotation.set(side * angle, 0, side * spread);
+            joint.updateMatrix();
+            mesh.setMatrixAt(i, jointAt.multiplyMatrices(o.matrix, joint.matrix));
+          }
+        };
+        swing(arms, 0.128, 0.65, w.stays ? 0.12 : -stride * 0.8, 0.09);
+        swing(legs, 0.05, 0.445, stride, 0);
       });
       o.rotation.set(0, 0, 0);
-      crowd.instanceMatrix.needsUpdate = heads.instanceMatrix.needsUpdate = true;
+      for (const m of crowd) m.instanceMatrix.needsUpdate = true;
     }
     // Shadows follow at half the frame rate while things move, and always catch up once they stop.
     if (shadowsDue && (reduced || (shadowTurn = !shadowTurn))) {

@@ -15,7 +15,6 @@ module.exports = {
         // Hero title only — Audiowide (single weight: 400)
         title: ['"Audiowide"', 'system-ui', 'sans-serif'],
         // Handwritten notes only (the arrow to the Summit Schedule)
-        hand: ['"Covered By Your Grace"', '"Bradley Hand"', '"Segoe Print"', 'cursive'],
         mono: ['"Spline Sans Mono"', 'ui-monospace', 'monospace'],
       },
       colors: {

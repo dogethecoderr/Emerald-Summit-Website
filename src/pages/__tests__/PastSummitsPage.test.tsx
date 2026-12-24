@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { expect, test, vi } from 'vitest';
 import PastSummitsPage from '../PastSummitsPage';
 import { CAMPUS_STORY } from '../../models/pastSummits';
+import { SUMMIT_DATE_LABEL } from '../../models/summitFacts';
 import { CAMPUS_STOPS } from '../../landing/campusScene';
 
 vi.mock('../../components/LandingNav', () => ({ default: () => null }));
@@ -21,27 +22,27 @@ test('tells the story in order, with a scene stop for every card, and stays out 
 
 test('a story plays through its photos, on into the next story, and gives focus back', async () => {
   render(<MemoryRouter><PastSummitsPage /></MemoryRouter>);
-  const cover = screen.getByRole('button', { name: 'Doors open: story with 3 photos' });
+  const cover = screen.getByRole('button', { name: 'Opening: story with 6 photos' });
   await userEvent.click(cover);
-  expect(screen.getByText('1 of 3')).toBeInTheDocument();
+  expect(screen.getByText('1 of 6')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
-  await userEvent.keyboard('{ArrowRight}{ArrowRight}');
-  expect(screen.getByRole('dialog', { name: 'The whole crew' })).toBeInTheDocument();
+  await userEvent.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}{ArrowRight}{ArrowRight}');
+  expect(screen.getByRole('dialog', { name: 'Organizers and guests' })).toBeInTheDocument();
   // The bar running out is the timer.
   fireEvent.animationEnd(document.querySelector('.st__bars .is-on')!);
-  expect(screen.getByRole('dialog', { name: 'The gym fills up' })).toBeInTheDocument();
+  expect(screen.getByRole('dialog', { name: 'Robotics' })).toBeInTheDocument();
   await userEvent.keyboard('{ArrowLeft}');
-  expect(screen.getByText('3 of 3')).toBeInTheDocument();
+  expect(screen.getByText('6 of 6')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Close' }));
   expect(screen.queryByRole('dialog')).toBeNull();
   await waitFor(() => expect(cover).toHaveFocus());
 });
 
-test('the visitor’s story waits on its last photo, where they can sign up', async () => {
+test('the story of what to expect waits on its last photo, where they can sign up', async () => {
   render(<MemoryRouter><PastSummitsPage /></MemoryRouter>);
-  await userEvent.click(screen.getByRole('button', { name: /See your Summit story/ }));
+  await userEvent.click(screen.getByRole('button', { name: /What to expect/ }));
   await userEvent.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}');
-  const last = screen.getByRole('dialog', { name: 'This seat is open' });
+  const last = screen.getByRole('dialog', { name: SUMMIT_DATE_LABEL });
   fireEvent.animationEnd(document.querySelector('.st__bars .is-on')!);
   expect(within(last).getByRole('link', { name: /Save your spot/ })).toHaveAttribute('href', '/home');
 });

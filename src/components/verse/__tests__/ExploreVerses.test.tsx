@@ -20,7 +20,6 @@ vi.mock('../../session/SessionView', () => ({
 }));
 
 import { VersePortalProvider, useOpenVerse } from '../ExploreVerses';
-import DisciplinesExplorer from '../DisciplinesExplorer';
 
 function Opener() {
   const open = useOpenVerse();
@@ -158,17 +157,4 @@ test("the Experts tab lists only this discipline's experts, and Team its leads, 
   expect(names).toContain('Kashvi Gupta');
   expect(names).not.toContain('Salma Othman');
   experts.list = [];
-});
-
-test('a note points to the Summit Schedule until the first switch, then stays away until a reload', () => {
-  const explorer = <MemoryRouter><DisciplinesExplorer header={() => null} /></MemoryRouter>;
-  const { unmount } = render(explorer);
-  expect(screen.getByText('switch to see the schedule!')).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Summit Schedule' }));
-  expect(screen.queryByText('switch to see the schedule!')).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'Disciplines' }));
-  expect(screen.queryByText('switch to see the schedule!')).toBeNull();
-  unmount();
-  render(explorer);
-  expect(screen.queryByText('switch to see the schedule!')).toBeNull();
 });

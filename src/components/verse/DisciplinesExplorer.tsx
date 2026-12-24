@@ -193,35 +193,13 @@ const VIEWS: { id: ExploreView; label: string; hint: string; icon: typeof Calend
   { id: 'calendar', label: 'Summit Schedule', hint: 'See the whole day, hour by hour', icon: CalendarDays },
 ];
 
-/** Whether the Summit Schedule has been opened since the page loaded; a reload brings the note back. */
-let scheduleSeen = false;
-
-/**
- * Archie and a pen-sketched arrow to the Summit Schedule tab, until the first switch after the page loads.
- * Hidden from screen readers: the tab already says what it does.
- */
-function ScheduleNote() {
-  return (
-    <div aria-hidden className="pointer-events-none mb-1 flex items-end justify-end gap-1 pr-2 text-emerald sm:pr-6 dark:text-primary xl:absolute xl:bottom-full xl:right-0 xl:pr-14">
-      <img src="/archie.png" alt="" width={80} height={80} draggable={false} className="hidden h-10 w-10 shrink-0 select-none min-[350px]:block sm:h-14 sm:w-14 xl:h-20 xl:w-20" />
-      <span className="mb-5 -rotate-3 whitespace-nowrap font-hand text-[20px] sm:text-[26px] leading-none xl:mb-7 xl:text-[32px]">switch to see the schedule!</span>
-      <svg viewBox="0 0 90 80" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="h-11 w-12 shrink-0 sm:h-14 sm:w-16 xl:h-20 xl:w-[90px]">
-        <path d="M4 33c13-10 29-14 40-9 11 6 8 20-2 20-9-1-9-14 3-20 14-6 27 4 28 21 1 9-1 18-4 27" />
-        <path d="M57 60c4 4 8 9 11 14 5-6 10-10 17-13" />
-      </svg>
-    </div>
-  );
-}
-
 /**
  * Switches between the discipline panels and the calendar of tracks by time:
  * two wide tabs right above them, so the schedule is hard to miss.
  */
 function ViewToggle({ view, onChange }: { view: ExploreView; onChange: (v: ExploreView) => void }) {
-  if (view === 'calendar') scheduleSeen = true;
   return (
-    <div className="relative mb-5">
-      {!scheduleSeen && <ScheduleNote />}
+    <div className="mb-5">
       <div role="group" aria-label="View" className="grid grid-cols-2 gap-1.5 rounded-[22px] border border-border bg-card p-1.5 shadow-sm">
         {VIEWS.map(({ id, label, hint, icon: Icon }) => {
           const on = view === id;

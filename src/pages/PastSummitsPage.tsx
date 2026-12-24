@@ -8,7 +8,7 @@ import { Link } from 'react-router-dom';
 import LandingNav from '../components/LandingNav';
 import LandingFooter from '../components/LandingFooter';
 import { ArrowRight } from '@/components/icons';
-import { CAMPUS_STORY, PAST_SUMMITS_PATH, YOUR_STORY, type CampusStory } from '../models/pastSummits';
+import { CAMPUS_STORY, PAST_SUMMITS_PATH, NEXT_STORY, type CampusStory } from '../models/pastSummits';
 import { SUMMIT_DATE_LABEL, VENUE } from '../models/summitFacts';
 import { usePageMeta } from '../lib/pageMeta';
 import StoryViewer, { type Story } from '../landing/StoryViewer';
@@ -55,20 +55,20 @@ function Stories({ stories, year }: { stories: Story[]; year: string }) {
   );
 }
 
-function YourStory() {
+function NextStory() {
   const [open, setOpen] = useState(false);
   return (
     <>
       <button type="button" className="ps-you" onClick={() => setOpen(true)}>
         <span className="ps-you__ring" aria-hidden>
-          You
+          ’27
         </span>
         <span>
-          <strong>See your Summit story</strong>
-          What January could look like, with you in it
+          <strong>What to expect</strong>
+          Four photos from Summit ’25
         </span>
       </button>
-      {open && <StoryViewer stories={[YOUR_STORY]} start={0} title="at Summit ’27, in photos from ’25" onClose={() => setOpen(false)} />}
+      {open && <StoryViewer stories={[NEXT_STORY]} start={0} title="photos from Summit ’25" onClose={() => setOpen(false)} />}
     </>
   );
 }
@@ -93,17 +93,7 @@ function Stop({ s }: { s: CampusStory }) {
             <p className="ps-card__keynote">
               <strong>Keynote</strong> {s.summit.keynote}
             </p>
-            {s.summit.better && (
-              <div className="ps-better">
-                <h3>What got better</h3>
-                <ul>
-                  {s.summit.better.map((b) => (
-                    <li key={b}>{b}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {s.summit.stories && <Stories stories={s.summit.stories} year={s.title} />}
+            <Stories stories={s.summit.stories} year={s.title} />
           </>
         )}
       </article>
@@ -114,7 +104,7 @@ function Stop({ s }: { s: CampusStory }) {
 export default function PastSummitsPage() {
   usePageMeta({
     title: 'Past Summits — Emerald Summit',
-    description: 'Emerald High and its Summit grew up together. See the campus go up in 3D, with Summit ’25 and Summit ’26 in the years they happened.',
+    description: 'Photos and numbers from Emerald Summit ’25 and ’26, with Emerald High’s campus in 3D.',
     path: PAST_SUMMITS_PATH,
   });
   // A test page for now: keep it out of search, and take the tag away on leaving.
@@ -133,8 +123,8 @@ export default function PastSummitsPage() {
       <main id="main">
         <section className="ps-hero" data-campus-stop="start" aria-labelledby="past-title">
           <div className="container">
-            <h1 id="past-title">The Summit grew up with its school</h1>
-            <p>Two Summits so far, each on a campus that wasn’t finished yet. Scroll to build it.</p>
+            <h1 id="past-title">Past Summits</h1>
+            <p>Two so far, at a school that was still being built. Scroll to see it go up.</p>
           </div>
         </section>
         <ol className="container ps-story">
@@ -146,9 +136,9 @@ export default function PastSummitsPage() {
           <div className="container">
             <div className="ps-card ps-card--summit" data-campus-stop="summit27">
               <p className="ps-card__when">{SUMMIT_DATE_LABEL}</p>
-              <h2 id="past-next">Emerald Summit ’27 is yours</h2>
-              <p className="ps-card__text">Bring an idea, a project or just questions to {VENUE}.</p>
-              <YourStory />
+              <h2 id="past-next">Emerald Summit ’27</h2>
+              <p className="ps-card__text">{VENUE}. Free to attend.</p>
+              <NextStory />
               <Link to="/home" className="lp-btn">
                 Save your spot <ArrowRight aria-hidden />
               </Link>
