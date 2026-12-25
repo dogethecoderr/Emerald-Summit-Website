@@ -166,8 +166,6 @@ src/
 ├── models/               # Domain models (roles, disciplines, sessions, people, …)
 ├── services/             # Backend integration (auth, announcements, approvals)
 └── index.css             # Tailwind + design-system globals
-
-apps-script/              # Old Google Apps Script for the expert sign-up sheet (no longer called)
 ```
 
 > The `.agents/` folder is a collaborator's Google Antigravity agent workspace and is unrelated to the web app — see `.agents/README.md`.
@@ -690,7 +688,7 @@ Only `mark_beamentor_submitted()`, `review_expert()` and `set_beamentor_cleared(
 
 **Before the SQL runs** (and the old flow, kept as the fallback): until an admin approves them, an expert sees the waiting screen (`src/components/ExpertStatus.tsx`): "Your expert account is awaiting approval", the contact email, **Check again**, **Sign up as something else** and **Sign out**, and the admin page lists the old pending queue (`fetch_expert_requests`).
 
-The old Google Sheet flow (`apps-script/approvals.gs`, the `/apply/expert` survey) is no longer used: `/apply/:role` redirects, and the script is kept only for reference.
+The old Google Sheet flow (the `/apply/expert` survey and the script that emailed people when the sheet said Approved) is gone: experts are approved in the app and on the website, `/apply/:role` redirects, and the script was deleted on Dec 24, 2026.
 
 **LinkedIn** (Nov 21, 2026). The expert sign-in has **Continue with LinkedIn** first (`src/components/LinkedInSignInButton.tsx`, `signInWithLinkedIn` in `src/services/auth.ts`, Supabase provider `linkedin_oidc`). It leaves for LinkedIn and comes back to `/home`, where the profile gate sends a new account to the details step. Supabase joins a LinkedIn sign-in to an existing account with the same verified email, so Google one day and LinkedIn the next reach the same account; a LinkedIn account with a different email makes a separate account unless it is connected from inside. The expert photo field (`src/components/ExpertPhotoInput.tsx`) has **Connect LinkedIn** (`connectLinkedIn`, Supabase `linkIdentity`, which comes back to the same page) for someone who signed in with Google or a code, and **Use LinkedIn photo** once LinkedIn is connected. On the details step the LinkedIn photo is brought in by itself when there is no photo yet. `importLinkedInPhoto` downloads it from LinkedIn (its image server allows this from the browser) and uploads it to `expert_photos`, because LinkedIn's photo links expire. The name is filled in from LinkedIn as well (`linkedInDetails` reads the LinkedIn identity). LinkedIn's free sign-in shares only name, email and photo: title and company need LinkedIn's partner-only Verified on LinkedIn Plus tier, and the bio is not available at all, so experts type those. Connecting LinkedIn leaves the page, so anything typed on the form and not saved yet is lost; the photo field is near the top for that reason. If the LinkedIn account is already on another Summit account, the page says so (`takeOAuthError`). Setup (done Nov 21, 2026): a LinkedIn developer app with **Sign In with LinkedIn using OpenID Connect**, its redirect URL set to the Supabase project's `/auth/v1/callback`, the **LinkedIn (OIDC)** provider on in Supabase with the app's client ID (Supabase calls it API Key) and secret, and **Allow manual linking** on.
 
@@ -780,7 +778,7 @@ A full checkup in the style of the app's `/checkup` skill: baseline checks, old 
 
 **Open, needs a person (not code here):**
 - The Code of Conduct agreement is only checked by the website; the database lets an account mark it agreed directly. A guard trigger like the BeAMentor one would close that (SQL, app repo).
-- `apps-script/` is the old approvals script. If its Apps Script deployment is still live it answers anyone who asks whether an email applied; archive the deployment and delete the folder.
+- The old approvals script is deleted here (Dec 24, 2026), but a copy may still run in Google. In the "Emerald Summit App - Experts" spreadsheet, open **Extensions → Apps Script**, delete the `onApprovalEdit` trigger (under **Triggers**) and archive the web app (**Deploy → Manage deployments**). Until then it could still email someone marked Approved there, and answer anyone who asks whether an email applied.
 - Times use the visitor's own clock, not Pacific (a viewer outside California sees the countdown and Up next shifted). Left as is on Dec 5, 2026.
 
 ---
