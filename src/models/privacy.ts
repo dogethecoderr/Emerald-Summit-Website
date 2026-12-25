@@ -59,7 +59,7 @@ export const PRIVACY_SECTIONS: PrivacySection[] = [
     title: 'Information we collect',
     points: [
       { lead: 'All account holders', text: 'Name and email address. If you sign in with Apple, Google or LinkedIn, they send us these and may send your profile picture. If you hide your email with Apple, we get a private address that forwards to you. We never see your password for them.' },
-      { lead: 'Students and spectators', text: 'School. Students also give their grade and may add a mobile number. 8th grade participants also give a parent or guardian’s name, mobile number and email.' },
+      { lead: 'Students and spectators', text: 'The name of your school. Students also give their grade and may add a mobile number. 8th grade participants also give a parent or guardian’s name, mobile number and email.' },
       { lead: 'Volunteers and organizers', text: 'Mobile number and volunteer hours you log. Student volunteers also give their grade.' },
       { lead: 'Experts', text: 'Job title, organization, area of expertise, bio, headshot and feedback given after the Summit. A LinkedIn link and mobile number are optional.' },
       { lead: 'Your Summit activity', text: 'Tracks you pick, team and project, answers to track questions, and check-in time.' },
@@ -104,7 +104,7 @@ export const PRIVACY_SECTIONS: PrivacySection[] = [
       { lead: 'Supabase', text: 'Stores accounts and Summit information.', href: 'https://supabase.com/privacy' },
       { lead: 'Vercel', text: 'Runs the website and receives basic connection details from visitors. Accounts are not stored there.', href: 'https://vercel.com/legal/privacy-notice' },
       { lead: 'Resend', text: 'Sends sign-in codes, Summit announcements, general emails, emails about your account, tracks and schedule, and bug report copies.', href: 'https://resend.com/legal/privacy-policy' },
-      { lead: 'Google', text: 'Google sign-in, app notifications (Firebase), website fonts, private spreadsheets where organizers keep volunteer hours, and Google Workspace, where we keep student and expert contact information.', href: 'https://policies.google.com/privacy' },
+      { lead: 'Google', text: 'Google sign-in, app notifications (Firebase), website fonts, private spreadsheets where organizers keep volunteer and organizer information, such as emails, roles and volunteer hours, and Google Workspace, where we keep student and expert contact information.', href: 'https://policies.google.com/privacy' },
       { lead: 'Apple', text: 'Apple sign-in in the iPhone and iPad app, and notifications on those devices.', href: 'https://www.apple.com/legal/privacy/' },
       { lead: 'LinkedIn', text: 'Sign-in for experts who choose it.', href: 'https://www.linkedin.com/legal/privacy-policy' },
       { lead: 'Zeffy', text: 'Handles donations to EAF. Stripe processes the payments. We never see your card details.', href: 'https://support.zeffy.com/legal-data-privacy-security' },
