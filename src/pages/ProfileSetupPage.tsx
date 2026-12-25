@@ -40,12 +40,12 @@ const SECTION_RULE = 'border-t border-border pt-8';
 // (descendant selectors, so Settings keeps its own sizes).
 const INFO_TEXT = '[&_label]:text-[15px] [&_p]:text-[13px] [&_input]:text-base [&_select]:text-base [&_textarea]:text-base';
 import {
-  agreementFor, needsCodeOfConduct, tracksCodeOfConduct,
+  AGE_NOTE, agreementFor, needsCodeOfConduct, tracksCodeOfConduct,
 } from '../models/codeOfConduct';
 import AuthLayout, { AUTH_ENTER, authStagger } from '../components/AuthLayout';
 import ProfileFieldInput from '../components/ProfileFieldInput';
 import { roleByName, roleLabelFor, USER_ROLES } from '../models/roles';
-import { formFields, isRealSchoolName, missingGateField, SPECTATOR_AGES_NOTE, VOLUNTEER_GRADE_FIELD, type ProfileField } from '../models/profileFields';
+import { answersToSave, askedFields, formFields, isRealSchoolName, missingGateField, parentProblem, SPECTATOR_AGES_NOTE, VOLUNTEER_GRADE_FIELD, type ProfileField } from '../models/profileFields';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -125,7 +125,7 @@ export default function ProfileSetupPage() {
     ? gate === 'grade'
       ? [VOLUNTEER_GRADE_FIELD]
       : formFields(roleName, subtype).filter((f) => f.key === gate)
-    : formFields(roleName, subtype);
+    : askedFields(formFields(roleName, subtype), answers.grade);
   // The name is asked once. With one saved, Change role doesn't show it again
   // above the new role's agreement; Edit profile is where it changes.
   const askName = !((profile?.name as string | undefined) ?? '').trim();
@@ -171,6 +171,8 @@ export default function ProfileSetupPage() {
     // An optional school may stay blank, but anything typed must name a school.
     const badSchool = fields.find((f) => f.schoolPicker && (answers[f.key] ?? '').trim() && !isRealSchoolName(answers[f.key]));
     if (badSchool) return setError("Type your school's full name.");
+    const badParent = fields.map((f) => parentProblem(f, answers[f.key])).find(Boolean);
+    if (badParent) return setError(badParent);
     if (askConduct && !agreed) return setError(`Please tick the box to agree to the ${agreement.name}.`);
     if (askConduct && media && photoConsent == null) return setError('Please choose whether you grant photo permission.');
     setIsSaving(true);
@@ -185,7 +187,7 @@ export default function ProfileSetupPage() {
       }
     }
     try {
-      const out = Object.fromEntries(fields.map((f) => [f.key, answers[f.key] ?? '']));
+      const out = gateOnly ? Object.fromEntries(fields.map((f) => [f.key, answers[f.key] ?? ''])) : answersToSave(fields, answers);
       if (askPhoto) out.photo_url = answers.photo_url ?? '';
       if (onboarding) setSigningUp(true);
       await saveProfileDetails(gateOnly ? (profile?.name as string) ?? name : name, out, onboarding);
@@ -271,7 +273,7 @@ export default function ProfileSetupPage() {
       <div style={authStagger(1)} className={AUTH_ENTER}>
         {/* Not for an older account that only came to agree. */}
         {conductOnly && (signingUp || needsBeamentor(profile)) && (
-          <SignUpProgress role={roleName} subtype={subtype} stage="agreement" className="mb-8" />
+          <SignUpProgress role={roleName} subtype={subtype} stage="agreement" grade={answers.grade} className="mb-8" />
         )}
         <h1 className="font-display text-4xl font-bold leading-[1.08] tracking-tight">{title}</h1>
         <p className="mt-2 text-sm text-muted-foreground">{intro}</p>
@@ -373,6 +375,8 @@ export default function ProfileSetupPage() {
         )}
 
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+
+        {askConduct && <p className="text-sm leading-relaxed text-muted-foreground">{AGE_NOTE}</p>}
 
         <Button
           type="submit"

@@ -3,7 +3,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import SendNotificationPage from '../SendNotificationPage';
-import { draftProblem, EMAIL_CARD_CLOSE, EMAIL_CARD_OPEN, previewDocument, renderEmail, typedOut, type BroadcastDraft } from '../../models/broadcast';
+import { draftProblem, EMAIL_CARD_ADDRESS, EMAIL_CARD_CLOSE, EMAIL_CARD_OPEN, previewDocument, renderEmail, typedOut, type BroadcastDraft } from '../../models/broadcast';
 
 const invoke = vi.hoisted(() => vi.fn());
 const role = vi.hoisted(() => ({ value: { ready: true, redirect: null as string | null } }));
@@ -50,11 +50,21 @@ async function confirmSend() {
 
 describe('what the email looks like', () => {
   test('name filled in and escaped, footer inside the body, own link kept', () => {
-    expect(renderEmail('<body>{name}</BODY>', '<b> Lee')).toMatch(/^<body>&lt;b&gt; Lee<div.*Unsubscribe<\/a><\/div><\/BODY>$/);
+    expect(renderEmail('<body>{name}</BODY>', '<b> Lee')).toMatch(/^<body>&lt;b&gt; Lee<div.*Unsubscribe<\/a>.*CA 94568<\/div><\/BODY>$/);
     expect(renderEmail('<a href="{unsubscribe}">stop</a>', 'Maya')).toBe(
-      `${EMAIL_CARD_OPEN}<a href="#">stop</a>${EMAIL_CARD_CLOSE}`,
+      `${EMAIL_CARD_OPEN}<a href="#">stop</a>${EMAIL_CARD_ADDRESS}${EMAIL_CARD_CLOSE}`,
     );
   });
+  test('our mailing address is always there, and only once', () => {
+    for (const html of [
+      '<p>Hi</p>',
+      '<p><a href="{unsubscribe}">stop</a></p>',
+      '<p><a href="{unsubscribe}">stop</a> 4101 DUBLIN BLVD</p>',
+      '<html><body>Hi</body></html>',
+      '<html><body><a href="{unsubscribe}">stop</a></body></html>',
+    ]) expect(renderEmail(html, 'Maya').match(/4101 dublin blvd/gi)).toHaveLength(1);
+  });
+
   test('anything less than a whole page goes in the Summit design, with one Unsubscribe', () => {
     const html = renderEmail('<header>Hi {first name}</header>', 'Maya Lee');
     expect(html.startsWith(`${EMAIL_CARD_OPEN}<header>Hi Maya</header>`)).toBe(true);

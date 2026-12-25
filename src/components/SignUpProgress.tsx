@@ -11,6 +11,7 @@ export default function SignUpProgress({
   subtype,
   stage,
   question = 0,
+  grade,
   className,
 }: {
   role: string | undefined;
@@ -18,9 +19,11 @@ export default function SignUpProgress({
   stage: SignUpStage;
   /** On the questions, how many are already answered. */
   question?: number;
+  /** An 8th grader is also asked for a parent's details. */
+  grade?: string;
   className?: string;
 }) {
-  const { done, total } = signUpProgress(role, subtype, stage, question);
+  const { done, total } = signUpProgress(role, subtype, stage, question, grade);
   return (
     <div
       role="progressbar"

@@ -331,3 +331,30 @@ test('an account from before that only agrees to the Code of Conduct goes Home',
   await user.click(screen.getByRole('button', { name: 'Agree and continue' }));
   expect(await screen.findByText('Home page')).toBeInTheDocument();
 });
+
+test("an 8th grader is asked for a parent's details, and they are saved", async () => {
+  const user = userEvent.setup();
+  renderPage();
+  await next(user);
+  await user.selectOptions(screen.getByRole('combobox'), SCHOOL_PICKER_ORDER[0].name);
+  await next(user);
+  await user.selectOptions(screen.getByRole('combobox'), '8');
+  await next(user);
+  archieSays("Since you're in 8th grade, we need a parent or guardian's details. What is their full name?");
+  // Required: no Skip.
+  expect(screen.queryByRole('button', { name: 'Skip' })).not.toBeInTheDocument();
+  await user.type(screen.getByRole('textbox'), 'Ana Chen');
+  await next(user);
+  await user.type(screen.getByRole('textbox'), '925');
+  await next(user);
+  expect(screen.getByRole('alert')).toHaveTextContent('10-digit');
+  await user.type(screen.getByRole('textbox'), '555-0100');
+  await next(user);
+  await user.type(screen.getByRole('textbox'), 'ana@example.com');
+  await next(user);
+  await user.click(screen.getByRole('button', { name: 'Skip' }));
+  await waitFor(() => expect(state.save).toHaveBeenCalledWith('Maya Chen', {
+    school: SCHOOL_PICKER_ORDER[0].name, grade: '8', phone: '',
+    parent_name: 'Ana Chen', parent_phone: '9255550100', parent_email: 'ana@example.com',
+  }, true));
+});

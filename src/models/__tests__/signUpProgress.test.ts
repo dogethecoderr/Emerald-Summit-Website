@@ -23,3 +23,13 @@ test('someone going back to the track they came from has no tracks step', () => 
   rememberReturn('/sessions/1', '1', 'Genetics');
   expect(signUpProgress('participant', null, 'agreement').total).toBe(before - 1);
 });
+
+test("an 8th grader's parent questions count too, and the bar still only moves forward", () => {
+  const steps = [
+    ...Array.from({ length: 7 }, (_, i) => signUpProgress('participant', null, 'questions', i, '8')),
+    signUpProgress('participant', null, 'agreement', 0, '8'),
+    signUpProgress('participant', null, 'tracks', 0, '8'),
+  ];
+  expect(steps.map((s) => s.done)).toEqual(steps.map((_, i) => i));
+  expect(new Set(steps.map((s) => s.total))).toEqual(new Set([steps.length]));
+});

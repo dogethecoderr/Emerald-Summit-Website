@@ -222,6 +222,7 @@ test('an existing expert who has not agreed sees only the Guest Expert Policy', 
   expect(screen.getByRole('heading', { level: 1, name: 'Guest Expert Policy' })).toBeInTheDocument();
   expect(screen.queryByLabelText('Area of expertise')).toBeNull();
   expect(screen.getAllByText(GUEST_EXPERT_POLICY.title).length).toBeGreaterThan(0);
+  expect(screen.getByText(/^By continuing, you confirm that you are 13 or older/)).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Agree and continue' })).toBeDisabled();
   await user.click(screen.getByRole('checkbox', { name: GUEST_EXPERT_POLICY.checkbox }));
   await user.click(screen.getByRole('button', { name: 'Agree and continue' }));

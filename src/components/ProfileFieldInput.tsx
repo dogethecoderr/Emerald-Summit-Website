@@ -44,9 +44,9 @@ export default function ProfileFieldInput({
       ) : (
         <Input
           id={id}
-          type={field.type === 'tel' ? 'tel' : 'text'}
+          type={field.type === 'tel' || field.type === 'email' ? field.type : 'text'}
           inputMode={field.type === 'digits' || field.type === 'tel' ? 'numeric' : undefined}
-          autoComplete={field.type === 'tel' ? 'tel' : undefined}
+          autoComplete={field.key.startsWith('parent_') ? 'off' : field.type === 'tel' ? 'tel' : undefined}
           required={field.required}
           placeholder={field.hint}
           aria-describedby={helperId}

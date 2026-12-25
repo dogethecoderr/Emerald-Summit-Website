@@ -19,7 +19,7 @@ import { useAuth } from '../context/AuthContext';
 import { roleByName, roleLabelFor, SUPPORT_EMAIL, USER_ROLES } from '../models/roles';
 import { deleteMyAccount, saveProfileDetails, signOut, type Profile } from '../services/auth';
 import { saveEmailUpdates } from '../services/emailUpdates';
-import { formFields } from '../models/profileFields';
+import { answersToSave, askedFields, formFields, parentProblem } from '../models/profileFields';
 import ProfileFieldInput from '../components/ProfileFieldInput';
 import ExpertPhotoInput from '../components/ExpertPhotoInput';
 import ExpertLinkedInChoice from '../components/ExpertLinkedInChoice';
@@ -74,12 +74,12 @@ function AppOnlyRow({ icon: Icon, title, subtitle }: { icon: typeof UserRound; t
 function ProfileSettings({ profile, onSaved }: { profile: Profile; onSaved: () => Promise<void> }) {
   const navigate = useNavigate();
   // The same questions the account answered at sign-up, like the app's Edit profile.
-  const fields = formFields(profile.role, profile.volunteer_subtype);
   const detailsOf = (p: Profile) => Object.fromEntries(
     Object.entries((p.details ?? {}) as Record<string, unknown>).map(([k, v]) => [k, v == null ? '' : String(v)]),
   );
   const [name, setName] = useState(profile.name ?? '');
   const [answers, setAnswers] = useState<Record<string, string>>(() => detailsOf(profile));
+  const fields = askedFields(formFields(profile.role, profile.volunteer_subtype), answers.grade);
   const [isSaving, setIsSaving] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
   const askPhoto = profile.role === 'expert' && tracksBeamentor(profile);
@@ -127,6 +127,11 @@ function ProfileSettings({ profile, onSaved }: { profile: Profile; onSaved: () =
       toast.error(missing.key === 'phone' ? 'Mobile number is required.' : `Please answer "${missing.label}".`);
       return;
     }
+    const badParent = fields.map((f) => parentProblem(f, answers[f.key])).find(Boolean);
+    if (badParent) {
+      toast.error(badParent);
+      return;
+    }
     // Experts from before the LinkedIn choice don't have to make it to save.
     const linkedInError = askLinkedIn ? linkedInProblem(answers, { mustChoose: false }) : null;
     if (linkedInError) {
@@ -135,7 +140,7 @@ function ProfileSettings({ profile, onSaved }: { profile: Profile; onSaved: () =
     }
     setIsSaving(true);
     try {
-      const out = Object.fromEntries(fields.map((f) => [f.key, answers[f.key] ?? '']));
+      const out = answersToSave(fields, answers);
       if (askPhoto) out.photo_url = answers.photo_url ?? '';
       if (askLinkedIn) Object.assign(out, linkedInAnswers(answers));
       await saveProfileDetails(name, out, false);

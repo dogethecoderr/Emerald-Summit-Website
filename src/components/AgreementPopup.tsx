@@ -1,5 +1,6 @@
-// Everyone signed in agrees to the privacy policy and its emails before going
-// on: "I agree" or Sign out, with no other way to close it. The answer is saved
+// A short, friendly note everyone signed in sees once: what the privacy policy
+// is, and one button to agree to it and its emails. It has no Sign out or X, on
+// purpose, so nobody is scared off or skips it. The answer is saved
 // on the account with its time, under the app's key, so it is asked once across
 // both. It waits for EAF to approve the policy (PRIVACY_DRAFT).
 //
@@ -13,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
 import { AGREEMENT_EMAILS, PRIVACY_AGREEMENT_KEY, PRIVACY_DRAFT, PRIVACY_PATH } from '../models/privacy';
-import { needsProfileSetup, signOut } from '../services/auth';
+import { needsProfileSetup } from '../services/auth';
 
 export default function AgreementPopup({ published = !PRIVACY_DRAFT }: { published?: boolean }) {
   const { session, profile } = useAuth();
@@ -50,16 +51,13 @@ export default function AgreementPopup({ published = !PRIVACY_DRAFT }: { publish
           onInteractOutside={(e) => e.preventDefault()}
           className="fixed left-1/2 top-1/2 z-50 max-h-[90svh] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-lg"
         >
-          <DialogTitle className="font-display text-xl font-bold leading-tight">Before you go on</DialogTitle>
+          <DialogTitle className="font-display text-xl font-bold leading-tight">Our Privacy Policy</DialogTitle>
           <DialogDescription className="mt-3 text-[15px] leading-relaxed">
-            To use Emerald Summit, you need to agree to our{' '}
+            It explains what information we collect and how we look after it. By continuing, you agree to our{' '}
             <a href={PRIVACY_PATH} target="_blank" rel="noopener noreferrer" className="font-semibold text-foreground underline underline-offset-4">Privacy Policy</a>{' '}
             and {AGREEMENT_EMAILS}.
           </DialogDescription>
-          <div className="mt-6 flex flex-col gap-2">
-            <Button className="h-11 w-full" onClick={agree}>I agree</Button>
-            <Button variant="ghost" className="h-11 w-full" onClick={() => void signOut()}>Sign out</Button>
-          </div>
+          <Button className="mt-6 h-11 w-full" onClick={agree}>Agree and continue</Button>
         </DialogPrimitive.Content>
       </DialogPortal>
     </Dialog>

@@ -86,7 +86,10 @@ export const EMAIL_CARD_OPEN = `<!doctype html><html lang="en"><head><meta chars
   <div style="font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#16211C;font-size:16px;line-height:1.5;max-width:560px;margin:0 auto;padding:32px 24px;background:#ffffff">
     `;
 export const EMAIL_CARD_FOOTER = `
-    <p style="margin:32px 0 0;color:#5b6b63;font-size:13px">You're getting this email because you have an Emerald Summit '27 account.<br><a href="{unsubscribe}" style="color:#5b6b63;text-decoration:underline">Unsubscribe</a></p>`;
+    <p style="margin:32px 0 0;color:#5b6b63;font-size:13px">You're getting this email because you have an Emerald Summit '27 account.<br><a href="{unsubscribe}" style="color:#5b6b63;text-decoration:underline">Unsubscribe</a><br>Emerald High School Academic Foundation<br>4101 Dublin Blvd, Ste F323, Dublin, CA 94568</p>`;
+/** For pasted HTML with a link of its own but no address (ADDRESS_FOOTER in the same file). */
+export const EMAIL_CARD_ADDRESS = `
+    <p style="margin:32px 0 0;color:#5b6b63;font-size:13px">Emerald High School Academic Foundation<br>4101 Dublin Blvd, Ste F323, Dublin, CA 94568</p>`;
 export const EMAIL_CARD_CLOSE = `
   </div>
 </body></html>`;
@@ -96,7 +99,13 @@ const WHOLE_PAGE = /<(!doctype|html|head|body)[\s>]/i;
 
 /** Added to a whole page with no {unsubscribe} link. FOOTER in the app repo's supabase/functions/broadcast/render.ts. */
 export const EMAIL_FOOTER =
-  `<div style="max-width:560px;margin:0 auto;padding:16px 24px 32px;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.5;color:#5b6b63">You're getting this email because you have an Emerald Summit '27 account.<br><a href="{unsubscribe}" style="color:#5b6b63;text-decoration:underline">Unsubscribe</a></div>`;
+  `<div style="max-width:560px;margin:0 auto;padding:16px 24px 32px;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.5;color:#5b6b63">You're getting this email because you have an Emerald Summit '27 account.<br><a href="{unsubscribe}" style="color:#5b6b63;text-decoration:underline">Unsubscribe</a><br>Emerald High School Academic Foundation<br>4101 Dublin Blvd, Ste F323, Dublin, CA 94568</div>`;
+
+/** Added to a whole page that has its own link but not our address (FOOTER_ADDRESS there). */
+export const EMAIL_FOOTER_ADDRESS =
+  `<div style="max-width:560px;margin:0 auto;padding:16px 24px 32px;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.5;color:#5b6b63">Emerald High School Academic Foundation<br>4101 Dublin Blvd, Ste F323, Dublin, CA 94568</div>`;
+
+const HAS_ADDRESS = /4101\s+dublin\s+bl/i;
 
 /** {first name} and {name}. With no name the placeholder goes, along with the space before it. */
 export function fillName(text: string, fullName: string): string {
@@ -113,12 +122,14 @@ const escapeHtml = (v: string) =>
 /** The HTML as this person would get it, for the preview: in the Summit's design, unless it is a whole page. */
 export function renderEmail(html: string, fullName: string): string {
   const hasLink = html.search(UNSUBSCRIBE) >= 0;
+  const hasAddress = HAS_ADDRESS.test(html);
   let out = html;
   if (!WHOLE_PAGE.test(html)) {
-    out = EMAIL_CARD_OPEN + html + (hasLink ? '' : EMAIL_CARD_FOOTER) + EMAIL_CARD_CLOSE;
-  } else if (!hasLink) {
+    out = EMAIL_CARD_OPEN + html + (!hasLink ? EMAIL_CARD_FOOTER : hasAddress ? '' : EMAIL_CARD_ADDRESS) + EMAIL_CARD_CLOSE;
+  } else if (!hasLink || !hasAddress) {
     const end = out.toLowerCase().lastIndexOf('</body>');
-    out = end < 0 ? out + EMAIL_FOOTER : out.slice(0, end) + EMAIL_FOOTER + out.slice(end);
+    const footer = hasLink ? EMAIL_FOOTER_ADDRESS : EMAIL_FOOTER;
+    out = end < 0 ? out + footer : out.slice(0, end) + footer + out.slice(end);
   }
   return fillName(out, escapeHtml(fullName)).replace(UNSUBSCRIBE, '#');
 }

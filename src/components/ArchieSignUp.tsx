@@ -19,7 +19,7 @@ import ProfileFieldInput from './ProfileFieldInput';
 import SignUpProgress from './SignUpProgress';
 import { ARCHIE_QUESTIONS, fieldQuestion, nameQuestion, type ArchieQuestions } from '../models/archieQuestions';
 import { useArchieQuestions } from '../services/archieQuestions';
-import { isRealSchoolName, SPECTATOR_AGES_NOTE, type ProfileField } from '../models/profileFields';
+import { answersToSave, askedFields, isRealSchoolName, parentProblem, SPECTATOR_AGES_NOTE, type ProfileField } from '../models/profileFields';
 
 /** Turns the Archie sign-up on. False falls back to the one-page form, as kArchieSignUpEnabled does in the app. */
 export const ARCHIE_SIGN_UP = true;
@@ -110,7 +110,7 @@ export default function ArchieSignUp({
   userId,
   role,
   subtype,
-  fields,
+  fields: roleFields,
   askPhoto,
   initialName,
   initialAnswers,
@@ -126,13 +126,15 @@ export default function ArchieSignUp({
   /** Saves the name and answers; throws when it couldn't. */
   onFinish: (name: string, answers: Record<string, string>) => Promise<void>;
 }) {
-  const steps = archieSteps(fields, askPhoto);
   const { questions, ready } = useArchieQuestions();
   const [saved] = useState(() => readSaved(userId));
   // A blank name kept from an earlier visit (say, after an emailed code) must
   // not hide the one Google or LinkedIn gives now.
   const [name, setName] = useState(() => (saved?.name ?? '').trim() || initialName);
   const [answers, setAnswers] = useState<Record<string, string>>(saved?.answers ?? initialAnswers);
+  // An 8th grader is also asked for a parent's details, right after the grade.
+  const fields = askedFields(roleFields, answers.grade);
+  const steps = archieSteps(fields, askPhoto);
   const [index, setIndex] = useState(() => Math.min(saved?.index ?? 0, steps.length - 1));
   const [forward, setForward] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -166,7 +168,7 @@ export default function ArchieSignUp({
     const v = (answers[f.key] ?? '').trim();
     if (f.required && !v) return f.key === 'phone' ? 'Mobile number is required.' : `Please answer "${f.label}".`;
     if (f.schoolPicker && v && !isRealSchoolName(v)) return "Type your school's full name.";
-    return null;
+    return parentProblem(f, v);
   };
 
   const go = (to: number) => {
@@ -187,7 +189,7 @@ export default function ArchieSignUp({
     if (!last) return go(index + 1);
     setBusy(true);
     setError(null);
-    const out: Record<string, string> = Object.fromEntries(fields.map((f) => [f.key, answers[f.key] ?? '']));
+    const out = answersToSave(fields, answers);
     if (skip && step.kind === 'field') out[step.field.key] = '';
     if (askPhoto) out.photo_url = skip && step.kind === 'photo' ? '' : answers.photo_url ?? '';
     try {
@@ -221,7 +223,7 @@ export default function ArchieSignUp({
         >
           <ChevronLeft className="h-5 w-5" />
         </button>
-        <SignUpProgress role={role} subtype={subtype} stage="questions" question={index} className="flex-1" />
+        <SignUpProgress role={role} subtype={subtype} stage="questions" question={index} grade={answers.grade} className="flex-1" />
       </div>
 
       <form onSubmit={submit} noValidate className="mt-6">

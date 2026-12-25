@@ -195,3 +195,6 @@ export function needsCodeOfConduct(profile: ConductProfile): boolean {
     && tracksCodeOfConduct(profile)
     && profile.code_of_conduct_version !== agreementFor(profile.role).version;
 }
+
+/** Above the button on the agreement step, sign-up's last required one. The app says the same (ageNote in lib/models/code_of_conduct.dart). */
+export const AGE_NOTE = 'By continuing, you confirm that you are 13 or older.';

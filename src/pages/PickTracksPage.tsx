@@ -192,7 +192,7 @@ export default function PickTracksPage() {
       onBack={finish}
     >
       <div style={authStagger(1)} className={AUTH_ENTER}>
-        <SignUpProgress role={profile.role as string} subtype={profile.volunteer_subtype as string | null} stage="tracks" className="mb-8" />
+        <SignUpProgress role={profile.role as string} subtype={profile.volunteer_subtype as string | null} stage="tracks" grade={(profile.details as Record<string, string> | null | undefined)?.grade} className="mb-8" />
         <h1 className="font-display text-4xl font-bold leading-[1.08] tracking-tight">Pick your tracks</h1>
         <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">
           {chooses

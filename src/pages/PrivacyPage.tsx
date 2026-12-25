@@ -33,7 +33,7 @@ export default function PrivacyPage() {
       <main id="main" className="mx-auto w-full max-w-3xl px-6 pb-24 pt-12 sm:pt-16">
         {PRIVACY_DRAFT && (
           <p role="note" className="mb-10 rounded-2xl border border-amber-500/60 bg-amber-500/10 p-5 text-[15px] leading-relaxed">
-            <strong>Draft, not in effect.</strong> EAF hasn’t approved this yet. The highlighted notes are for EAF to answer first.
+            <strong>Draft, not in effect.</strong> EAF hasn’t approved this yet.
           </p>
         )}
         <h1 className="font-display text-4xl font-extrabold tracking-tight sm:text-5xl">Privacy Policy</h1>

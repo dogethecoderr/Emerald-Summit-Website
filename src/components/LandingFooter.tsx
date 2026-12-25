@@ -78,12 +78,14 @@ export default function LandingFooter() {
                 Sign in
               </button>
             </li>
+            {!PRIVACY_DRAFT && (
+              <li><Link to={PRIVACY_PATH} className="lp-footer__link">Privacy Policy</Link></li>
+            )}
           </ul>
         </div>
 
         <div className="lp-footer__legal">
           <span>Emerald Summit ’27, Dublin, CA</span>
-          {!PRIVACY_DRAFT && <Link to={PRIVACY_PATH} className="lp-footer__link">Privacy Policy</Link>}
         </div>
       </div>
     </footer>

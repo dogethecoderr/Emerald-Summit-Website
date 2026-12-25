@@ -17,7 +17,11 @@
       "destination": "/roles.html"
     },
     {
-      "source": "/((?!assets/|favicon\\.svg|favicon\\.ico|robots\\.txt|sitemap\\.xml|llms\\.txt|\\.well-known/|lineup\\.html|lineup-keynote\\.html|lineup-team\\.html|roles\\.html).*)",
+      "source": "/privacy",
+      "destination": "/privacy.html"
+    },
+    {
+      "source": "/((?!assets/|favicon\\.svg|favicon\\.ico|robots\\.txt|sitemap\\.xml|llms\\.txt|\\.well-known/|lineup\\.html|lineup-keynote\\.html|lineup-team\\.html|roles\\.html|privacy\\.html).*)",
       "destination": "/index.html"
     }
   ],

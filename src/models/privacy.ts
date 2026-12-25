@@ -5,12 +5,13 @@
 export const PRIVACY_PATH = '/privacy';
 
 /**
- * True until EAF approves the policy: the page says it is a draft, highlights
- * what EAF has to confirm, stays out of search, and nothing links to it.
+ * False since EAF approved the policy (Dec 24, 2026). True would mark the page
+ * as a draft, highlight what EAF has to confirm, keep it out of search, and
+ * remove every link to it.
  */
-export const PRIVACY_DRAFT = true;
+export const PRIVACY_DRAFT = false;
 
-export const PRIVACY_UPDATED = 'December 23, 2026';
+export const PRIVACY_UPDATED = 'December 24, 2026';
 
 /**
  * Where an account keeps its agreement to this version (auth user_metadata):
@@ -50,24 +51,24 @@ export const PRIVACY_SECTIONS: PrivacySection[] = [
     id: 'agree',
     title: 'Agreeing to this policy',
     points: [
-      { text: 'By using the website or app, you agree to this policy and to get the emails and notifications it describes. We say so when you sign in, and ask people with an account to agree in a pop-up before they go on. If you do not agree, please do not use them. You can delete your account at any time.' },
+      { text: 'By using the website or app, you agree to this policy and to get the emails and notifications it describes. We say so when you sign in, and in a pop-up that people with an account see once. If you do not agree, please do not use them. You can delete your account at any time.' },
     ],
   },
   {
     id: 'collect',
     title: 'Information we collect',
     points: [
-      { lead: 'All account holders', text: 'Name and email address. If you sign in with Google or LinkedIn, they send us these and may send your profile picture. We never see your password for them.' },
-      { lead: 'Students and spectators', text: 'School. Students also give their grade and may add a mobile number.' },
+      { lead: 'All account holders', text: 'Name and email address. If you sign in with Apple, Google or LinkedIn, they send us these and may send your profile picture. If you hide your email with Apple, we get a private address that forwards to you. We never see your password for them.' },
+      { lead: 'Students and spectators', text: 'School. Students also give their grade and may add a mobile number. 8th grade participants also give a parent or guardian’s name, mobile number and email.' },
       { lead: 'Volunteers and organizers', text: 'Mobile number and volunteer hours you log. Student volunteers also give their grade.' },
       { lead: 'Experts', text: 'Job title, organization, area of expertise, bio, headshot and feedback given after the Summit. A LinkedIn link and mobile number are optional.' },
       { lead: 'Your Summit activity', text: 'Tracks you pick, team and project, answers to track questions, and check-in time.' },
       { lead: 'Agreements and permissions', text: 'Your agreement to the Code of Conduct or Guest Expert Policy, and your media release choice (permission to use photos, videos and recordings of you).' },
       { lead: 'Account activity', text: 'A record of actions such as signing up, joining a track or changing your profile.' },
-      { lead: 'Bug reports and feedback', text: 'What you write, screenshots you add, your account and schedule, recent pages and errors, and your device and browser. We leave your phone number, school and grade out of the report details.' },
+      { lead: 'Bug reports and feedback', text: 'What you write, screenshots you add, your account and schedule, recent pages and errors, and your device and browser. We leave your phone number, school, grade and parent details out of the report details. Please hide anything personal in screenshots before you send them.' },
       { lead: 'Your phone', text: 'A notification address if you allow notifications. The app uses the camera only to scan check-in passes and opens only the photos you choose.' },
       { lead: 'Technical information', text: 'Our website and service providers receive basic connection details, such as your IP address and browser type, when you use the website or app.' },
-      { text: 'We collect this information from you as you use the website and app, and from Google or LinkedIn if you choose to sign in with them.' },
+      { text: 'We collect this information from you as you use the website and app, and from Apple, Google or LinkedIn if you choose to sign in with them.' },
     ],
   },
   {
@@ -76,7 +77,7 @@ export const PRIVACY_SECTIONS: PrivacySection[] = [
     points: [
       { text: 'Run your account, schedule, team, check-in and volunteer hours.' },
       { text: 'Send sign-in codes, Summit announcements, general emails, and emails and notifications about your account, tracks and schedule, and reach you on Summit day.' },
-      { text: 'Plan the Summit, fix problems and keep participants safe.' },
+      { text: 'Plan the Summit, fix problems and keep participants safe, including reaching an 8th grader’s parent or guardian about them.' },
       { text: 'Contact students and experts about future EAF programs and events.' },
       { text: 'We do not sell your information, show ads, or track you across other apps and websites.' },
     ],
@@ -85,7 +86,7 @@ export const PRIVACY_SECTIONS: PrivacySection[] = [
     id: 'see',
     title: 'Who can see your information',
     points: [
-      { lead: 'Organizers', text: 'Admins see account and sign-up information. Organizers and volunteers in charge of a track see the names, emails, answers and profile details (including school, grade and phone number) of people in that track.' },
+      { lead: 'Organizers', text: 'Admins see account and sign-up information. Organizers and volunteers in charge of a track see the names, emails, answers and profile details (including school, grade, phone number and any parent or guardian details) of people in that track.' },
       { lead: 'Volunteers', text: 'Volunteers see each other’s and organizers’ names and phone numbers to coordinate on the day.' },
       { lead: 'Your team', text: 'Teammates see your name and your shared project.' },
       { lead: 'The public', text: 'Once an expert is approved and picks a track, their name, title, organization, expertise, bio, headshot and any LinkedIn link are public. Student team leaders’ website profiles are also public. Other students’ profiles are not.' },
@@ -99,30 +100,22 @@ export const PRIVACY_SECTIONS: PrivacySection[] = [
     points: [
       { text: 'These companies handle information for us, or when you use their part of the website or app.' },
       { text: 'Supabase, Resend and Google (for Firebase and Google Workspace) store or process account information on our behalf. Their data protection terms limit how they may use it and require them to keep it secure. We require any provider that handles app users’ information for us to give it the same or equal protection described in this policy.' },
-      { text: 'When you use Google or LinkedIn sign-in, or donate through Zeffy, that company also handles your information under its own privacy policy.' },
+      { text: 'When you use Apple, Google or LinkedIn sign-in, or donate through Zeffy, that company also handles your information under its own privacy policy.' },
       { lead: 'Supabase', text: 'Stores accounts and Summit information.', href: 'https://supabase.com/privacy' },
       { lead: 'Vercel', text: 'Runs the website and receives basic connection details from visitors. Accounts are not stored there.', href: 'https://vercel.com/legal/privacy-notice' },
       { lead: 'Resend', text: 'Sends sign-in codes, Summit announcements, general emails, emails about your account, tracks and schedule, and bug report copies.', href: 'https://resend.com/legal/privacy-policy' },
       { lead: 'Google', text: 'Google sign-in, app notifications (Firebase), website fonts, private spreadsheets where organizers keep volunteer hours, and Google Workspace, where we keep student and expert contact information.', href: 'https://policies.google.com/privacy' },
-      { lead: 'Apple', text: 'Delivers notifications on iPhones.', href: 'https://www.apple.com/legal/privacy/' },
+      { lead: 'Apple', text: 'Apple sign-in in the iPhone and iPad app, and notifications on those devices.', href: 'https://www.apple.com/legal/privacy/' },
       { lead: 'LinkedIn', text: 'Sign-in for experts who choose it.', href: 'https://www.linkedin.com/legal/privacy-policy' },
       { lead: 'Zeffy', text: 'Handles donations to EAF. Stripe processes the payments. We never see your card details.', href: 'https://support.zeffy.com/legal-data-privacy-security' },
       { lead: 'Fontshare', text: 'Supplies a website font.', href: 'https://www.indiantypefoundry.com/privacy-policy' },
     ],
   },
   {
-    id: 'archie',
-    title: 'Archie, a future feature',
-    points: [
-      { text: 'We plan to add Archie, an AI helper that answers questions about the Summit. It is not available yet, and the website and app do not send your information to an AI company. The Archie character you may see during sign-up asks preset questions and does not use AI.' },
-      { text: 'Before Archie launches, we will update this policy to explain what information it uses and who receives it. The app will ask for your permission before you send your first question.' },
-    ],
-  },
-  {
     id: 'keep',
     title: 'How long we keep information',
     points: [
-      { text: 'We delete your information from the app before the start of the next academic year, if not sooner.', confirm: 'Nothing deletes old accounts on its own today, so who will do it, and by what date?' },
+      { text: 'We delete your information from the app before the start of the next academic year, if not sooner.' },
       { text: 'We keep contact information for students and experts in EAF’s Google Workspace for future outreach. It remains there after your app data or account is deleted. To have it removed, write to support@ehsacademics.org.' },
     ],
   },
@@ -132,7 +125,7 @@ export const PRIVACY_SECTIONS: PrivacySection[] = [
     points: [
       { lead: 'In the app or on the website', text: 'Sign in, open Profile and choose Delete account. It takes effect right away and cannot be undone. Your profile, check-in pass, track sign-ups, activity record, volunteer hours and expert headshot are deleted.' },
       { lead: 'By email', text: 'If you cannot sign in, write to support@ehsacademics.org from the address you signed up with and ask us to delete your account.' },
-      { text: 'Bug reports you sent and other pictures you uploaded can remain after your account is deleted. We delete them no later than 90 days after the Summit. Anything sent after that is deleted before the start of the next academic year. To have them deleted sooner, write to us.', confirm: 'Who will delete these by the 90-day date?' },
+      { text: 'Bug reports you sent and other pictures you uploaded can remain after your account is deleted. We delete them no later than 90 days after the Summit. Anything sent after that is deleted before the start of the next academic year. To have them deleted sooner, write to us.' },
     ],
   },
   {
@@ -140,7 +133,7 @@ export const PRIVACY_SECTIONS: PrivacySection[] = [
     title: 'Your choices and consent',
     points: [
       { lead: 'See or correct', text: 'View and change most information in Profile. For anything else, write to us.' },
-      { lead: 'Photos', text: 'To change your media release, write to us before the Summit. We will take down our own posts on request, but cannot retrieve material already shared with news media or copied by others.' },
+      { lead: 'Photos', text: 'You can change your media release at any time by writing to us. The change applies to future use. We will take down our own posts on request, but cannot retrieve material already shared with news media or copied by others.' },
       { lead: 'Notifications, camera and photos', text: 'Turn these off at any time in your phone’s settings.' },
       { lead: 'Essential emails', text: 'Summit announcements from the organizers, and emails about your own account, tracks and schedule, can hold important details about the day, so there is no switch for them. They stop when you delete your account. Sign-in codes and bug report copies are sent when you ask for them.' },
       { lead: 'General emails', text: 'We sometimes email everyone about other things, such as a new version of the app. Turn these off at any time in Profile or with the Unsubscribe link in each one.' },
@@ -151,15 +144,16 @@ export const PRIVACY_SECTIONS: PrivacySection[] = [
     id: 'children',
     title: 'Children and parents',
     points: [
-      { text: 'Accounts are for people 13 and older. A parent or guardian should use their own account to bring a younger spectator. If we learn that a child under 13 has made an account, we will delete it.', confirm: 'Sign-up doesn’t ask for age today, and spectators can be any age. EAF should decide the age rule with someone who knows US children’s privacy law (COPPA).' },
+      { text: 'Accounts are for people 13 and older. By agreeing to this policy or using an account, you confirm that you are 13 or older. A parent or guardian should use their own account to bring a younger spectator. If we learn that a child under 13 has made an account, we will delete it.' },
       { text: 'Parents and guardians may ask to see, correct or delete their child’s information by writing to us.' },
+      { text: 'If you are under 18, you can ask us to remove anything you posted by writing to support@ehsacademics.org. Removal does not ensure complete or comprehensive removal. Copies may remain in backups, or where others have copied or reposted it, or where law requires us to keep it.' },
     ],
   },
   {
     id: 'safe',
     title: 'Security',
     points: [
-      { text: 'Information travels over encrypted connections, and database rules limit what each account can read. No system is perfectly secure, so please tell us if you notice a problem.' },
+      { text: 'Information travels over encrypted connections, and database rules limit what each account can read. We use reasonable safeguards, but no system is perfectly secure and we cannot guarantee that information will never be accessed, lost or disclosed without authorization. Please tell us if you notice a problem.' },
       { text: 'The website saves small settings in your browser, such as staying signed in and light or dark mode. We do not use advertising or analytics cookies.' },
     ],
   },
@@ -174,7 +168,7 @@ export const PRIVACY_SECTIONS: PrivacySection[] = [
     id: 'contact',
     title: 'Contact us',
     points: [
-      { text: 'Emerald High School Academic Foundation (EAF), Dublin, California. Write to support@ehsacademics.org.' },
+      { text: 'Emerald High School Academic Foundation (EAF), 4101 Dublin Blvd, Ste F323, Dublin, CA 94568. Write to support@ehsacademics.org.' },
     ],
   },
 ];

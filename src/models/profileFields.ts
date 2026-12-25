@@ -2,6 +2,7 @@
 // SummitRoleX.onboardingFields (lib/models/user_profile.dart). Answers land in
 // profiles.details under each field's key, exactly like the app.
 // Website role names: 'attendee' is the app's parentSpectator.
+import { gradeLabel } from './metrics';
 import { matchTriValleySchool } from './schools';
 
 export interface ProfileField {
@@ -12,7 +13,7 @@ export interface ProfileField {
   helper?: string;
   /** More than one line, for a sentence-long answer. */
   multiline?: boolean;
-  type?: 'text' | 'tel' | 'digits';
+  type?: 'text' | 'tel' | 'digits' | 'email';
   /** The Tri-Valley school dropdown with an "Other" box. */
   schoolPicker?: boolean;
   /** A participant's grade: a dropdown of 8th to 12th grade, saved as "8" to "12". */
@@ -42,6 +43,40 @@ export const EXPERT_BIO_HINTS = [
   'I am a software developer who builds apps for local nonprofits',
   'I am a civil engineer who plans bike-friendly city streets',
 ];
+
+const PARENT_NOTE = 'Only Summit organizers and the volunteers running your tracks can see it.';
+
+/** Asked right after the grade when a participant is in 8th grade. */
+export const PARENT_FIELDS: ProfileField[] = [
+  { key: 'parent_name', label: "Parent or guardian's name", required: true, hint: 'Their full name', helper: PARENT_NOTE },
+  { key: 'parent_phone', label: "Parent or guardian's mobile number", required: true, hint: 'e.g. 9255550100', helper: PARENT_NOTE, type: 'tel' },
+  { key: 'parent_email', label: "Parent or guardian's email", required: true, hint: 'e.g. parent@example.com', helper: PARENT_NOTE, type: 'email' },
+];
+
+/** `fields`, plus the parent questions after the grade when the grade given is 8th. */
+export function askedFields(fields: ProfileField[], grade: string | undefined): ProfileField[] {
+  const at = fields.findIndex((f) => f.gradePicker);
+  if (at < 0 || gradeLabel(grade) !== '8') return fields;
+  return [...fields.slice(0, at + 1), ...PARENT_FIELDS, ...fields.slice(at + 1)];
+}
+
+/**
+ * The answers to save for the asked `fields`. Parent details left from when
+ * someone was in 8th grade are cleared once they are not asked for.
+ */
+export function answersToSave(fields: ProfileField[], answers: Record<string, string>): Record<string, string> {
+  const out = Object.fromEntries(fields.map((f) => [f.key, answers[f.key] ?? '']));
+  for (const { key } of PARENT_FIELDS) if (!(key in out) && answers[key]) out[key] = '';
+  return out;
+}
+
+/** Why a parent's number or email can't be right, or null. */
+export function parentProblem(field: ProfileField, value: string | undefined): string | null {
+  const v = (value ?? '').trim();
+  if (field.key === 'parent_phone' && v.length !== 10) return "Enter your parent or guardian's 10-digit mobile number.";
+  if (field.key === 'parent_email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return "Enter your parent or guardian's email address.";
+  return null;
+}
 
 /** The grade question for student volunteers and EAF ambassadors. */
 export const VOLUNTEER_GRADE_FIELD: ProfileField = {
