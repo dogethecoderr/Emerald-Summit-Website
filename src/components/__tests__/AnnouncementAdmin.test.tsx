@@ -44,7 +44,8 @@ vi.mock('../../services/announcements', async (importOriginal) => {
     })),
     removeAttachmentFile: vi.fn(async () => {}),
     fetchReview: vi.fn(async (draft: { title: string }) => ({
-      people: 118, emails: 104, subject: draft.title, html: '<p>Hi Maya,</p>',
+      people: 118, phones: 7, emails: 104, subject: draft.title, html: '<p>Hi Maya,</p>',
+      pushTitle: 'Priya Shah posted to everyone', pushBody: draft.title,
     })),
     sendAnnouncementTest: vi.fn(async () => 'me@x.org'),
   };
@@ -258,6 +259,8 @@ describe('AnnouncementComposer', () => {
     await userEvent.type(screen.getByLabelText('Message'), 'Main entrance.');
     await userEvent.click(screen.getByRole('button', { name: /^review$/i }));
     const frame = await screen.findByTitle('Email preview');
+    expect(screen.getByText(/7 people will get a phone notification/)).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'Push preview' })).toHaveTextContent('Priya Shah posted to everyone');
     expect(frame.getAttribute('srcdoc')).toContain('Hi Maya,');
     expect(frame.getAttribute('sandbox')).toBe('');
     await userEvent.click(screen.getByRole('button', { name: 'Email me a test' }));

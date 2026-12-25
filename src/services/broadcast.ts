@@ -34,6 +34,8 @@ export async function fetchBroadcastStatus(): Promise<BroadcastStatus> {
   return {
     emailCount: Number(res.email_count),
     pushEnabled: res.push_enabled === true,
+    pushCount: Number(res.push_count ?? 0),
+    bellCount: Number(res.bell_count ?? 0),
     history: ((res.history ?? []) as Record<string, unknown>[]).map(recordFrom),
   };
 }

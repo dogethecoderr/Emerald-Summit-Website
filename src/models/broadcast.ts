@@ -30,6 +30,9 @@ export interface BroadcastRecord {
 export interface BroadcastStatus {
   emailCount: number;
   pushEnabled: boolean;
+  /** Who gets a push on their phone, and who sees it in the bell. */
+  pushCount: number;
+  bellCount: number;
   history: BroadcastRecord[];
 }
 
@@ -66,7 +69,7 @@ export const peopleCount = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}
 export function recordSummary(r: BroadcastRecord): string {
   return [
     r.subject != null && `Emailed ${peopleCount(r.sent)}.`,
-    r.pushTitle != null && `Push to ${r.pushCount}.`,
+    r.pushTitle != null && `Push sent to ${peopleCount(r.pushCount ?? 0)}.`,
     r.waiting > 0 && `${r.waiting} still waiting.`,
     r.failed > 0 && `${r.failed} failed.`,
     r.unsure > 0 && `${r.unsure} may not have arrived.`,
@@ -136,7 +139,9 @@ export function previewDocument(rendered: string): string {
 /** The part of a push a phone shows: the first paragraph, up to 200 characters. */
 export function pushPreviewBody(body: string): string {
   const first = body.split(/\n\s*\n/).map((p) => p.trim()).find(Boolean) ?? '';
-  return first.length > 200 ? `${first.slice(0, 199).trimEnd()}…` : first;
+  // By whole characters, so an emoji is never cut in half.
+  const chars = Array.from(first);
+  return chars.length > 200 ? `${chars.slice(0, 199).join('').trimEnd()}…` : first;
 }
 
 /** What has to be typed out before a send: the subject, or a push's title. */

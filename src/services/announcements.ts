@@ -342,9 +342,12 @@ export function subscribeToAnnouncements(onChange: (change?: AnnouncementChange)
 /** What posting would do: who gets it, and the email they get. */
 export interface AnnouncementReview {
   people: number;
+  phones: number;
   emails: number;
   subject: string;
   html: string;
+  pushTitle: string;
+  pushBody: string;
 }
 
 const REVIEW_MESSAGES: Record<string, string> = {
@@ -376,13 +379,26 @@ async function announcementEmail(mode: 'preview' | 'test', draft: AnnouncementDr
   throw new Error(REVIEW_MESSAGES[code] ?? fallback);
 }
 
+/** A post that stays in this browser. */
+export const NOBODY: AnnouncementReview = {
+  people: 0, phones: 0, emails: 0, subject: '', html: '', pushTitle: '', pushBody: '',
+};
+
 export async function fetchReview(draft: AnnouncementDraft): Promise<AnnouncementReview> {
   // A post that stays in this browser reaches nobody.
-  if (!(await canPublishRemotely())) return { people: 0, emails: 0, subject: '', html: '' };
+  if (!(await canPublishRemotely())) return NOBODY;
   const failed = 'Could not check how many people this goes to';
   const res = await announcementEmail('preview', draft, failed);
   if (typeof res.people !== 'number' || typeof res.emails !== 'number') throw new Error(failed);
-  return { people: res.people, emails: res.emails, subject: String(res.subject ?? ''), html: String(res.html ?? '') };
+  return {
+    people: res.people,
+    phones: Number(res.phones ?? 0),
+    emails: res.emails,
+    subject: String(res.subject ?? ''),
+    html: String(res.html ?? ''),
+    pushTitle: String(res.push_title ?? ''),
+    pushBody: String(res.push_body ?? ''),
+  };
 }
 
 /** One copy of the email to the signed-in person's own address, which is returned. */

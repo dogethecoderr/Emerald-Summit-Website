@@ -17,6 +17,7 @@ import {
   uploadAttachment,
   removeAttachmentFile,
   fetchReview,
+  NOBODY,
   sendAnnouncementTest,
   type AnnouncementDraft,
   type AnnouncementReview,
@@ -25,6 +26,7 @@ import { peopleCount, previewDocument, typedOut } from '../models/broadcast';
 import { useAnnouncements } from '../context/AnnouncementsContext';
 import { useAuth } from '../context/AuthContext';
 import AttachmentPreview from './AttachmentPreview';
+import PushPreview from './PushPreview';
 import {
   Dialog,
   DialogContent,
@@ -74,8 +76,8 @@ function draftFrom(announcement: Announcement): AnnouncementDraft {
 /**
  * New post, like the app's announcement_compose_screen: subject, message,
  * audience (Everyone or a discipline), pin, photos and files. A new post goes
- * through a review first: how many people it emails, the email itself with a
- * test copy to yourself, and the post. One to Everyone also asks for its subject typed out. With [editing],
+ * through a review first: how many people it emails and pushes to, how both
+ * look (with a test email to yourself), and the post. One to Everyone also asks for its subject typed out. With [editing],
  * the author fixes the subject, message and files of a post they wrote; the
  * audience and pin stay as posted, and readers only see an "edited" label.
  */
@@ -191,7 +193,7 @@ export default function AnnouncementComposer({
     setReviewing(true);
     if (live) void loadReach();
     // A post that stays in this browser reaches nobody.
-    else setReach({ people: 0, emails: 0, subject: '', html: '' });
+    else setReach(NOBODY);
   };
 
   const sendTest = async () => {
@@ -278,10 +280,14 @@ export default function AnnouncementComposer({
                     {reach.emails === 0 ? 'This won’t email anyone' : `This will email ${peopleCount(reach.emails)}`}
                   </p>
                   {reach.people > 0 && (
-                    <p>
-                      {peopleCount(reach.people)} will see it in the app and on the website right away. Phone
-                      notifications go out at the same time and can&rsquo;t be taken back.
-                    </p>
+                    <>
+                      <p>
+                        {reach.phones === 0
+                          ? 'It won’t send a phone notification to anyone, because nobody it goes to has them set up yet.'
+                          : `${peopleCount(reach.phones)} will get a phone notification right away. That can’t be taken back.`}
+                      </p>
+                      <p>{peopleCount(reach.people)} will see it in the app and on the website.</p>
+                    </>
                   )}
                   {reach.emails > 0 && (
                     <p>
@@ -292,6 +298,13 @@ export default function AnnouncementComposer({
                 </div>
               )}
             </div>
+
+            {reach && reach.people > 0 && (
+              <section className="space-y-2">
+                <h3 className="text-sm font-semibold">The phone notification</h3>
+                <PushPreview title={reach.pushTitle} body={reach.pushBody} />
+              </section>
+            )}
 
             {reach && reach.emails > 0 && (
               <section className="space-y-2">

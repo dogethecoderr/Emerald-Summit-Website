@@ -8,6 +8,7 @@ import AppShell from '../components/AppShell';
 import PageHeader from '../components/PageHeader';
 import { AlertTriangle } from '@/components/icons';
 import { Button } from '@/components/ui/button';
+import PushPreview from '../components/PushPreview';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -17,28 +18,13 @@ import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '../context/AuthContext';
 import { useRequireRole } from '../hooks/useRequireProfile';
 import {
-  confirmText, draftBody, draftProblem, fillName, hasEmail, hasPush, peopleCount, previewDocument, pushPreviewBody,
+  confirmText, draftBody, draftProblem, fillName, hasEmail, hasPush, peopleCount, previewDocument,
   recordSummary, renderEmail, typedOut, type BroadcastChannel, type BroadcastDraft, type BroadcastRecord, type BroadcastStatus,
 } from '../models/broadcast';
 import { fetchBroadcastStatus, finishBroadcast, sendBroadcast, sendTestEmail } from '../services/broadcast';
 
 const EMPTY: BroadcastDraft = { channel: 'email', subject: '', html: '', pushTitle: '', pushBody: '' };
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
-
-function PushPreview({ title, body }: { title: string; body: string }) {
-  return (
-    <div className="flex max-w-sm items-center gap-3 rounded-2xl bg-muted p-3" aria-label="Push preview" role="group">
-      <img src="/favicon-dragon.png" alt="" className="h-10 w-10 rounded-lg" />
-      <div className="min-w-0 flex-1">
-        <div className="flex items-start gap-2">
-          <p className="line-clamp-2 min-w-0 flex-1 break-words text-sm font-semibold">{title.trim() || 'Title'}</p>
-          <span className="text-xs text-muted-foreground">now</span>
-        </div>
-        <p className="line-clamp-4 break-words text-sm">{pushPreviewBody(body) || 'Message'}</p>
-      </div>
-    </div>
-  );
-}
 
 function ConfirmDialog({ open, onOpenChange, what, label, text, onConfirm }: {
   open: boolean;
@@ -175,6 +161,7 @@ export default function SendNotificationPage() {
   };
 
   const people = peopleCount(status?.emailCount ?? 0);
+  const phones = peopleCount(status?.pushCount ?? 0);
   const pushBlocked = preview != null && hasPush(preview.channel) && !status?.pushEnabled;
 
   return (
@@ -197,7 +184,12 @@ export default function SendNotificationPage() {
         {status && preview && (
           <>
             {hasPush(preview.channel) && (
-              <PushPreview title={fillName(preview.pushTitle, name)} body={fillName(preview.pushBody, name)} />
+              <div className="space-y-2">
+                <PushPreview title={fillName(preview.pushTitle, name)} body={fillName(preview.pushBody, name)} />
+                <p className="text-sm text-muted-foreground">
+                  {phones} will get this on their phone. {peopleCount(status.bellCount)} will see it in their notifications.
+                </p>
+              </div>
             )}
             {hasEmail(preview.channel) && (
               <section className="overflow-hidden rounded-xl border border-border">
@@ -236,8 +228,8 @@ export default function SendNotificationPage() {
               onOpenChange={setConfirming}
               what={{
                 email: `This emails ${people} now.`,
-                push: 'This sends a push to everyone now.',
-                both: `This emails ${people} and sends a push to everyone now.`,
+                push: `This sends a push to ${phones} now.`,
+                both: `This emails ${people} and sends a push to ${phones} now.`,
               }[preview.channel]}
               label={hasEmail(preview.channel) ? 'subject' : 'title'}
               text={confirmText(preview)}
