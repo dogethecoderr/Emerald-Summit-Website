@@ -339,6 +339,58 @@ export function subscribeToAnnouncements(onChange: (change?: AnnouncementChange)
 // Writes
 // ---------------------------------------------------------------------------
 
+/** What posting would do: who gets it, and the email they get. */
+export interface AnnouncementReview {
+  people: number;
+  emails: number;
+  subject: string;
+  html: string;
+}
+
+const REVIEW_MESSAGES: Record<string, string> = {
+  not_allowed: 'You can’t post to that audience.',
+  not_signed_in: 'Sign in again to send this.',
+  test_account: 'Test accounts can’t send this. Use your own.',
+  email_not_configured: 'Email isn’t set up on the server.',
+};
+
+/**
+ * The announcement-email Edge Function (app repo). It counts people with the
+ * same rules as the real send and writes the email with the same code.
+ */
+async function announcementEmail(mode: 'preview' | 'test', draft: AnnouncementDraft, fallback: string) {
+  const { data, error } = await client().functions.invoke('announcement-email', {
+    body: {
+      mode,
+      title: draft.title.trim(),
+      body: draft.body.trim(),
+      discipline_id: draft.disciplineId ?? null,
+      attachments: draft.attachments.map((a) => ({ name: a.title, url: a.url })),
+    },
+  });
+  if (!error && data) return data as Record<string, unknown>;
+  const response = (error as { context?: unknown } | null)?.context;
+  const code = response instanceof Response
+    ? await response.json().then((b) => String(b?.error ?? ''), () => '')
+    : '';
+  throw new Error(REVIEW_MESSAGES[code] ?? fallback);
+}
+
+export async function fetchReview(draft: AnnouncementDraft): Promise<AnnouncementReview> {
+  // A post that stays in this browser reaches nobody.
+  if (!(await canPublishRemotely())) return { people: 0, emails: 0, subject: '', html: '' };
+  const failed = 'Could not check how many people this goes to';
+  const res = await announcementEmail('preview', draft, failed);
+  if (typeof res.people !== 'number' || typeof res.emails !== 'number') throw new Error(failed);
+  return { people: res.people, emails: res.emails, subject: String(res.subject ?? ''), html: String(res.html ?? '') };
+}
+
+/** One copy of the email to the signed-in person's own address, which is returned. */
+export async function sendAnnouncementTest(draft: AnnouncementDraft): Promise<string> {
+  const res = await announcementEmail('test', draft, 'Couldn’t send the test. Try again.');
+  return String(res.sent_to);
+}
+
 export async function createAnnouncement(
   draft: AnnouncementDraft,
   author: AnnouncementAuthor,

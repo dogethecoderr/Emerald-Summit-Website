@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import AnnouncementsPanel from '../AnnouncementsPanel';
 import AnnouncementComposer from '../AnnouncementComposer';
-import { removeAttachmentFile } from '../../services/announcements';
+import { fetchReview, removeAttachmentFile, sendAnnouncementTest } from '../../services/announcements';
 import type { Announcement } from '../../models/announcements';
 
 const create = vi.fn().mockResolvedValue(undefined);
@@ -43,6 +43,10 @@ vi.mock('../../services/announcements', async (importOriginal) => {
       bytes: file.size,
     })),
     removeAttachmentFile: vi.fn(async () => {}),
+    fetchReview: vi.fn(async (draft: { title: string }) => ({
+      people: 118, emails: 104, subject: draft.title, html: '<p>Hi Maya,</p>',
+    })),
+    sendAnnouncementTest: vi.fn(async () => 'me@x.org'),
   };
 });
 
@@ -159,7 +163,7 @@ describe('AnnouncementComposer', () => {
 
   test('requires a title and body before posting', async () => {
     render(<AnnouncementComposer open onOpenChange={vi.fn()} />);
-    const post = screen.getByRole('button', { name: /^post$/i });
+    const post = screen.getByRole('button', { name: /^review$/i });
     expect(post).toBeDisabled();
 
     await userEvent.type(screen.getByLabelText('Subject'), 'Track sign-ups close');
@@ -182,9 +186,10 @@ describe('AnnouncementComposer', () => {
 
     await screen.findByText('kickoff.png');
 
-    await userEvent.click(
-      screen.getByRole('button', { name: /^post$/i }),
-    );
+    await userEvent.click(screen.getByRole('button', { name: /^review$/i }));
+    await screen.findByText('This will email 104 people');
+    await userEvent.type(screen.getByLabelText('Type the subject to confirm'), 'photos are up');
+    await userEvent.click(screen.getByRole('button', { name: 'Post to everyone' }));
 
     await waitFor(() => expect(create).toHaveBeenCalled());
     const draft = create.mock.calls[0][0];
@@ -214,9 +219,50 @@ describe('AnnouncementComposer', () => {
     expect(screen.getByLabelText('Audience')).toHaveTextContent('BioSphere');
     await userEvent.type(screen.getByLabelText('Subject'), 'Lab coats');
     await userEvent.type(screen.getByLabelText('Message'), 'Bring one.');
-    await userEvent.click(screen.getByRole('button', { name: /^post$/i }));
+    await userEvent.click(screen.getByRole('button', { name: /^review$/i }));
+    await screen.findByText('This will email 104 people');
+    expect(fetchReview).toHaveBeenLastCalledWith(expect.objectContaining({ disciplineId: 'biosphere' }));
+    expect(screen.queryByLabelText('Type the subject to confirm')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Post to BioSphere' }));
     await waitFor(() => expect(create).toHaveBeenCalled());
     expect(create.mock.calls[0][0]).toMatchObject({ audience: 'BioSphere', disciplineId: 'biosphere' });
+  });
+
+  test('nothing posts to Everyone until the count is known and the subject is typed', async () => {
+    vi.mocked(fetchReview).mockRejectedValueOnce(new Error('offline'));
+    render(<AnnouncementComposer open onOpenChange={vi.fn()} />);
+    await userEvent.type(screen.getByLabelText('Subject'), 'Doors open at 9!');
+    await userEvent.type(screen.getByLabelText('Message'), 'Main entrance.');
+    await userEvent.click(screen.getByRole('button', { name: /^review$/i }));
+
+    const post = screen.getByRole('button', { name: 'Post to everyone' });
+    await screen.findByText(/check how many people/);
+    await userEvent.type(screen.getByLabelText('Type the subject to confirm'), 'doors open at 9');
+    expect(post).toBeDisabled();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await screen.findByText('This will email 104 people');
+    expect(screen.getByText(/118 people will see it/)).toBeTruthy();
+    expect(post).toBeEnabled();
+    await userEvent.type(screen.getByLabelText('Type the subject to confirm'), ' or so');
+    expect(post).toBeDisabled();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Keep editing' }));
+    expect(screen.getByLabelText('Message')).toHaveValue('Main entrance.');
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  test('the review shows the email, and a test goes to yourself without posting', async () => {
+    render(<AnnouncementComposer open onOpenChange={vi.fn()} />);
+    await userEvent.type(screen.getByLabelText('Subject'), 'Doors open at 9');
+    await userEvent.type(screen.getByLabelText('Message'), 'Main entrance.');
+    await userEvent.click(screen.getByRole('button', { name: /^review$/i }));
+    const frame = await screen.findByTitle('Email preview');
+    expect(frame.getAttribute('srcdoc')).toContain('Hi Maya,');
+    expect(frame.getAttribute('sandbox')).toBe('');
+    await userEvent.click(screen.getByRole('button', { name: 'Email me a test' }));
+    expect(sendAnnouncementTest).toHaveBeenCalledWith(expect.objectContaining({ title: 'Doors open at 9' }));
+    expect(create).not.toHaveBeenCalled();
   });
 
   test('editing fills in the post, keeps the audience, and saves only what can change', async () => {

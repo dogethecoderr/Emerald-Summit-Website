@@ -16,8 +16,12 @@ import {
 import {
   uploadAttachment,
   removeAttachmentFile,
+  fetchReview,
+  sendAnnouncementTest,
   type AnnouncementDraft,
+  type AnnouncementReview,
 } from '../services/announcements';
+import { peopleCount, previewDocument, typedOut } from '../models/broadcast';
 import { useAnnouncements } from '../context/AnnouncementsContext';
 import { useAuth } from '../context/AuthContext';
 import AttachmentPreview from './AttachmentPreview';
@@ -69,7 +73,9 @@ function draftFrom(announcement: Announcement): AnnouncementDraft {
 
 /**
  * New post, like the app's announcement_compose_screen: subject, message,
- * audience (Everyone or a discipline), pin, photos and files. With [editing],
+ * audience (Everyone or a discipline), pin, photos and files. A new post goes
+ * through a review first: how many people it emails, the email itself with a
+ * test copy to yourself, and the post. One to Everyone also asks for its subject typed out. With [editing],
  * the author fixes the subject, message and files of a post they wrote; the
  * audience and pin stay as posted, and readers only see an "edited" label.
  */
@@ -89,6 +95,13 @@ export default function AnnouncementComposer({
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(0);
   const [saving, setSaving] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
+  const [reach, setReach] = useState<AnnouncementReview | null>(null);
+  const [reachFailed, setReachFailed] = useState(false);
+  const [typed, setTyped] = useState('');
+  const [testing, setTesting] = useState(false);
+  // Only the latest count may show: the audience can change between two asks.
+  const reachRequest = useRef(0);
   const fileInput = useRef<HTMLInputElement>(null);
   // Nested drag events fire on every child; count them so leaving a child
   // doesn't clear the highlight while the pointer is still over the zone.
@@ -101,6 +114,7 @@ export default function AnnouncementComposer({
   useEffect(() => {
     if (!open) return;
     removedSaved.current = [];
+    setReviewing(false);
     setDraft(editing ? draftFrom(editing) : emptyDraft(audiences[0]));
   }, [open, editing]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -157,8 +171,44 @@ export default function AnnouncementComposer({
     changed &&
     !saving;
 
-  const handleSave = async () => {
+  const toEveryone = !draft.disciplineId;
+
+  const loadReach = async () => {
+    const request = ++reachRequest.current;
+    setReach(null);
+    setReachFailed(false);
+    try {
+      const counted = await fetchReview(draft);
+      if (request === reachRequest.current) setReach(counted);
+    } catch {
+      if (request === reachRequest.current) setReachFailed(true);
+    }
+  };
+
+  const openReview = () => {
     if (!canSave) return;
+    setTyped('');
+    setReviewing(true);
+    if (live) void loadReach();
+    // A post that stays in this browser reaches nobody.
+    else setReach({ people: 0, emails: 0, subject: '', html: '' });
+  };
+
+  const sendTest = async () => {
+    setTesting(true);
+    try {
+      toast.success(`Test sent to ${await sendAnnouncementTest(draft)}`);
+    } catch (err: any) {
+      toast.error(err?.message ?? 'Couldn’t send the test. Try again.');
+    } finally {
+      setTesting(false);
+    }
+  };
+
+  const canPost = canSave && reach !== null && (!toEveryone || typedOut(typed, draft.title));
+
+  const handleSave = async () => {
+    if (editing ? !canSave : !canPost) return;
     setSaving(true);
     try {
       if (editing) {
@@ -188,13 +238,15 @@ export default function AnnouncementComposer({
       <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-display">
-            {editing ? 'Edit announcement' : 'New announcement'}
+            {editing ? 'Edit announcement' : reviewing ? 'Review announcement' : 'New announcement'}
           </DialogTitle>
           <DialogDescription>
             {editing
               ? 'Readers see the new version in the same spot, marked "edited". Nobody gets a new notification.'
+              : reviewing
+                ? 'Check the wording and who gets it.'
               : live
-                ? 'Posts appear in Announcements straight away for the audience you pick.'
+                ? "You'll review the post and see how many people get it before it goes out."
                 : 'This post will stay in this browser.'}
           </DialogDescription>
         </DialogHeader>
@@ -210,6 +262,91 @@ export default function AnnouncementComposer({
           </div>
         )}
 
+        {reviewing ? (
+          <div className="space-y-4">
+            <div className="rounded-lg border border-border bg-secondary/40 p-4 text-sm" aria-live="polite">
+              {reachFailed ? (
+                <div className="flex items-center justify-between gap-3">
+                  <span>Couldn&rsquo;t check how many people this goes to.</span>
+                  <Button variant="outline" size="sm" onClick={() => void loadReach()}>Try again</Button>
+                </div>
+              ) : !reach ? (
+                <p>Checking how many people this goes to…</p>
+              ) : (
+                <div className="space-y-1.5">
+                  <p className="text-base font-semibold">
+                    {reach.emails === 0 ? 'This won’t email anyone' : `This will email ${peopleCount(reach.emails)}`}
+                  </p>
+                  {reach.people > 0 && (
+                    <p>
+                      {peopleCount(reach.people)} will see it in the app and on the website right away. Phone
+                      notifications go out at the same time and can&rsquo;t be taken back.
+                    </p>
+                  )}
+                  {reach.emails > 0 && (
+                    <p>
+                      The email goes out about 2 minutes after you post. Until then you can still{' '}
+                      {profile?.role === 'admin' ? 'edit or delete' : 'edit'} the post.
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {reach && reach.emails > 0 && (
+              <section className="space-y-2">
+                <h3 className="text-sm font-semibold">The email</h3>
+                <p className="break-words text-xs text-muted-foreground">
+                  Subject: {reach.subject}
+                  <br />
+                  Each person sees their own first name.
+                </p>
+                {/* An empty sandbox: no scripts, forms, new windows or access to this page. */}
+                <iframe
+                  title="Email preview"
+                  sandbox=""
+                  srcDoc={previewDocument(reach.html)}
+                  className="block h-[45vh] min-h-[300px] w-full rounded-lg border border-border bg-white"
+                />
+                <Button variant="outline" size="sm" disabled={testing} onClick={() => void sendTest()}>
+                  {testing ? 'Sending a test…' : 'Email me a test'}
+                </Button>
+                <h3 className="pt-2 text-sm font-semibold">In the app and on the website</h3>
+              </section>
+            )}
+
+            <article className="space-y-2">
+              <h3 className="break-words font-display text-xl">{draft.title.trim()}</h3>
+              <p className="text-xs text-muted-foreground">
+                To {toEveryone ? 'everyone' : draft.audience}{draft.pinned ? ' · Pinned to top' : ''}
+              </p>
+              <p className="whitespace-pre-wrap break-words text-sm">{draft.body.trim()}</p>
+              {draft.attachments.map((a) => (
+                <div key={a.id} className="flex items-center gap-3">
+                  <AttachmentPreview attachment={a} size="thumb" />
+                  <span className="min-w-0 truncate text-[13px]">{a.title}</span>
+                </div>
+              ))}
+            </article>
+
+            {toEveryone && (
+              <div className="space-y-1.5">
+                <Label htmlFor="announcement-confirm">Type the subject to confirm</Label>
+                <p id="announcement-confirm-text" className="select-none break-words text-sm font-semibold">
+                  {draft.title.trim()}
+                </p>
+                <Input
+                  id="announcement-confirm"
+                  aria-describedby="announcement-confirm-text"
+                  value={typed}
+                  autoComplete="off"
+                  onChange={(e) => setTyped(e.target.value)}
+                  onPaste={(e) => e.preventDefault()}
+                />
+              </div>
+            )}
+          </div>
+        ) : (
         <div className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="announcement-title">Subject</Label>
@@ -368,15 +505,28 @@ export default function AnnouncementComposer({
             )}
           </div>
         </div>
+        )}
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button onClick={handleSave} disabled={!canSave}>
-            {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-            {editing ? 'Save changes' : 'Post'}
-          </Button>
+          {reviewing ? (
+            <Button variant="outline" onClick={() => setReviewing(false)} disabled={saving}>
+              Keep editing
+            </Button>
+          ) : (
+            <Button variant="outline" onClick={() => onOpenChange(false)}>
+              Cancel
+            </Button>
+          )}
+          {editing || reviewing ? (
+            <Button onClick={handleSave} disabled={editing ? !canSave : !canPost}>
+              {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+              {editing ? 'Save changes' : `Post to ${toEveryone ? 'everyone' : draft.audience}`}
+            </Button>
+          ) : (
+            <Button onClick={openReview} disabled={!canSave}>
+              Review
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>
