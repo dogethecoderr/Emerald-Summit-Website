@@ -96,7 +96,7 @@ export default function WelcomePage() {
   const touch = useIsTouchScreen();
 
   usePageMeta({
-    title: 'Emerald Summit 2027',
+    title: 'Emerald Summit 2027 | Emerald High School, Dublin CA',
     description: `${SUMMIT_ABOUT} ${SUMMIT_DATE_LABEL}, ${SUMMIT_HOURS}, ${VENUE}. Free to attend.`,
     path: '/',
   });
