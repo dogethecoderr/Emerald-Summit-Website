@@ -131,6 +131,10 @@ export default function WelcomePage() {
       },
       offers: {
         '@type': 'Offer',
+        // The homepage, not /login: robots.txt keeps Google out of /login.
+        url: 'https://emerald-summit.vercel.app/',
+        // When registration opened.
+        validFrom: '2026-11-21T05:00:00-08:00',
         price: '0',
         priceCurrency: 'USD',
         availability: 'https://schema.org/InStock',

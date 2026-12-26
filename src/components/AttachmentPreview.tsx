@@ -75,12 +75,12 @@ export function AttachmentBlock({
 
   if (type === 'Image') {
     return (
-      <a href={url} target="_blank" rel="noreferrer" className="block">
+      <a href={url} target="_blank" rel="noreferrer" className="block w-fit max-w-full">
         <img
           src={url}
           alt={title}
           loading="lazy"
-          className="max-h-[420px] w-full rounded-lg border border-border/60 object-cover transition-opacity hover:opacity-90"
+          className="max-h-[560px] max-w-full rounded-lg border border-border/60 transition-opacity hover:opacity-90"
         />
       </a>
     );
