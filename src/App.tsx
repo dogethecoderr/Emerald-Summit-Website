@@ -71,10 +71,10 @@ export default function App() {
           <Route path={PAST_SUMMITS_PATH} element={<PastSummitsPage />} />
           {/* A draft until EAF approves it (src/models/privacy.ts). */}
           <Route path={PRIVACY_PATH} element={<PrivacyPage />} />
-          {/* The page's old address (until Nov 25, 2026). */}
+          {/* The page's old addresses (until Nov 25 and Dec 26, 2026). */}
           <Route path="/keynote-and-team" element={<Navigate to={LINEUP_PATHS.keynote} replace />} />
+          <Route path="/lineup/keynote" element={<Navigate to={LINEUP_PATHS.keynote} replace />} />
           {/* Short links to share (also reached from emeraldsummit27.ehsacademics.org). /disciplines is one too, signed out (VersesPage). */}
-          <Route path="/keynote" element={<Navigate to={LINEUP_PATHS.keynote} replace />} />
           <Route path="/calendar" element={<ToLandingDisciplines view="calendar" />} />
           <Route path="/experts" element={<Navigate to={LINEUP_PATHS.experts} state={{ scrollTo: 'experts' }} replace />} />
           <Route path="/home" element={<HomePage />} />

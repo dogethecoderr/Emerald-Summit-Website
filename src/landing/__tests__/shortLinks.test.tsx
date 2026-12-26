@@ -31,8 +31,8 @@ const at = (page: string, search: string, state: object) => screen.findByText(JS
 
 beforeEach(() => { auth.session = null; });
 
-test('/keynote opens the Keynote page', async () => {
-  open('/keynote');
+test.each(['/keynote', '/lineup/keynote', '/keynote-and-team'])('%s opens the Keynote page', async (path) => {
+  open(path);
   await screen.findByText(JSON.stringify({ page: 'keynote', search: '', state: null }));
 });
 

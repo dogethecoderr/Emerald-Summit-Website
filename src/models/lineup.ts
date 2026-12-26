@@ -4,7 +4,7 @@
 export type LineupId = 'keynote' | 'sponsors' | 'experts' | 'team';
 
 export const LINEUP_PATHS: Record<LineupId, string> = {
-  keynote: '/lineup/keynote',
+  keynote: '/keynote',
   sponsors: '/lineup',
   experts: '/lineup',
   team: '/lineup/team',

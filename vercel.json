@@ -1,11 +1,18 @@
 {
+  "redirects": [
+    {
+      "source": "/lineup/keynote",
+      "destination": "/keynote",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/lineup",
       "destination": "/lineup.html"
     },
     {
-      "source": "/lineup/keynote",
+      "source": "/keynote",
       "destination": "/lineup-keynote.html"
     },
     {

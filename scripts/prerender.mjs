@@ -25,7 +25,7 @@ import { chromium } from 'playwright';
 const ROUTES = [
   { path: '/', out: 'index.html', wait: 'text=Get started' },
   { path: '/lineup', out: 'lineup.html', wait: '#sponsors-title' },
-  { path: '/lineup/keynote', out: 'lineup-keynote.html', wait: '#keynote-title' },
+  { path: '/keynote', out: 'lineup-keynote.html', wait: '#keynote-title' },
   { path: '/lineup/team', out: 'lineup-team.html', wait: '#team-title' },
   { path: '/roles', out: 'roles.html', wait: 'text=Attending the Summit' },
   { path: '/privacy', out: 'privacy.html', wait: '#contact-title' },
