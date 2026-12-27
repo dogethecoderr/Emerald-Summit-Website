@@ -8,15 +8,16 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Info, Loader2, Mail, XCircle } from '@/components/icons';
+import { Info, Loader2, XCircle } from '@/components/icons';
 import { Input } from '@/components/ui/input';
 import AppleSignInButton from '../components/AppleSignInButton';
-import ArchieSays from '../components/ArchieSays';
-import { AUTH_BUTTON_GO, AUTH_BUTTON_PLAIN } from '../components/authButton';
+import { AUTH_BUTTON_GO } from '../components/authButton';
 import BackButton from '../components/BackButton';
 import BrandMark from '../components/BrandMark';
 import ChangeRolePanel from '../components/ChangeRolePanel';
+import EafLogo from '../components/EafLogo';
 import GoogleSignInButton from '../components/GoogleSignInButton';
+import SummitLogo from '../components/SummitLogo';
 import ThemeToggle from '../components/ThemeToggle';
 import { useAuth } from '../context/AuthContext';
 import { isValidEmail } from '../lib/email';
@@ -36,10 +37,20 @@ import {
 } from '../services/auth';
 
 /** `password` is for test accounts, which type a shared password instead of a code. */
-type Step = 'choose' | 'email' | 'code' | 'password';
+type Step = 'choose' | 'code' | 'password';
 
 const INPUT = 'h-14 rounded-[16px] border-2 bg-card text-lg';
 const QUIET = 'mx-auto block py-1.5 text-sm font-semibold text-muted-foreground underline-offset-4 hover:text-foreground hover:underline disabled:opacity-60';
+
+/** The Summit's logo and the foundation's, side by side. */
+function LoginLogos({ className = '' }: { className?: string }) {
+  return (
+    <div className={`flex items-center justify-center gap-5 ${className}`}>
+      <SummitLogo className="h-24 w-24 sm:h-28 sm:w-28" />
+      <span className="h-24 w-24 overflow-hidden rounded-full bg-white p-1 sm:h-28 sm:w-28"><EafLogo alt="EHS Academic Foundation" /></span>
+    </div>
+  );
+}
 
 export default function LoginPage() {
   const { role: roleName } = useParams();
@@ -92,8 +103,13 @@ export default function LoginPage() {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    if (step === 'choose' && !isValidEmail(address)) {
+      toast.error('Enter a valid email address.');
+      field.current?.focus();
+      return;
+    }
     void run(async () => {
-      if (step === 'email') {
+      if (step === 'choose') {
         if (await isTestAccount(address)) return setStep('password');
         await sendSignInCode(address);
         setStep('code');
@@ -117,7 +133,7 @@ export default function LoginPage() {
     if (step === 'choose') return navigate(signedIn ? '/home' : '/');
     setCode('');
     setPassword('');
-    setStep(step === 'email' ? 'choose' : 'email');
+    setStep('choose');
   };
 
   // Sent here from a track's Add to my day, or from Pick your tracks.
@@ -128,7 +144,7 @@ export default function LoginPage() {
 
   // Organizers and test accounts use email, so their link keeps it even if codes are switched off.
   const offerEmail = isEmailCodeSignInEnabled || role?.name === 'admin';
-  const ready = step === 'email' ? isValidEmail(address) : step === 'code' ? code.length >= 6 : password !== '';
+  const ready = step === 'code' ? code.length >= 6 : password !== '';
 
   return (
     <main className="relative flex min-h-svh flex-col bg-background px-5 pb-8 pt-5 sm:px-8 sm:pt-8">
@@ -152,7 +168,7 @@ export default function LoginPage() {
           </>
         ) : step === 'choose' ? (
           <>
-            <ArchieSays big text="Hi, I’m Archie!" />
+            <LoginLogos className="auth-pop" />
             <h1 className="auth-pop mt-5 text-center font-display text-[32px] font-bold leading-tight tracking-tight sm:text-4xl" style={{ animationDelay: '80ms' }}>
               Welcome to the Summit
             </h1>
@@ -172,32 +188,38 @@ export default function LoginPage() {
               <div className="auth-pop empty:hidden" style={{ animationDelay: '250ms' }}>
                 <AppleSignInButton disabled={busy} onStart={clearSignInError} onSignedIn={goHome} />
               </div>
-              {offerEmail && (
-                <button type="button" className={`auth-pop ${AUTH_BUTTON_PLAIN}`} style={{ animationDelay: '310ms' }} onClick={() => { clearSignInError(); setStep('email'); }}>
-                  <Mail className="h-5 w-5" />
-                  Continue with email
-                </button>
-              )}
             </div>
+            {offerEmail && (
+              <form onSubmit={submit} noValidate className="auth-pop" style={{ animationDelay: '310ms' }}>
+                <div className="my-5 flex items-center gap-3 text-sm font-medium text-muted-foreground">
+                  <span className="h-0.5 flex-1 rounded-full bg-border" />
+                  or
+                  <span className="h-0.5 flex-1 rounded-full bg-border" />
+                </div>
+                <Input ref={field} aria-label="Email" type="email" inputMode="email" autoComplete="email" placeholder="Your email" value={email} disabled={busy} onChange={(e) => setEmail(e.target.value)} className={INPUT} />
+                <button type="submit" disabled={!isSupabaseConfigured || busy} className={`mt-3 ${AUTH_BUTTON_GO}`}>
+                  {busy ? <Loader2 className="h-5 w-5 animate-spin" aria-label="One moment" /> : 'Continue with email'}
+                </button>
+              </form>
+            )}
           </>
         ) : (
           <form key={step} onSubmit={submit} noValidate className="auth-slide">
-            <ArchieSays
-              text={step === 'email' ? 'What’s your email? I’ll send you a code, so there’s no password.'
-                : step === 'code' ? 'Check your email! Type the code I just sent you.'
-                : 'That’s a test account. What’s the password?'}
-            />
-            <div className="mt-2">
-              {step === 'email' && (
-                <Input ref={field} aria-label="Email" type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" value={email} disabled={busy} onChange={(e) => setEmail(e.target.value)} className={INPUT} />
-              )}
+            <LoginLogos />
+            <h1 className="mt-5 text-center font-display text-[32px] font-bold leading-tight tracking-tight sm:text-4xl">
+              {step === 'code' ? 'Check your email' : 'Test account'}
+            </h1>
+            <p role="status" className="mt-2 break-words text-center text-[15px] text-muted-foreground">
+              {step === 'code' ? 'Type the code we sent to ' : 'Type the password for '}
+              <span className="font-semibold text-foreground">{address}</span>
+            </p>
+            <div className="mt-6">
               {step === 'code' && (
                 <Input ref={field} aria-label="Sign-in code" inputMode="numeric" autoComplete="one-time-code" maxLength={10} value={code} disabled={busy} onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, ''))} className={`${INPUT} text-center text-2xl font-bold tracking-[0.3em]`} />
               )}
               {step === 'password' && (
                 <Input ref={field} aria-label="Password" type="password" autoComplete="current-password" value={password} disabled={busy} onChange={(e) => setPassword(e.target.value)} className={INPUT} />
               )}
-              {step !== 'email' && <p role="status" className="mt-2.5 text-center text-sm text-muted-foreground">{step === 'code' ? 'Sent to ' : ''}{address}</p>}
             </div>
             <button type="submit" disabled={!isSupabaseConfigured || !ready || busy} className={`mt-5 ${AUTH_BUTTON_GO}`}>
               {busy ? <Loader2 className="h-5 w-5 animate-spin" aria-label="One moment" /> : 'Continue'}
@@ -217,9 +239,12 @@ export default function LoginPage() {
         )}
       </div>
 
-      <div className="flex justify-center">
-        <BrandMark logoClassName="h-9 w-9" />
-      </div>
+      {/* The sign-in steps have both logos at the top. */}
+      {changing && (
+        <div className="flex justify-center">
+          <BrandMark logoClassName="h-9 w-9" />
+        </div>
+      )}
     </main>
   );
 }

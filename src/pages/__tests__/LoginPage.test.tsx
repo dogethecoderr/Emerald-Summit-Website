@@ -54,9 +54,8 @@ const open = (path = '/login') => render(
 );
 const go = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('button', { name: 'Continue' }));
 async function typeEmail(user: ReturnType<typeof userEvent.setup>, email: string) {
-  await user.click(screen.getByRole('button', { name: 'Continue with email' }));
   await user.type(screen.getByLabelText('Email'), email);
-  await go(user);
+  await user.click(screen.getByRole('button', { name: 'Continue with email' }));
 }
 
 test.each(['/login', '/login/expert', '/login/admin'])('%s asks only how to sign in: no role, no sign in or sign up, no LinkedIn', async (path) => {
@@ -66,7 +65,11 @@ test.each(['/login', '/login/expert', '/login/admin'])('%s asks only how to sign
   expect(screen.getByRole('button', { name: 'Continue with Apple' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Continue with email' })).toBeInTheDocument();
   expect(screen.queryByText(/LinkedIn|Sign up|Participant|Expert|Organizer/)).toBeNull();
-  expect(screen.queryByLabelText('Email')).toBeNull();
+  // The email box is right here, not on a step of its own.
+  expect(screen.getByLabelText('Email')).toBeInTheDocument();
+  expect(screen.getByAltText('Emerald Summit')).toBeInTheDocument();
+  expect(screen.getByAltText('EHS Academic Foundation')).toBeInTheDocument();
+  expect(screen.queryByAltText('Archie')).toBeNull();
 });
 
 test('an emailed code signs in and goes on to Home, new account or not', async () => {
@@ -75,7 +78,7 @@ test('an emailed code signs in and goes on to Home, new account or not', async (
   await typeEmail(user, 'Maya@Example.com');
   expect(auth.send).toHaveBeenCalledWith('maya@example.com');
   expect(auth.verify).not.toHaveBeenCalled();
-  expect(screen.getByText('Sent to maya@example.com')).toBeInTheDocument();
+  expect(screen.getByRole('status')).toHaveTextContent('Type the code we sent to maya@example.com');
   expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
   await user.type(screen.getByLabelText('Sign-in code'), '123456');
   await go(user);
@@ -91,10 +94,18 @@ test('Back goes one step at a time and keeps the email; a new code can be sent',
   expect(auth.send).toHaveBeenCalledTimes(2);
   await user.click(screen.getByRole('button', { name: 'Back' }));
   expect(screen.getByLabelText('Email')).toHaveValue('maya@example.com');
-  await user.click(screen.getByRole('button', { name: 'Back' }));
   expect(screen.getByRole('button', { name: 'Continue with email' })).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Back' }));
   expect(screen.getByText('Landing page')).toBeInTheDocument();
+});
+
+test('a mistyped email is not sent a code', async () => {
+  const user = userEvent.setup();
+  open();
+  await typeEmail(user, 'maya@');
+  expect(auth.isTest).not.toHaveBeenCalled();
+  expect(auth.send).not.toHaveBeenCalled();
+  expect(screen.getByLabelText('Email')).toHaveFocus();
 });
 
 test('a test account types the shared password instead of getting a code', async () => {

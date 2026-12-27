@@ -6,11 +6,11 @@ export const EAF_HOME_URL = 'https://www.ehsacademics.org/home';
  * Fellowship"). Cropped from the foundation's artwork to a 512px square on
  * white, at public/brand/eaf-logo.png; show it inside a white circle.
  */
-export default function EafLogo() {
+export default function EafLogo({ alt = '' }: { /** Only where the name is not written beside it. */ alt?: string }) {
   return (
     <img
       src="/brand/eaf-logo.png"
-      alt=""
+      alt={alt}
       draggable={false}
       className="block h-full w-full object-contain"
     />
