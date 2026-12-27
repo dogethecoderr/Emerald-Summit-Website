@@ -77,8 +77,8 @@ export const CHAPTERS: Chapter[] = [
     stop: 'opens',
     year: '2024',
     when: 'August 2024',
-    title: 'A new school, and a foundation',
-    text: 'Emerald High opened with one tower and a gym. In that first year, parents started the Emerald High School Academic Foundation (EAF), and by spring it had a Summit.',
+    title: 'A new campus, and a foundation',
+    text: 'Emerald High opened its new campus with one tower and a gym. The Emerald High School Academic Foundation (EAF) began that same school year, and by spring it had a Summit.',
   },
   {
     stop: 'arrive25',
