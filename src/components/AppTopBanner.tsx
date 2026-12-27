@@ -4,7 +4,6 @@ import { X } from '@/components/icons';
 import { currentPlatform } from '@/lib/device';
 import { APP_STORE_URL, PLAY_STORE_URL, storeUrlFor } from '@/lib/appStores';
 import { APP_PATH } from '@/models/app';
-import { cn } from '@/lib/utils';
 
 // The bar at the very top of the website that says the app is out. It's part
 // of the page (it scrolls away with it), not a popup. The X closes it for the
@@ -41,13 +40,13 @@ export default function AppTopBanner() {
   if (closed || pathname === APP_PATH || !(APP_STORE_URL || PLAY_STORE_URL)) return null;
 
   const store = storeUrlFor(platform);
-  const button = 'app-bar__get shrink-0 rounded-full bg-white font-semibold text-emerald-deep transition-colors hover:bg-mist';
+  const button = 'shrink-0 rounded-full bg-white px-4 py-1.5 text-[13px] font-semibold text-emerald-deep transition-colors hover:bg-mist';
   return (
     <aside className="app-bar" aria-label="The Emerald Summit app">
-      <img src="/apple-touch-icon-dragon.png" alt="" width={40} height={40} className="h-8 w-8 shrink-0 rounded-lg sm:h-10 sm:w-10" />
-      <p className="app-bar__text min-w-0 leading-tight">
-        <strong className="font-semibold">The Summit app is here.</strong>{' '}
-        <span className={cn('text-white/90', store ? 'app-bar__extra' : platform !== 'android' && 'app-bar__long')}>
+      <img src="/apple-touch-icon-dragon.png" alt="" width={28} height={28} className="h-7 w-7 shrink-0 rounded-md" />
+      <p className="min-w-0 text-[13px] leading-tight sm:text-sm">
+        <strong className="font-semibold max-sm:block">The Summit app is here.</strong>{' '}
+        <span className="text-white/90">
           {store ? 'Notifications and QR pass.' : platform === 'android' ? 'On iPhone now, Android soon.' : 'Download it free on iPhone and iPad.'}
         </span>
       </p>
@@ -65,7 +64,7 @@ export default function AppTopBanner() {
           setClosed(true);
         }}
       >
-        <X className="h-5 w-5" />
+        <X className="h-4 w-4" />
       </button>
     </aside>
   );

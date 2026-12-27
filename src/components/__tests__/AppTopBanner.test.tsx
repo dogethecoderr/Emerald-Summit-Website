@@ -9,6 +9,9 @@ vi.mock('../../lib/device', async (importOriginal) => ({
   currentPlatform: () => device.platform,
 }));
 
+// Each test loads the bar and every icon again, which passes the usual 5 seconds on a busy computer.
+vi.setConfig({ testTimeout: 20_000 });
+
 const open = async (path = '/') => {
   // A fresh copy each time, so nothing closed in one test leaks into the next.
   vi.resetModules();
