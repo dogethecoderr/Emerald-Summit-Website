@@ -18,7 +18,8 @@ import { useRequireProfile } from '../hooks/useRequireProfile';
 import { useAuth } from '../context/AuthContext';
 import { roleByName, roleLabelFor, SUPPORT_EMAIL, USER_ROLES } from '../models/roles';
 import { APP_PATH } from '../models/app';
-import { deleteMyAccount, saveProfileDetails, signOut, type Profile } from '../services/auth';
+import { FUTURE_PROGRAMS_CHOICE } from '../models/privacy';
+import { deleteMyAccount, isStudentOrExpert, saveProfileDetails, signOut, type Profile } from '../services/auth';
 import { saveEmailUpdates } from '../services/emailUpdates';
 import { answersToSave, askedFields, formFields, parentProblem } from '../models/profileFields';
 import ProfileFieldInput from '../components/ProfileFieldInput';
@@ -319,8 +320,9 @@ function ProfileHub({ profile }: { profile: Profile }) {
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
         email={profile.email ?? ''}
-        onDelete={async () => {
-          await deleteMyAccount();
+        askFuturePrograms={FUTURE_PROGRAMS_CHOICE && isStudentOrExpert(profile)}
+        onDelete={async (futurePrograms) => {
+          await deleteMyAccount(futurePrograms);
           toast.success('Your account was deleted.');
           navigate('/home', { replace: true });
         }}

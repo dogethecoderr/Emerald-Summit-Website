@@ -6,18 +6,23 @@ import { useState } from 'react';
 import { Loader2 } from '@/components/icons';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { FUTURE_PROGRAMS_LABEL } from '../models/privacy';
 
-export default function DeleteAccountDialog({ open, onOpenChange, email, onDelete }: {
+export default function DeleteAccountDialog({ open, onOpenChange, email, askFuturePrograms = false, onDelete }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   email: string;
+  /** Asks whether EAF may keep their contact details for future programs. */
+  askFuturePrograms?: boolean;
   /** Deletes the account; throws with a message to show if it can't. */
-  onDelete: () => Promise<void>;
+  onDelete: (futurePrograms: boolean) => Promise<void>;
 }) {
   const [step, setStep] = useState<'warn' | 'confirm'>('warn');
   const [typed, setTyped] = useState('');
+  const [futurePrograms, setFuturePrograms] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const matches = typed.trim().toLowerCase() === email.trim().toLowerCase() && email.trim() !== '';
@@ -27,6 +32,7 @@ export default function DeleteAccountDialog({ open, onOpenChange, email, onDelet
     if (!next) {
       setStep('warn');
       setTyped('');
+      setFuturePrograms(false);
       setError(null);
     }
     onOpenChange(next);
@@ -37,7 +43,7 @@ export default function DeleteAccountDialog({ open, onOpenChange, email, onDelet
     setDeleting(true);
     setError(null);
     try {
-      await onDelete();
+      await onDelete(futurePrograms);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setDeleting(false);
@@ -61,6 +67,17 @@ export default function DeleteAccountDialog({ open, onOpenChange, email, onDelet
               <li>You are taken off every track on your day and any team you are on.</li>
               <li>To come back, you'd sign up again from the start.</li>
             </ul>
+            {askFuturePrograms && (
+              <label className="flex cursor-pointer items-start gap-3 text-sm">
+                <Checkbox
+                  checked={futurePrograms}
+                  onCheckedChange={(v) => setFuturePrograms(v === true)}
+                  className="mt-0.5"
+                  aria-label={FUTURE_PROGRAMS_LABEL}
+                />
+                <span>{FUTURE_PROGRAMS_LABEL}</span>
+              </label>
+            )}
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <Button type="button" variant="outline" onClick={() => close(false)}>Cancel</Button>
               <Button type="button" variant="destructive" onClick={() => setStep('confirm')}>Yes, delete my account</Button>

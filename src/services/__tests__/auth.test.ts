@@ -255,6 +255,20 @@ describe('deleting an account', () => {
     expect(removed).toBeLessThan(signedOut);
   });
 
+  test('says so when they want EAF to keep their contact details', async () => {
+    db.session = { user: { id: 'user-1' } };
+    await auth.deleteMyAccount(true);
+    expect(backend.rpc).toHaveBeenCalledWith('delete_my_account', { p_future_programs: true });
+  });
+
+  test('only students and experts are on the contact list', () => {
+    expect(auth.isStudentOrExpert({ role: 'participant' })).toBe(true);
+    expect(auth.isStudentOrExpert({ role: 'expert', details: {} })).toBe(true);
+    expect(auth.isStudentOrExpert({ role: 'volunteer', details: { grade: '11' } })).toBe(true);
+    expect(auth.isStudentOrExpert({ role: 'volunteer', details: { grade: ' ' } })).toBe(false);
+    expect(auth.isStudentOrExpert({ role: 'parentSpectator' })).toBe(false);
+  });
+
   test('keeps the headshot when the account could not be deleted', async () => {
     db.session = { user: { id: 'user-1' } };
     backend.rpc.mockResolvedValueOnce({ data: null, error: { code: '23503' } });

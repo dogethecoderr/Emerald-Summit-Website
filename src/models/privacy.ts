@@ -21,6 +21,19 @@ export const PRIVACY_UPDATED = 'December 24, 2026';
  */
 export const PRIVACY_AGREEMENT_KEY = 'privacy_agreed_2026_12_23';
 
+/**
+ * Whether Delete account asks students and experts if EAF may keep their
+ * contact details for future programs, and the policy says so. Off until EAF
+ * approves the new wording below. To turn it on: run the app repo's
+ * supabase/delete_my_account.sql and deploy its deleted-account-email function
+ * first, then set this to true, put the day it goes live in PRIVACY_UPDATED,
+ * and turn on kFutureProgramsChoice in the app (lib/models/people.dart).
+ */
+export const FUTURE_PROGRAMS_CHOICE: boolean = false;
+/** The box in Delete account; the app has the same words (futureProgramsLabel). */
+export const FUTURE_PROGRAMS_LABEL =
+  "I'm interested in future EAF programs. Keep my name and contact details so EAF can reach me.";
+
 export interface PrivacyPoint {
   lead?: string;
   text: string;
@@ -103,7 +116,7 @@ export const PRIVACY_SECTIONS: PrivacySection[] = [
       { text: 'When you use Apple, Google or LinkedIn sign-in, or donate through Zeffy, that company also handles your information under its own privacy policy.' },
       { lead: 'Supabase', text: 'Stores accounts and Summit information.', href: 'https://supabase.com/privacy' },
       { lead: 'Vercel', text: 'Runs the website and receives basic connection details from visitors. Accounts are not stored there.', href: 'https://vercel.com/legal/privacy-notice' },
-      { lead: 'Resend', text: 'Sends sign-in codes, Summit announcements, general emails, emails about your account, tracks and schedule, and bug report copies.', href: 'https://resend.com/legal/privacy-policy' },
+      { lead: 'Resend', text: `Sends sign-in codes, Summit announcements, general emails, emails about your account, tracks and schedule, and bug report copies.${FUTURE_PROGRAMS_CHOICE ? ' It also sends EAF a note when an account is deleted.' : ''}`, href: 'https://resend.com/legal/privacy-policy' },
       { lead: 'Google', text: 'Google sign-in, app notifications (Firebase), website fonts, private spreadsheets where organizers keep volunteer and organizer information, such as emails, roles and volunteer hours, and Google Workspace, where we keep student and expert contact information.', href: 'https://policies.google.com/privacy' },
       { lead: 'Apple', text: 'Apple sign-in in the iPhone and iPad app, and notifications on those devices.', href: 'https://www.apple.com/legal/privacy/' },
       { lead: 'LinkedIn', text: 'Sign-in for experts who choose it.', href: 'https://www.linkedin.com/legal/privacy-policy' },
@@ -116,7 +129,9 @@ export const PRIVACY_SECTIONS: PrivacySection[] = [
     title: 'How long we keep information',
     points: [
       { text: 'We delete your information from the app before the start of the next academic year, if not sooner.' },
-      { text: 'We keep contact information for students and experts in EAF’s Google Workspace for future outreach. It remains there after your app data or account is deleted. To have it removed, write to support@ehsacademics.org.' },
+      FUTURE_PROGRAMS_CHOICE
+        ? { text: 'We keep contact information for students and experts in EAF’s Google Workspace for future outreach. If you delete your account, we remove it within 30 days, unless you tick “I’m interested in future EAF programs” when you delete it. To have it removed later, write to support@ehsacademics.org.' }
+        : { text: 'We keep contact information for students and experts in EAF’s Google Workspace for future outreach. It remains there after your app data or account is deleted. To have it removed, write to support@ehsacademics.org.' },
     ],
   },
   {

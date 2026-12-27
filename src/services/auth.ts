@@ -806,6 +806,14 @@ export async function acknowledgeExpertDecline(): Promise<void> {
   if (error) throw error;
 }
 
+/**
+ * Whose contact details EAF keeps for future programs, by the privacy policy.
+ * A spectator or volunteer who gave a grade is a student too.
+ */
+export function isStudentOrExpert(profile: Pick<Profile, 'role' | 'details'>): boolean {
+  return profile.role === 'participant' || profile.role === 'expert' || String(profile.details?.grade ?? '').trim() !== '';
+}
+
 export function needsProfileSetup(profile: Profile | null): boolean {
   if (profile == null) return true;
   return profile.profile_setup_complete !== true;
@@ -818,10 +826,15 @@ export async function updateProfileSettings(input: Partial<SaveProfileInput>): P
 /**
  * Deletes the signed-in account for good (`delete_my_account`, scripts/delete_my_account.sql),
  * then clears the local session. Throws a readable message when it can't.
+ * `futurePrograms`: they asked EAF to keep their contact details. Otherwise
+ * EAF is told to take them off its list.
  */
-export async function deleteMyAccount(): Promise<void> {
+export async function deleteMyAccount(futurePrograms = false): Promise<void> {
   const { user } = await requireRealSession();
-  const { error } = await requireSupabase().rpc('delete_my_account');
+  // Left out means no.
+  const { error } = futurePrograms
+    ? await requireSupabase().rpc('delete_my_account', { p_future_programs: true })
+    : await requireSupabase().rpc('delete_my_account');
   if (error) {
     // PGRST202 / 42883: the function isn't on the backend yet.
     if (error.code === 'PGRST202' || error.code === '42883') {
