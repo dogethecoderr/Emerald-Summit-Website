@@ -40,6 +40,9 @@ const REFUSALS: Record<string, string> = {
   not_signed_in: 'Please sign in again, then send the report.',
   name_required: 'Please add your name.',
   description_required: 'Please describe the bug or your feedback.',
+  details_required: 'Please tell us what is wrong.',
+  target_not_found: "This isn't on the site anymore, so it can't be reported.",
+  own_content: "You can't report your own profile.",
   too_long: 'That description is too long. Please shorten it.',
   too_many_reports: "You've sent a lot of reports in the last hour. Please try again later.",
 };
@@ -55,6 +58,48 @@ export function screenshotProblem(file: File): string | null {
   if (!SCREENSHOT_TYPES.includes(file.type)) return `${file.name || 'That file'} isn't an image.`;
   if (file.size > MAX_SCREENSHOT_BYTES) return `${file.name || 'That image'} is over 10 MB.`;
   return null;
+}
+
+/** Why someone reports a profile, a team project or a person; the codes submit_content_report takes. */
+export const CONTENT_REPORT_REASONS = [
+  { code: 'inappropriate', label: 'Inappropriate words or photo' },
+  { code: 'bullying', label: 'Bullying or harassment' },
+  { code: 'impersonation', label: 'Pretending to be someone else' },
+  { code: 'false_info', label: 'False information' },
+  { code: 'other', label: 'Something else' },
+] as const;
+export type ContentReportReason = (typeof CONTENT_REPORT_REASONS)[number]['code'];
+export const MAX_CONTENT_REPORT_DETAILS = 2000;
+
+/** An expert's profile id, a team_members id, or the track whose team project the reporter is on. */
+export interface ReportTarget { kind: 'expert' | 'team_member' | 'project'; id: string }
+
+/**
+ * Reports a profile, a team project or, with `personId`, a teammate
+ * (content_reports_setup.sql in the app repo), then asks for the email to the
+ * team. Returns the ticket number. A failed email doesn't fail the report.
+ */
+export async function submitContentReport({ target, reason, details = '', personId = null }: {
+  target: ReportTarget;
+  reason: ContentReportReason;
+  details?: string;
+  personId?: string | null;
+}): Promise<number> {
+  if (!supabase) throw new Error('Reports need the Summit database.');
+  const id = newId();
+  const { data, error } = await supabase.rpc('submit_content_report', {
+    p_id: id,
+    p_target: target.kind,
+    p_target_id: target.id,
+    p_reason: reason,
+    p_details: details.trim(),
+    p_person: personId,
+    p_app: 'website',
+  });
+  if (error) throw error;
+  await supabase.functions.invoke('bug-report-email', { body: { report_id: id } }).catch(() => undefined);
+  const row = Array.isArray(data) ? data[0] : data;
+  return Number(row?.ticket_no);
 }
 
 const EXTENSION: Record<string, string> = {

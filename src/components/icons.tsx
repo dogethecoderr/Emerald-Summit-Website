@@ -40,6 +40,7 @@ import {
   Envelope,
   Eye as PhEye,
   EyeSlash,
+  Flag as PhFlag,
   File as PhFile,
   FileText as PhFileText,
   FolderOpen as PhFolderOpen,
@@ -180,6 +181,7 @@ export const Download = plain(DownloadSimple, 'Download');
 export const MoreHorizontal = plain(DotsThree, 'MoreHorizontal');
 export const Eye = duotone(PhEye, 'Eye');
 export const EyeOff = duotone(EyeSlash, 'EyeOff');
+export const Flag = duotone(PhFlag, 'Flag');
 export const File = duotone(PhFile, 'File');
 export const FileText = duotone(PhFileText, 'FileText');
 export const FolderOpen = duotone(PhFolderOpen, 'FolderOpen');

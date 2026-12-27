@@ -644,6 +644,7 @@ export default function SessionView({
               <>
                 {projectLoaded && (project != null || s.askQuestions !== false) && (
                   <ProjectCard
+                    sessionId={s.id}
                     project={project}
                     onLeave={() => setLeaving({ name: project?.projectName ?? '', error: null })}
                     onTransfer={() => void transfer()}

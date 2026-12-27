@@ -5,6 +5,7 @@ import { useSummitContent } from '../services/summitContent';
 import { useTeamMembers } from '../services/team';
 import { vibeFor } from '../models/verseVibes';
 import { useTheme } from '../context/ThemeContext';
+import ReportContent from './ReportContent';
 import TeamLinkedText from './TeamLinkedText';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { cn } from '@/lib/utils';
@@ -76,6 +77,7 @@ export function TeamMemberCard({ member, accent, preview = false }: { member: Te
         <p className={cn('break-words text-[15px] leading-relaxed text-muted-foreground', preview && 'line-clamp-3')}>
           <TeamLinkedText text={member.bio} mentions={mentions} />
         </p>
+        {!preview && <ReportContent title={`Report ${member.name}'s profile`} name={member.name} target={{ kind: 'team_member', id: member.id }} />}
       </article>
     </li>
   );

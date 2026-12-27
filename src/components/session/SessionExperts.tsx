@@ -14,6 +14,7 @@ import { disciplineByName } from '../../models/disciplines';
 import { rgba, vibeFor } from '../../models/verseVibes';
 import type { ExpertTrack, SessionExpert } from '../../services/sessionRegistration';
 import LinkedInIcon from '../LinkedInIcon';
+import ReportContent from '../ReportContent';
 
 type Expert = SessionExpert;
 
@@ -143,6 +144,7 @@ export function ExpertCard({ expert: e, accent, showTracks = true }: {
           <ExpertTracks tracks={e.tracks} />
         </div>
       )}
+      <ReportContent title={`Report ${e.name}'s profile`} name={e.name} target={{ kind: 'expert', id: e.id }} ownerId={e.id} />
     </li>
   );
 }

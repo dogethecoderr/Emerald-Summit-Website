@@ -24,7 +24,7 @@ vi.mock('../../lib/supabase', () => ({
 }));
 
 import { noteRoute, redactUrl, resetDiagnostics } from '../../lib/diagnostics';
-import { reportErrorMessage, screenshotProblem, submitReport } from '../bugReports';
+import { reportErrorMessage, screenshotProblem, submitReport, submitContentReport } from '../bugReports';
 
 const png = (name = 'shot.png', size = 10) => new File([new Uint8Array(size)], name, { type: 'image/png' });
 
@@ -102,5 +102,22 @@ describe('redactUrl', () => {
   test('hides secret query values and keeps the rest', () => {
     expect(redactUrl('/rest/v1/rpc/x?select=*&token=abc')).toBe('/rest/v1/rpc/x?select=*&token=[hidden]');
     expect(redactUrl('https://abc.supabase.co/storage/v1/object/sign/b/p.png?token=secret')).toBe('abc.supabase.co/storage/v1/object/sign/b/p.png?token=[hidden]');
+  });
+});
+
+describe('reporting a profile, project or person', () => {
+  test('sends what and why, then asks for the email', async () => {
+    sb.rpc.mockResolvedValueOnce({ data: [{ id: 'x', ticket_no: 41 }], error: null });
+    const ticket = await submitContentReport({ target: { kind: 'project', id: 's1' }, reason: 'bullying', details: ' mean ', personId: 'u2' });
+    expect(ticket).toBe(41);
+    const [name, args] = sb.rpc.mock.calls[sb.rpc.mock.calls.length - 1];
+    expect(name).toBe('submit_content_report');
+    expect(args).toMatchObject({ p_target: 'project', p_target_id: 's1', p_reason: 'bullying', p_details: 'mean', p_person: 'u2', p_app: 'website' });
+    expect(sb.invoke).toHaveBeenLastCalledWith('bug-report-email', { body: { report_id: args.p_id } });
+  });
+
+  test('a refusal is thrown', async () => {
+    sb.rpc.mockResolvedValueOnce({ data: null, error: new Error('own_content') });
+    await expect(submitContentReport({ target: { kind: 'expert', id: 'e1' }, reason: 'other', details: 'x' })).rejects.toThrow('own_content');
   });
 });

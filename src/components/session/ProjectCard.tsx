@@ -3,6 +3,7 @@
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Copy, LogOut, User, UserX, Users } from '@/components/icons';
+import ReportContent from '../ReportContent';
 import { mustHandOff, teamsAllowed, type MyProject, type TeamMember } from '../../models/registration';
 
 export function TeamCodeChip({ code }: { code: string }) {
@@ -27,11 +28,13 @@ export function TeamCodeChip({ code }: { code: string }) {
 }
 
 export default function ProjectCard({
+  sessionId,
   project: p,
   onLeave,
   onTransfer,
   onRemoveMember,
 }: {
+  sessionId: string;
   project: MyProject | null;
   onLeave: () => void;
   onTransfer: () => void;
@@ -99,6 +102,15 @@ export default function ProjectCard({
                 </Button>
               )}
             </div>
+          )}
+          {/* Alone on the team, there is nobody else's work to report. */}
+          {p.isTeam && p.members.length > 1 && (
+            <ReportContent
+              label="Report project or teammate"
+              title="Report project or teammate"
+              target={{ kind: 'project', id: sessionId }}
+              project={{ name: p.projectName, members: p.members }}
+            />
           )}
           {!p.isTeam && teamsAllowed(p.maxTeamSize) && (
             <p className="text-xs text-muted-foreground">
