@@ -91,6 +91,21 @@ describe('GetTheAppBanner', () => {
     expect(bannerPlatform('android', '', until + 1)).not.toBeNull();
   });
 
+  test('waits for an open window (the privacy agreement, a QR pass) to close', async () => {
+    vi.useFakeTimers();
+    device.platform = 'ios';
+    localStorage.setItem('app_banner_hidden_until', '0'); // the test above closed it for two weeks
+    const dialog = document.body.appendChild(document.createElement('div'));
+    dialog.setAttribute('role', 'dialog');
+    render(<GetTheAppBanner />);
+    await act(async () => { vi.advanceTimersByTime(8000); });
+    expect(screen.queryByText(/better in the app/i)).not.toBeInTheDocument();
+
+    dialog.remove();
+    await act(async () => { vi.advanceTimersByTime(1500); });
+    expect(screen.getByText(/better in the app/i)).toBeInTheDocument();
+  });
+
   test('renders nothing on a computer', async () => {
     vi.useFakeTimers();
     const { container } = render(<GetTheAppBanner />);

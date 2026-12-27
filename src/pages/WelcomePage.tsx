@@ -12,6 +12,7 @@ import DonateSection from '../landing/DonateSection';
 import HeroCountdown from '../landing/HeroCountdown';
 import PastSummitsPreview from '../landing/PastSummitsPreview';
 import HairlineFigure from '../landing/HairlineFigure';
+import { APP_PATH } from '../models/app';
 import { SIGN_IN_ROLES } from '../models/roles';
 import { DAY_PARTS, type DayPart } from '../landing/dayParts';
 import SunArc from '../landing/SunArc';
@@ -420,6 +421,9 @@ export default function WelcomePage() {
                 <button type="button" className="lp-btn" onClick={() => navigate('/home')}>
                   Get started
                 </button>
+                <Link to={APP_PATH} className="lp-btn lp-btn--quiet">
+                  Get the app
+                </Link>
               </div>
             </motion.div>
           </motion.div>

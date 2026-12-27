@@ -5,11 +5,14 @@ import { toast } from 'sonner';
 import { X } from '@/components/icons';
 import { currentPlatform, type DevicePlatform } from '@/lib/device';
 import { storeNameFor, storeUrlFor } from '@/lib/appStores';
+import { appBarClosed } from './AppTopBanner';
 
 // A website-made "smart app banner": on an iPhone, iPad or Android device it
 // slides up a card that says the app is the better way in and links to that
 // device's store. Computers never see it. It only shows for a store that has a
-// link in src/lib/appStores.ts, so it stays hidden until the app is live.
+// link in src/lib/appStores.ts. It never shares the screen with the bar at the
+// top (AppTopBanner): it waits until that has scrolled away, and closing the bar
+// keeps it away for the visit.
 //
 // Preview it on any device, link or not, with ?app-banner=ios or
 // ?app-banner=android on any page.
@@ -69,10 +72,13 @@ export default function GetTheAppBanner() {
   useEffect(() => {
     if (!offer) return;
     // The landing page's intro owns the bottom of the screen (its Skip button)
-    // while it plays, so wait for that to finish too.
+    // while it plays, so wait for that to finish too, and for any open window
+    // (the privacy agreement, a QR pass) to close.
     let timer = 0;
     const check = () => {
-      if (document.querySelector('.lp-skip')) timer = window.setTimeout(check, 1000);
+      const bar = document.querySelector('.app-bar');
+      if (document.querySelector('.lp-skip, [role="dialog"]') || (bar && bar.getBoundingClientRect().bottom > 0)) timer = window.setTimeout(check, 1000);
+      else if (appBarClosed()) return;
       else setVisible(true);
     };
     timer = window.setTimeout(check, SHOW_DELAY_MS);
@@ -93,7 +99,7 @@ export default function GetTheAppBanner() {
         <motion.aside
           role="complementary"
           aria-label="Get the Emerald Summit app"
-          className="app-banner fixed inset-x-3 z-[60] mx-auto max-w-md"
+          className="app-banner fixed inset-x-3 z-40 mx-auto max-w-md"
           initial={reduceMotion ? { opacity: 0 } : { opacity: 0, transform: 'translateY(24px)' }}
           animate={{ opacity: 1, transform: 'translateY(0px)' }}
           exit={reduceMotion ? { opacity: 0 } : { opacity: 0, transform: 'translateY(24px)' }}
@@ -110,7 +116,7 @@ export default function GetTheAppBanner() {
             <div className="min-w-0 flex-1 pr-1">
               <p className="text-[14px] font-semibold leading-snug">Better in the app</p>
               <p className="mt-0.5 text-[12.5px] leading-snug text-muted-foreground">
-                Your schedule, QR pass and Summit announcements in one place. Free on {store}.
+                Notifications when plans change, and your QR pass for check-in. Free on {store}.
               </p>
             </div>
             <a

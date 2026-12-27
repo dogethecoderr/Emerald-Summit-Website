@@ -589,7 +589,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
         {/* Phone top bar. The safe-area padding keeps it clear of the notch when the site is added to the
             home screen; below 400px the name hides (the logo stays) so the buttons never wrap. */}
-        <div className="fixed inset-x-0 top-0 z-30 flex items-center justify-between gap-2 bg-navy px-4 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] text-white dark:border-b dark:border-white/10 lg:hidden">
+        <div className="sticky top-0 z-30 flex items-center justify-between gap-2 bg-navy px-4 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] text-white dark:border-b dark:border-white/10 lg:hidden">
           <BrandMark
             logoClassName="h-8 w-8"
             titleClassName="whitespace-nowrap text-[15px] font-bold text-white max-[399px]:sr-only"
@@ -636,7 +636,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
           </div>
         </div>
 
-        <main ref={mainRef} className="min-w-0 px-4 pb-28 pt-[calc(4.5rem+env(safe-area-inset-top))] sm:px-6 lg:px-8 lg:pb-12 lg:pt-7">
+        <main ref={mainRef} className="min-w-0 px-4 pb-28 pt-4 sm:px-6 lg:px-8 lg:pb-12 lg:pt-7">
           <div className="mx-auto max-w-[1400px]"><AgreementPopup /><ExpertNoTrackBanner /><BeamentorBanner />{children}</div>
         </main>
       </div>

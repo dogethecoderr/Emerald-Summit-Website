@@ -1,6 +1,7 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Mail } from '@/components/icons';
 import BrandMark from './BrandMark';
+import { APP_PATH } from '../models/app';
 import { PRIVACY_DRAFT, PRIVACY_PATH } from '../models/privacy';
 
 const SITE_LINKS = [
@@ -8,6 +9,7 @@ const SITE_LINKS = [
   { to: '/#about', label: 'About', anchor: 'about' },
   { to: '/#disciplines', label: 'Disciplines', anchor: 'disciplines' },
   { to: '/#faq', label: 'FAQ', anchor: 'faq' },
+  { to: APP_PATH, label: 'Get the app', anchor: null },
 ];
 
 export default function LandingFooter() {

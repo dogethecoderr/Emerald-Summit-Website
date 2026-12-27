@@ -16,6 +16,7 @@ import {
   RefreshCw,
 } from '@/components/icons';
 import { useAuth } from '../context/AuthContext';
+import { APP_PATH } from '../models/app';
 import { roleByName, USER_ROLES } from '../models/roles';
 import type { Profile } from '../services/auth';
 import { cn } from '@/lib/utils';
@@ -201,7 +202,9 @@ export default function QrPassModal({
           className="flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground"
         >
           <Phone className="h-3.5 w-3.5 text-emerald shrink-0" />
-          <span>You can also open this QR code in the Emerald Summit mobile app.</span>
+          <span>
+            This pass is also in the <a href={APP_PATH} className="font-semibold text-emerald underline underline-offset-2">Emerald Summit app</a>.
+          </span>
         </div>
       </DialogContent>
     </Dialog>

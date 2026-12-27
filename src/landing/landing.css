@@ -69,7 +69,9 @@
 
 /* ───────────── Nav: edge-aligned, clear over the sky, solid once the page moves ───────────── */
 .lp-nav { position: sticky; top: 0; z-index: var(--z-sticky-nav); pointer-events: none; font-family: var(--font-body); }
-.lp-nav--overlay { position: fixed; inset: 0 0 auto; }
+/* Sticky, not fixed, so it sits under the app bar at the top of the page and takes over once that scrolls away. */
+.lp-nav--overlay { margin-bottom: calc(-1 * var(--bar-h) - 1px); }
+.lp-nav--overlay .lp-nav__sheet { position: absolute; inset: 100% 0 auto; }
 .lp-nav__track { pointer-events: auto; }
 .lp-nav__bar { border-bottom: 1px solid var(--color-night-rule); background: var(--color-night); transition: background-color var(--dur-long) var(--ease-out), border-color var(--dur-long) var(--ease-out); }
 .lp-nav--overlay:not(.is-scrolled) .lp-nav__bar { background: transparent; border-color: transparent; }
@@ -114,7 +116,7 @@
 }
 
 /* ───────────── Hero: the sky fills the first screen; the name sits centred in it, the date and place beneath ───────────── */
-.lp-hero { position: relative; isolation: isolate; color: var(--color-night-ink); display: flex; flex-direction: column; justify-content: center; min-height: 100svh; background: var(--color-night); }
+.lp-hero { position: relative; isolation: isolate; color: var(--color-night-ink); display: flex; flex-direction: column; justify-content: center; min-height: calc(100svh - var(--app-bar-h, 0px)); background: var(--color-night); }
 .lp-hero [data-sky-fade] { display: none; }
 .lp-hero__scrim { position: absolute; inset: auto 0 0; height: 62%; z-index: 1; background: linear-gradient(to top, var(--color-scrim) 0%, transparent 100%); pointer-events: none; }
 .lp-hero__inner { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: var(--space-lg); padding-top: calc(var(--bar-h) + var(--space-md)); padding-bottom: calc(var(--space-lg) + 2svh); text-align: center; }

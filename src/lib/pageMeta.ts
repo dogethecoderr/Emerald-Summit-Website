@@ -30,9 +30,12 @@ function upsertLink(rel: string, href: string) {
  * and og:url; every public route needs its own so crawlers and link
  * previews (which don't all run the prerendered JS) see distinct pages
  * instead of one shared "Emerald Summit" title everywhere.
+ * `image` swaps the shared link-preview picture for the page's own (1200x630).
  */
-export function usePageMeta(opts: { title: string; description: string; path: string }) {
+export function usePageMeta(opts: { title: string; description: string; path: string; image?: { path: string; alt: string } }) {
   const { title, description, path } = opts;
+  const image = opts.image ? `${SITE_URL}${opts.image.path}` : SHARE_IMAGE;
+  const imageAlt = opts.image?.alt ?? 'Emerald Summit ’27, Saturday, January 23, 2027, at Emerald High School in Dublin, CA';
   useEffect(() => {
     const url = `${SITE_URL}${path}`;
     document.title = title;
@@ -42,14 +45,14 @@ export function usePageMeta(opts: { title: string; description: string; path: st
     upsertMeta('property', 'og:description', description);
     upsertMeta('property', 'og:url', url);
     upsertMeta('property', 'og:type', 'website');
-    upsertMeta('property', 'og:image', SHARE_IMAGE);
+    upsertMeta('property', 'og:image', image);
     upsertMeta('property', 'og:image:width', '1200');
     upsertMeta('property', 'og:image:height', '630');
-    upsertMeta('property', 'og:image:alt', 'Emerald Summit ’27, Saturday, January 23, 2027, at Emerald High School in Dublin, CA');
+    upsertMeta('property', 'og:image:alt', imageAlt);
     upsertMeta('name', 'twitter:card', 'summary_large_image');
     upsertMeta('name', 'twitter:title', title);
     upsertMeta('name', 'twitter:description', description);
-  }, [title, description, path]);
+  }, [title, description, path, image, imageAlt]);
 }
 
 /** Injects one or more JSON-LD blocks into <head>, replacing any from a previous page. */

@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 import ScrollToTop from './components/ScrollToTop';
+import AppTopBanner from './components/AppTopBanner';
 import GetTheAppBanner from './components/GetTheAppBanner';
 import PageRouteBoundary from './components/PageRouteBoundary';
 import Summit27IntroHost from './components/Summit27Intro';
@@ -11,6 +12,7 @@ import { lazyPage } from './lib/staleBuild';
 // dependencies — is loaded on demand, so visiting "/" doesn't pull in code
 // for pages most visitors never open.
 import WelcomePage from './pages/WelcomePage';
+import { APP_PATH } from './models/app';
 import { KEYNOTE_PATH } from './models/keynote';
 import { LINEUP_PATHS } from './models/lineup';
 import { PAST_SUMMITS_PATH } from './models/pastSummits';
@@ -49,6 +51,7 @@ const KeynotePage = lazyPage(() => import('./pages/KeynotePage'));
 const PastSummitsPage = lazyPage(() => import('./pages/PastSummitsPage'));
 const PrivacyPage = lazyPage(() => import('./pages/PrivacyPage'));
 const LineupPage = lazyPage(() => import('./pages/LineupPage'));
+const AppPage = lazyPage(() => import('./pages/AppPage'));
 
 function LegacyApplicationRedirect() {
   const { role } = useParams();
@@ -59,6 +62,7 @@ export default function App() {
   return (
     <>
       <ScrollToTop />
+      <AppTopBanner />
       <GetTheAppBanner />
       <PageRouteBoundary>
         <Routes>
@@ -69,6 +73,7 @@ export default function App() {
           {/* Unlisted until the speaker is announced: nothing links here (src/models/keynote.ts). */}
           <Route path={KEYNOTE_PATH} element={<KeynotePage />} />
           <Route path={PAST_SUMMITS_PATH} element={<PastSummitsPage />} />
+          <Route path={APP_PATH} element={<AppPage />} />
           {/* A draft until EAF approves it (src/models/privacy.ts). */}
           <Route path={PRIVACY_PATH} element={<PrivacyPage />} />
           {/* The page's old addresses (until Nov 25 and Dec 26, 2026). */}

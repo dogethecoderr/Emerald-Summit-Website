@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeftRight, Award, Bug, CalendarDays, ChartLine, ChevronRight, Clock, HeartHandshake, LogOut, MapPin,
   Palette, QrCode, ScanLine, ShieldCheck, Team, Trash2, UserRound, Users, CameraOff,
@@ -17,6 +17,7 @@ import ThemeToggle from '../components/ThemeToggle';
 import { useRequireProfile } from '../hooks/useRequireProfile';
 import { useAuth } from '../context/AuthContext';
 import { roleByName, roleLabelFor, SUPPORT_EMAIL, USER_ROLES } from '../models/roles';
+import { APP_PATH } from '../models/app';
 import { deleteMyAccount, saveProfileDetails, signOut, type Profile } from '../services/auth';
 import { saveEmailUpdates } from '../services/emailUpdates';
 import { answersToSave, askedFields, formFields, parentProblem } from '../models/profileFields';
@@ -55,10 +56,10 @@ function SettingsRow({ icon: Icon, title, subtitle, onClick, destructive }: {
   );
 }
 
-/** A menu row for something only the mobile app can do: shown, not clickable. */
+/** A menu row for something only the mobile app can do: it opens the app's page. */
 function AppOnlyRow({ icon: Icon, title, subtitle }: { icon: typeof UserRound; title: string; subtitle: string }) {
   return (
-    <div className="flex w-full items-center gap-3 px-4 py-3.5 text-left">
+    <Link to={APP_PATH} className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-secondary/60">
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-muted-foreground">
         <Icon className="h-4 w-4" />
       </span>
@@ -67,7 +68,7 @@ function AppOnlyRow({ icon: Icon, title, subtitle }: { icon: typeof UserRound; t
         <span className="mt-0.5 block text-[12px] text-muted-foreground">{subtitle}</span>
       </span>
       <span className="shrink-0 rounded-full border border-border px-2.5 py-0.5 text-[11px] font-semibold text-muted-foreground">Mobile app only</span>
-    </div>
+    </Link>
   );
 }
 
