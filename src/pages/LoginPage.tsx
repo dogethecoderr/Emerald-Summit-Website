@@ -47,7 +47,7 @@ function LoginLogos({ className = '' }: { className?: string }) {
   return (
     <div className={`flex items-center justify-center gap-5 ${className}`}>
       <SummitLogo className="h-24 w-24 sm:h-28 sm:w-28" />
-      <span className="h-24 w-24 overflow-hidden rounded-full bg-white p-1 sm:h-28 sm:w-28"><EafLogo alt="EHS Academic Foundation" /></span>
+      <span className="h-24 w-24 overflow-hidden rounded-full bg-white p-1 sm:h-28 sm:w-28"><EafLogo alt="Emerald Academic Foundation" /></span>
     </div>
   );
 }

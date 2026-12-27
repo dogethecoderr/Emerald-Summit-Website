@@ -440,9 +440,9 @@ export const TEAM_MEMBERS: readonly TeamMember[] = [
 {
     "id": "mr-paliwal",
     "name": "Mr. Paliwal",
-    "role": "President, EHS Academic Foundation",
+    "role": "President, Emerald Academic Foundation",
     "section": "eaf",
-    "bio": "President of the EHS Academic Foundation. He oversees all of its initiatives and likes to play cricket in his free time.",
+    "bio": "President of the Emerald Academic Foundation. He oversees all of its initiatives and likes to play cricket in his free time.",
     "affiliations": [],
     "mentions": []
   },
@@ -451,7 +451,7 @@ export const TEAM_MEMBERS: readonly TeamMember[] = [
     "name": "Ms. Deepa",
     "role": "EAF Board Member",
     "section": "eaf",
-    "bio": "Serves on the EHS Academic Foundation board.",
+    "bio": "Serves on the Emerald Academic Foundation board.",
     "affiliations": [],
     "mentions": []
   },
@@ -460,7 +460,7 @@ export const TEAM_MEMBERS: readonly TeamMember[] = [
     "name": "Veena",
     "role": "EAF Board Member",
     "section": "eaf",
-    "bio": "Serves on the EHS Academic Foundation board.",
+    "bio": "Serves on the Emerald Academic Foundation board.",
     "affiliations": [],
     "mentions": []
   },
@@ -469,7 +469,7 @@ export const TEAM_MEMBERS: readonly TeamMember[] = [
     "name": "Mr. Anand",
     "role": "EAF Board Member",
     "section": "eaf",
-    "bio": "Serves on the EHS Academic Foundation board.",
+    "bio": "Serves on the Emerald Academic Foundation board.",
     "affiliations": [],
     "mentions": []
   }

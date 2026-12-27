@@ -50,7 +50,7 @@ html:has(.ps), body:has(.ps) { background: oklch(15.5% 0.022 165); }
 .ps-see > span { display: flex; }
 .ps-see img { width: 52px; height: 52px; object-fit: cover; border: 2px solid oklch(15.5% 0.022 165); border-radius: 12px; transition: transform var(--dur-short) var(--ease-out); }
 .ps-see img + img { margin-left: -14px; }
-.ps-see:focus-visible, .ps-you:focus-visible, .ps-photos button:focus-visible { outline: 2px solid var(--color-night-focus); outline-offset: 7px; }
+.ps-see:focus-visible, .ps-photos button:focus-visible { outline: 2px solid var(--color-night-focus); outline-offset: 7px; }
 .ps[data-over-photo] { cursor: pointer; }
 
 /* Jumps between the years. */
@@ -69,10 +69,7 @@ html:has(.ps), body:has(.ps) { background: oklch(15.5% 0.022 165); }
 .ps-photos span { display: block; padding: var(--space-sm) var(--space-md) var(--space-md); }
 .ps-photos small { display: block; color: var(--color-night-accent); font-size: var(--text-sm); }
 
-.ps-you { display: flex; align-items: center; gap: var(--space-md); width: 100%; margin-top: var(--space-lg); padding: 0; border: 0; border-radius: var(--radius-card); background: none; color: var(--color-night-ink-2); font: 400 var(--text-md)/1.4 var(--font-body); text-align: left; cursor: pointer; }
-.ps-you strong { display: block; color: var(--color-night-ink); font: 700 var(--text-lg)/1.3 var(--font-display); }
-.ps-you__ring { display: grid; flex: none; place-items: center; width: 84px; height: 84px; border: 3px dashed var(--color-night-accent); border-radius: var(--radius-pill); color: var(--color-night-accent); font: 900 var(--text-lg)/1 var(--font-display); transition: transform var(--dur-short) var(--ease-out); }
-@media (hover: hover) { .ps-see:hover img, .ps-you:hover .ps-you__ring { transform: scale(1.05); } .ps-years button:not([aria-current]):hover { background: oklch(100% 0 0 / 0.08); } }
+@media (hover: hover) { .ps-see:hover img { transform: scale(1.05); } .ps-years button:not([aria-current]):hover { background: oklch(100% 0 0 / 0.08); } }
 
 /* The story popup (StoryViewer.tsx): wide on wide screens, upright on upright ones, the page always showing around it. */
 .st-overlay { position: fixed; inset: 0; z-index: var(--z-modal); background: rgb(2 12 9 / 0.7); animation: lp-fade-in var(--dur-short) var(--ease-out); }
@@ -97,7 +94,6 @@ html:has(.ps), body:has(.ps) { background: oklch(15.5% 0.022 165); }
 .st__words { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 5rem var(--space-xl); pointer-events: none; }
 .st__tag { max-width: none; margin-bottom: var(--space-2xs); color: var(--color-night-accent); font: 700 var(--text-lg)/1.3 var(--font-display); }
 .st__headline { max-width: 12ch; color: #fff; font: 900 clamp(2rem, 4.4vw, 3.75rem)/0.98 var(--font-display); letter-spacing: -0.04em; text-wrap: balance; }
-.st__words .lp-btn { margin-top: var(--space-lg); pointer-events: auto; }
 .st__step { position: absolute; top: 50%; margin-top: -24px; }
 .st__step--back { left: var(--space-lg); }
 .st__step--next { right: var(--space-lg); }
@@ -133,9 +129,9 @@ html:has(.ps), body:has(.ps) { background: oklch(15.5% 0.022 165); }
 /* Short laptop screens: keep a Summit's whole card in view. */
 @media (max-height: 47rem) and (min-width: 56.25rem) { .ps-card--summit { padding-block: var(--space-md); } .ps-card--summit .ps-facts, .ps-card__keynote, .ps-see { margin-top: var(--space-md); } }
 /* A phone on its side. */
-@media (max-height: 30rem) and (min-aspect-ratio: 1/1) { .st__headline { max-width: none; font-size: 1.75rem; } .st__words { padding-bottom: var(--space-md); } .st__words .lp-btn { margin-top: var(--space-xs); } }
+@media (max-height: 30rem) and (min-aspect-ratio: 1/1) { .st__headline { max-width: none; font-size: 1.75rem; } .st__words { padding-bottom: var(--space-md); } }
 @media (prefers-reduced-motion: reduce) {
-  .ps-backdrop canvas, .ps-see img, .ps-you__ring { transition: none; }
-  .ps-see:hover img, .ps-you:hover .ps-you__ring { transform: none; }
+  .ps-backdrop canvas, .ps-see img { transition: none; }
+  .ps-see:hover img { transform: none; }
   .st-overlay, .st[data-state="open"], .st__stage img { animation: none; }
 }

@@ -4,8 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, expect, test, vi } from 'vitest';
 import PastSummitsPage from '../PastSummitsPage';
-import { CHAPTERS, NEXT_STORY, STORIES, YEARS_TITLE } from '../../models/pastSummits';
-import { SUMMIT_DATE_LABEL } from '../../models/summitFacts';
+import { CHAPTERS, STORIES, YEARS_TITLE } from '../../models/pastSummits';
 import { places, TOUR_STOPS } from '../../landing/campus/tour';
 import { reducedMotion } from '../../components/verse/useCircleReveal';
 
@@ -76,17 +75,18 @@ test('a year in the side list goes to that year’s card', async () => {
   scrollTo.mockRestore();
 });
 
-test('the story of what to expect waits on its last photo, where they can sign up', async () => {
+test('the last story waits on its last photo', async () => {
   open();
-  await userEvent.click(screen.getByRole('button', { name: /What to expect/ }));
-  await userEvent.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}');
-  const last = screen.getByRole('dialog', { name: SUMMIT_DATE_LABEL });
+  const [last] = STORIES.slice(-1);
+  const [end] = last.slides.slice(-1);
+  await userEvent.click(screen.getByRole('button', { name: `${last.label}: open ${last.slides.length} photos` }));
+  await userEvent.keyboard('{ArrowRight}'.repeat(last.slides.length - 1));
   fireEvent.animationEnd(document.querySelector('.st__bars .is-on')!);
-  expect(within(last).getByRole('link', { name: /Save your spot/ })).toHaveAttribute('href', '/home');
+  expect(screen.getByRole('dialog', { name: end.headline })).toBeInTheDocument();
 });
 
 test('every photo is in public/, described, and used once', () => {
-  const photos = [...STORIES, NEXT_STORY].flatMap((s) => s.slides.map((x) => x.photo));
+  const photos = STORIES.flatMap((s) => s.slides.map((x) => x.photo));
   expect(photos.filter((p) => !existsSync(`public${p.src}`) || !p.alt)).toEqual([]);
   expect(new Set(photos.map((p) => p.src)).size).toBe(photos.length);
 });

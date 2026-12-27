@@ -13,7 +13,7 @@ import LandingNav from '../components/LandingNav';
 import LandingFooter from '../components/LandingFooter';
 import { ArrowRight } from '@/components/icons';
 import { reducedMotion } from '../components/verse/useCircleReveal';
-import { CHAPTERS, NEXT_STORY, PAST_SUMMITS_PATH, PHOTO_CHAPTERS, STORIES, YEARS_TITLE, type Chapter } from '../models/pastSummits';
+import { CHAPTERS, PAST_SUMMITS_PATH, PHOTO_CHAPTERS, STORIES, YEARS_TITLE, type Chapter } from '../models/pastSummits';
 import { SUMMIT_DATE_LABEL, VENUE } from '../models/summitFacts';
 import { usePageMeta } from '../lib/pageMeta';
 import StoryViewer from '../landing/StoryViewer';
@@ -74,24 +74,6 @@ function Years({ onJump }: { onJump: () => void }) {
         </button>
       ))}
     </nav>
-  );
-}
-
-function NextStory() {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <button type="button" className="ps-you" onClick={() => setOpen(true)}>
-        <span className="ps-you__ring" aria-hidden>
-          ’27
-        </span>
-        <span>
-          <strong>What to expect</strong>
-          Four photos from Summit ’25
-        </span>
-      </button>
-      {open && <StoryViewer stories={[NEXT_STORY]} start={0} title="photos from Summit ’25" onClose={() => setOpen(false)} />}
-    </>
   );
 }
 
@@ -240,7 +222,6 @@ export default function PastSummitsPage() {
               <p className="ps-card__when">{SUMMIT_DATE_LABEL}</p>
               <h2 id="past-next">Emerald Summit ’27</h2>
               <p className="ps-card__text">{VENUE}. Free to attend.</p>
-              <NextStory />
               <Link to="/home" className="lp-btn">
                 Save your spot <ArrowRight aria-hidden />
               </Link>

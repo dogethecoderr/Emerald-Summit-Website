@@ -10,7 +10,6 @@
 import type { CampusStop } from '../landing/campusScene';
 import type { HungWords } from '../landing/campus/hang';
 import type { Story, StorySlide } from '../landing/StoryViewer';
-import { SUMMIT_DATE_LABEL } from './summitFacts';
 
 export const PAST_SUMMITS_PATH = '/past-summits';
 /** What the page is called, in the nav too. */
@@ -200,24 +199,3 @@ export const CHAPTERS: Chapter[] = [
 /** The chapters with photos, as stories that play on into each other. */
 export const PHOTO_CHAPTERS = CHAPTERS.flatMap((c) => (c.photos ? [{ ...c, photos: c.photos }] : []));
 export const STORIES: Story[] = PHOTO_CHAPTERS.map((c) => ({ label: c.title, slides: c.photos }));
-
-/** One photo from public/gallery, all from Summit '25. */
-const slide = (n: number, headline: string, alt: string, focus?: string): StorySlide => ({
-  photo: { src: `/gallery/photo-${String(n).padStart(2, '0')}.jpg`, alt, width: 1200, height: n >= 27 ? 900 : 798 },
-  headline,
-  focus,
-});
-
-/** What a visitor can expect, on the last card. */
-export const NEXT_STORY: Story = {
-  label: 'What to expect',
-  slides: [
-    slide(4, 'Come with friends', 'Guests and students stand in the bleachers', '60% 50%'),
-    slide(10, 'See student projects', 'Students gather around a robot they built', '40% 50%'),
-    slide(12, 'Talk to experts', 'A student with a microphone talks with a visiting expert', '75% 50%'),
-    {
-      ...slide(27, SUMMIT_DATE_LABEL, 'The lecture hall, with empty seats near the front', '65% 50%'),
-      cta: { label: 'Save your spot', to: '/home' },
-    },
-  ],
-};

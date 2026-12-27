@@ -1,4 +1,4 @@
-// Track lists per universe, sourced from the EHS Academic Foundation site:
+// Track lists per universe, sourced from the Emerald Academic Foundation site:
 // https://emeraldsummit.ehsacademics.org (EAF's Emerald Summit '27 page)
 // and the app's knowledge base (genzarjun/Emerald-Summit-App-MOBILE,
 // supabase/archie/knowledge.md). These are Summit '26's tracks; the '27 list

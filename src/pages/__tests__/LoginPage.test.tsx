@@ -68,7 +68,7 @@ test.each(['/login', '/login/expert', '/login/admin'])('%s asks only how to sign
   // The email box is right here, not on a step of its own.
   expect(screen.getByLabelText('Email')).toBeInTheDocument();
   expect(screen.getByAltText('Emerald Summit')).toBeInTheDocument();
-  expect(screen.getByAltText('EHS Academic Foundation')).toBeInTheDocument();
+  expect(screen.getByAltText('Emerald Academic Foundation')).toBeInTheDocument();
   expect(screen.queryByAltText('Archie')).toBeNull();
 });
 

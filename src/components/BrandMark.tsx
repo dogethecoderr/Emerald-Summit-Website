@@ -14,7 +14,7 @@ export default function BrandMark({
   subtitleClassName = 'text-[11px] text-muted-foreground',
   textWrapperClassName = 'leading-tight',
   gap = 'gap-2.5',
-  subtitle = 'EHS Academic Foundation',
+  subtitle = 'Emerald Academic Foundation',
   showSubtitle = true,
   className,
   logoProps,

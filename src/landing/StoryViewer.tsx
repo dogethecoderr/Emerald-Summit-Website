@@ -2,9 +2,8 @@
 // have a short headline. The filling progress bar is the timer, so
 // pausing the CSS animation pauses the story.
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import * as Dialog from '@radix-ui/react-dialog';
-import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play, X } from '@/components/icons';
+import { ChevronLeft, ChevronRight, Pause, Play, X } from '@/components/icons';
 import { reducedMotion } from '../components/verse/useCircleReveal';
 
 export interface StorySlide {
@@ -14,7 +13,6 @@ export interface StorySlide {
   tag?: string;
   /** What must stay in view when the photo is cropped (CSS object-position). */
   focus?: string;
-  cta?: { label: string; to: string };
 }
 
 export interface Story {
@@ -153,11 +151,6 @@ export default function StoryViewer({ stories, start, slide: first = 0, title, o
             <span className="visually-hidden">
               {i + 1} of {slides.length}
             </span>
-            {slide.cta && (
-              <Link to={slide.cta.to} className="lp-btn">
-                {slide.cta.label} <ArrowRight aria-hidden />
-              </Link>
-            )}
           </div>
 
           <button type="button" className="lp-icon-btn st__step st__step--back" onClick={back} disabled={s === 0 && i === 0} aria-label="Previous">
