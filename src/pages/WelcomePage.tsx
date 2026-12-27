@@ -20,6 +20,7 @@ import SunArc from '../landing/SunArc';
 import { Mail } from '@/components/icons';
 import { useIsTouchScreen } from '../lib/device';
 import '../landing/landing.css';
+import { PAST_SUMMITS_PATH } from '../models/pastSummits';
 import { SUMMIT_ABOUT, SUMMIT_DATE_LABEL, SUMMIT_HOURS, VENUE } from '../models/summitFacts';
 import LineupPreview from '../landing/LineupPreview';
 import { jumpToSection, type JumpState } from '../landing/shortLinks';
@@ -421,6 +422,9 @@ export default function WelcomePage() {
                 </button>
                 <Link to={APP_PATH} className="lp-btn lp-btn--quiet">
                   Get the app
+                </Link>
+                <Link to={PAST_SUMMITS_PATH} className="lp-btn lp-btn--quiet">
+                  Experience EAF
                 </Link>
               </div>
             </motion.div>

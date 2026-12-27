@@ -145,8 +145,8 @@
 .lp-hero__eaf:hover .lp-hero__eaf-name { text-decoration: underline; text-underline-offset: 0.25em; }
 .lp-hero__eaf:focus-visible { outline: 2px solid var(--color-night-accent); outline-offset: 4px; border-radius: var(--radius-pill); }
 .lp-hero__seal { flex: none; width: 36px; height: 36px; padding: 1px; overflow: hidden; border-radius: 50%; background: #fff; }
-/* Computers: the hero's bottom right corner, in line with the nav's edge. The inner box is static so the corner is the hero's (a flex item keeps its z-index). */
-@media (min-width: 64.01rem) {
+/* Wide computers: the hero's bottom right corner, in line with the nav's edge; narrower, three buttons would run into it, so it stays under them. The inner box is static so the corner is the hero's (a flex item keeps its z-index). */
+@media (min-width: 80rem) {
   .lp-hero__inner { position: static; }
   .lp-hero__eaf { position: absolute; right: calc(max(0px, (100% - var(--container)) / 2) + var(--gutter)); bottom: var(--space-lg); }
 }
@@ -157,6 +157,7 @@
 }
 .lp-hero__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-md); margin-top: 85px; }
 .lp-hero__actions .lp-btn { min-height: 50px; padding-inline: 30px; font-size: 1.0625rem; }
+@media (min-width: 80rem) { .lp-hero__actions { gap: var(--space-sm); } .lp-hero__actions .lp-btn { padding-inline: 22px; } }
 @media (max-width: 40rem) {
   .lp-hero__inner { padding-bottom: var(--space-3xl); }
   .lp-hero__lede { letter-spacing: 0.12em; font-size: var(--text-sm); }
