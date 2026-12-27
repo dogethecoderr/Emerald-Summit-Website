@@ -2,7 +2,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Info, XCircle } from '@/components/icons';
 import ThemeToggle from '../components/ThemeToggle';
 import SummitLogo from '../components/SummitLogo';
-import EafLogo from '../components/EafLogo';
+import EafLogo, { EAF_HOME_URL } from '../components/EafLogo';
 import { useAuth } from '../context/AuthContext';
 import { CHOOSER_ROLES, roleByName, roleLabelFor, type RoleInfo } from '../models/roles';
 import { cn } from '@/lib/utils';
@@ -93,8 +93,11 @@ export default function RolesPage() {
             <SummitLogo />
           </Link>
 
-          <div
-            className={cn(ENTER, 'mt-8 flex items-center gap-3 text-left lg:mt-12')}
+          <a
+            href={EAF_HOME_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={cn(ENTER, 'group mt-8 flex items-center gap-3 rounded-lg text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary lg:mt-12')}
             style={{ animationDelay: '240ms' }}
           >
             <span className="block h-14 w-14 shrink-0 overflow-hidden rounded-full bg-white p-0.5 ring-1 ring-black/5 lg:h-16 lg:w-16">
@@ -104,9 +107,10 @@ export default function RolesPage() {
               <span className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                 Organized by
               </span>
-              <span className="mt-1 block text-[15px] font-semibold">EHS Academic Foundation</span>
+              <span className="mt-1 block text-[15px] font-semibold underline-offset-4 group-hover:underline">EHS Academic Foundation</span>
+              <span className="sr-only"> (opens in a new tab)</span>
             </span>
-          </div>
+          </a>
         </div>
       </aside>
 

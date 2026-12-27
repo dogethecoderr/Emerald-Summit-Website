@@ -1,26 +1,18 @@
-import { cn } from '@/lib/utils';
+/** The foundation's website. Wherever its seal and name show, they are one link here, in a new tab. */
+export const EAF_HOME_URL = 'https://www.ehsacademics.org/home';
 
 /**
  * EHS Academic Foundation seal (navy ring, green EAF, "Empathy | Academics |
  * Fellowship"). Cropped from the foundation's artwork to a 512px square on
- * white, at public/brand/eaf-logo.png; show it inside a white circle. Links to
- * the foundation's website, so never put it inside another link.
+ * white, at public/brand/eaf-logo.png; show it inside a white circle.
  */
-export default function EafLogo({ className }: { className?: string }) {
+export default function EafLogo() {
   return (
-    <a
-      href="https://www.ehsacademics.org/home"
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label="EHS Academic Foundation website (opens in a new tab)"
-      className={cn('block h-full w-full rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary', className)}
-    >
-      <img
-        src="/brand/eaf-logo.png"
-        alt=""
-        draggable={false}
-        className="block h-full w-full object-contain"
-      />
-    </a>
+    <img
+      src="/brand/eaf-logo.png"
+      alt=""
+      draggable={false}
+      className="block h-full w-full object-contain"
+    />
   );
 }

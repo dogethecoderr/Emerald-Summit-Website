@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, useReducedMotion, type Variants } from 'framer-motion';
 import { EASE_OUT_ARRAY } from '@/lib/motion';
 import { markIntroPlayed, shouldPlayIntro } from '../components/introSession';
+import EafLogo, { EAF_HOME_URL } from '../components/EafLogo';
 import LandingNav from '../components/LandingNav';
 import SkyVideo from '../components/SkyVideo';
 import FaqSection from '../components/FaqSection';
@@ -426,6 +427,13 @@ export default function WelcomePage() {
                 </Link>
               </div>
             </motion.div>
+
+            {/* In the hero's bottom right corner on computers, under the buttons on smaller screens. */}
+            <motion.a className="lp-hero__eaf" href={EAF_HOME_URL} target="_blank" rel="noopener noreferrer" variants={rise}>
+              <span className="lp-hero__seal"><EafLogo /></span>
+              <span className="lp-hero__eaf-name">Emerald Academic Foundation</span>
+              <span className="sr-only"> (opens in a new tab)</span>
+            </motion.a>
           </motion.div>
         </section>
 
