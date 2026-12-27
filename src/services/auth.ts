@@ -806,14 +806,6 @@ export async function acknowledgeExpertDecline(): Promise<void> {
   if (error) throw error;
 }
 
-/**
- * Whose contact details EAF keeps for future programs, by the privacy policy.
- * A spectator or volunteer who gave a grade is a student too.
- */
-export function isStudentOrExpert(profile: Pick<Profile, 'role' | 'details'>): boolean {
-  return profile.role === 'participant' || profile.role === 'expert' || String(profile.details?.grade ?? '').trim() !== '';
-}
-
 export function needsProfileSetup(profile: Profile | null): boolean {
   if (profile == null) return true;
   return profile.profile_setup_complete !== true;

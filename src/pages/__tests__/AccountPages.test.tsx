@@ -27,8 +27,11 @@ vi.mock('../../services/auth', () => ({
 vi.mock('../../services/emailUpdates', () => ({ saveEmailUpdates: (...args: unknown[]) => state.saveEmail(...args) }));
 vi.mock('../../services/summitStatus', () => ({ useSummitStatus: () => ({ date: null, feedbackOpen: false }) }));
 
+const volunteer = state.profile;
+
 beforeEach(() => {
   vi.clearAllMocks();
+  state.profile = volunteer;
   state.guard = { ready: true, redirect: null, roleName: 'volunteer' };
   state.contacts.mockResolvedValue([]);
   state.save.mockResolvedValue(undefined);
@@ -57,6 +60,20 @@ describe('private volunteer contacts', () => {
 });
 
 describe('unified profile', () => {
+  test.each([
+    ['participant', {}, true],
+    ['expert', {}, true],
+    ['volunteer', { grade: '11' }, true],
+    ['volunteer', { grade: ' ' }, false],
+    ['attendee', {}, false],
+  ])('Delete account asks a %s with %o about future programs: %s', async (role, details, asked) => {
+    const user = userEvent.setup();
+    state.profile = { id: 'u1', email: 'maya@example.com', name: 'Maya', role, details, profile_setup_complete: true };
+    render(<MemoryRouter initialEntries={['/account']}><Routes><Route path="/account" element={<SettingsPage />} /></Routes></MemoryRouter>);
+    await user.click(screen.getByRole('button', { name: /Delete account/ }));
+    expect(screen.queryAllByRole('checkbox', { name: /future EAF programs/ })).toHaveLength(asked ? 1 : 0);
+  });
+
   test('holds the QR pass, account settings and volunteer contacts in one place', async () => {
     const user = userEvent.setup();
     render(<MemoryRouter initialEntries={['/account']}><Routes><Route path="/account" element={<SettingsPage />} /></Routes></MemoryRouter>);

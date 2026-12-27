@@ -77,6 +77,14 @@ export const SIGN_IN_ROLES: RoleInfo[] = USER_ROLES.filter(
   (r) => r.name !== 'ambassador',
 );
 
+/**
+ * Whose contact details EAF keeps for future programs, by the privacy policy.
+ * A spectator or volunteer who gave a grade is a student too.
+ */
+export function isStudentOrExpert(profile: { role?: string; details?: Record<string, unknown> }): boolean {
+  return profile.role === 'participant' || profile.role === 'expert' || String(profile.details?.grade ?? '').trim() !== '';
+}
+
 export function roleByName(name: string | undefined): RoleInfo | undefined {
   if (!name) return undefined;
   return USER_ROLES.find((r) => r.name === name);

@@ -11,7 +11,7 @@ export const PRIVACY_PATH = '/privacy';
  */
 export const PRIVACY_DRAFT = false;
 
-export const PRIVACY_UPDATED = 'December 24, 2026';
+export const PRIVACY_UPDATED = 'December 26, 2026';
 
 /**
  * Where an account keeps its agreement to this version (auth user_metadata):
@@ -23,13 +23,11 @@ export const PRIVACY_AGREEMENT_KEY = 'privacy_agreed_2026_12_23';
 
 /**
  * Whether Delete account asks students and experts if EAF may keep their
- * contact details for future programs, and the policy says so. Off until EAF
- * approves the new wording below. To turn it on: run the app repo's
- * supabase/delete_my_account.sql and deploy its deleted-account-email function
- * first, then set this to true, put the day it goes live in PRIVACY_UPDATED,
- * and turn on kFutureProgramsChoice in the app (lib/models/people.dart).
+ * contact details for future programs, and the policy says so. On since EAF
+ * approved the wording (Dec 26, 2026). The app has its own switch,
+ * kFutureProgramsChoice in lib/models/people.dart; change them together.
  */
-export const FUTURE_PROGRAMS_CHOICE: boolean = false;
+export const FUTURE_PROGRAMS_CHOICE: boolean = true;
 /** The box in Delete account; the app has the same words (futureProgramsLabel). */
 export const FUTURE_PROGRAMS_LABEL =
   "I'm interested in future EAF programs. Keep my name and contact details so EAF can reach me.";
