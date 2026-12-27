@@ -10,6 +10,8 @@ import { reducedMotion } from '../components/verse/useCircleReveal';
 export interface StorySlide {
   photo: { src: string; alt: string; width: number; height: number };
   headline: string;
+  /** A small line above the headline, such as the discipline. */
+  tag?: string;
   /** What must stay in view when the photo is cropped (CSS object-position). */
   focus?: string;
   cta?: { label: string; to: string };
@@ -20,9 +22,9 @@ export interface Story {
   slides: StorySlide[];
 }
 
-/** Mount it to open it, at the first slide of `stories[start]`; it runs on into the stories after that. */
-export default function StoryViewer({ stories, start, title, onClose }: { stories: Story[]; start: number; title: string; onClose: () => void }) {
-  const [[s, i], setAt] = useState<[number, number]>([start, 0]);
+/** Mount it to open it, at `slide` of `stories[start]`; it runs on into the stories after that. */
+export default function StoryViewer({ stories, start, slide: first = 0, title, onClose }: { stories: Story[]; start: number; slide?: number; title: string; onClose: () => void }) {
+  const [[s, i], setAt] = useState<[number, number]>([start, first]);
   const [paused, setPaused] = useState(false);
   const [held, setHeld] = useState(false);
   const [loaded, setLoaded] = useState('');
@@ -146,6 +148,7 @@ export default function StoryViewer({ stories, start, title, onClose }: { storie
           </div>
 
           <div className="st__words" aria-live={paused || still ? 'polite' : 'off'}>
+            {slide.tag && <p className="st__tag">{slide.tag}</p>}
             <Dialog.Title className="st__headline">{slide.headline}</Dialog.Title>
             <span className="visually-hidden">
               {i + 1} of {slides.length}

@@ -1,4 +1,4 @@
-/* The past Summits page: words on solid emerald-night cards over the 3D campus (campusScene.ts). */
+/* The EAF over the years page: words on solid emerald-night cards over the 3D campus (campusScene.ts). */
 .ps { position: relative; isolation: isolate; background: var(--color-night); color: var(--color-night-ink); }
 html:has(.ps), body:has(.ps) { background: oklch(15.5% 0.022 165); }
 .ps-backdrop { position: fixed; inset: 0; z-index: -1; }
@@ -6,39 +6,73 @@ html:has(.ps), body:has(.ps) { background: oklch(15.5% 0.022 165); }
 .ps-campus canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 600ms var(--ease-out); }
 .ps-campus canvas[data-ready] { opacity: 1; }
 .ps .lp-footer { position: relative; }
+.ps-credit { width: fit-content; max-width: none; padding: 4px 10px; border-radius: var(--radius-pill); background: oklch(15.5% 0.022 165 / 0.85); color: var(--color-night-ink-2); font-size: var(--text-xs); line-height: 1.4; }
+.ps-credit a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.ps-credit a:focus-visible { outline: 2px solid var(--color-night-focus); outline-offset: 2px; }
+.ps-next .ps-credit { margin-top: var(--space-md); }
 
 .ps-hero { display: flex; align-items: center; min-height: 100svh; padding-block: calc(var(--bar-h) + var(--space-lg)) var(--space-2xl); }
 .ps-hero h1 { max-width: 9ch; font-size: clamp(3.5rem, 8vw, 8rem); font-weight: 900; line-height: 1; letter-spacing: -0.04em; text-wrap: balance; }
-.ps-hero p { max-width: 27rem; margin-top: var(--space-lg); color: var(--color-night-ink-2); font-size: var(--text-lead); line-height: 1.5; }
+.ps .ps-hero p { max-width: 21rem; margin-top: var(--space-lg); color: var(--color-night-ink-2); font-size: var(--text-lead); line-height: 1.5; }
 
-.ps-story { margin-block: 0; padding-block: 40svh 0; list-style: none; }
-.ps-story > li { display: flex; align-items: center; min-height: 150svh; }
+.ps-story { margin-block: 0; list-style: none; }
+.ps-story > li { padding-block: 12svh; }
+/* The flight: --long screens of scroll, with each card in the middle of the screen (or low on it, on narrow ones) when the flight is at its stop. */
+.ps-track { position: relative; height: calc((var(--long) + 1) * 100svh); --line: 50svh; }
+.ps-track .ps-story { position: absolute; inset: 0; }
+.ps-track .ps-story > li { position: absolute; top: calc(var(--at) * 100svh + var(--line)); left: var(--gutter); right: var(--gutter); padding: 0; transform: translateY(-50%); pointer-events: none; }
+.ps-track .ps-story > li > * { pointer-events: auto; }
+.ps-track .ps-next { position: absolute; bottom: 0; left: 0; right: 0; height: 100svh; min-height: 0; }
+.ps-track .ps-next .container { position: relative; }
 .ps-card { width: min(27rem, 100%); padding: var(--space-lg) var(--space-xl) var(--space-xl); border-radius: 20px; background: oklch(15.5% 0.022 165 / 0.93); }
 .ps-card--summit { width: min(33rem, 100%); }
 .ps-card__when { color: var(--color-night-accent); font: 700 var(--text-lg)/1.3 var(--font-display); }
-.ps-card h2 { margin-top: var(--space-2xs); font-size: clamp(1.875rem, 2.6vw, 2.5rem); line-height: 1.08; }
+.ps-card:focus { outline: none; }
+.ps-card h2:not(:first-child) { margin-top: var(--space-2xs); }
+.ps-aside .ps-card { width: min(23rem, 100%); }
+.ps-aside .ps-card h2 { font-size: var(--text-xl); }
+.ps-aside .ps-card__text { font-size: var(--text-md); }
+.ps-card h2 { font-size: clamp(1.875rem, 2.6vw, 2.5rem); line-height: 1.08; }
 .ps-card__text { margin-top: var(--space-sm); color: var(--color-night-ink-2); font-size: var(--text-lead); line-height: 1.5; }
 .ps-card .lp-btn { margin-top: var(--space-lg); }
 
 .ps-facts { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: var(--space-md); margin: var(--space-lg) 0 0; }
+/* Three numbers share one row, on phones too. */
+.ps-facts:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, auto); }
 .ps-facts > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
 .ps-facts dd { margin: 0; font: 900 var(--text-2xl)/1.1 var(--font-display); letter-spacing: -0.03em; }
 .ps-facts dt { color: var(--color-night-ink-2); font-size: var(--text-sm); }
 .ps-card__keynote { margin-top: var(--space-lg); padding-top: var(--space-md); border-top: 1px solid var(--color-night-rule); line-height: 1.45; }
 .ps-card__keynote strong { display: block; color: var(--color-night-muted); font-size: var(--text-sm); font-weight: 500; }
 
-/* Covers like the NBA app's: a few tall photos with one bold label each. */
-.ps-stories { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-md); margin: var(--space-lg) 0 0; padding: 0; list-style: none; }
-.ps-stories button { position: relative; display: block; width: 100%; aspect-ratio: 5 / 7; padding: 0; overflow: hidden; border: 0; border-radius: 16px; background: var(--color-night-2); color: #fff; cursor: pointer; box-shadow: 0 0 0 3px oklch(15.5% 0.022 165), 0 0 0 5px var(--color-night-accent); }
-.ps-stories img { width: 100%; height: 100%; object-fit: cover; transition: transform var(--dur-long) var(--ease-out); }
-.ps-stories button::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 45%, rgb(2 12 9 / 0.9)); }
-.ps-stories span { position: absolute; z-index: 1; left: 12px; right: 8px; bottom: 12px; font: 900 1.1875rem/1.05 var(--font-display); letter-spacing: -0.03em; text-align: left; }
-.ps-stories button:focus-visible, .ps-you:focus-visible { outline: 2px solid var(--color-night-focus); outline-offset: 7px; }
+/* Opens the photos that hang here. */
+.ps-see { display: inline-flex; align-items: center; gap: var(--space-md); min-height: 48px; margin-top: var(--space-lg); padding: 0; border: 0; background: none; color: var(--color-night-ink); font: 700 var(--text-md)/1.3 var(--font-display); cursor: pointer; }
+.ps-see > span { display: flex; }
+.ps-see img { width: 52px; height: 52px; object-fit: cover; border: 2px solid oklch(15.5% 0.022 165); border-radius: 12px; transition: transform var(--dur-short) var(--ease-out); }
+.ps-see img + img { margin-left: -14px; }
+.ps-see:focus-visible, .ps-you:focus-visible, .ps-photos button:focus-visible { outline: 2px solid var(--color-night-focus); outline-offset: 7px; }
+.ps[data-over-photo] { cursor: pointer; }
+
+/* Jumps between the years. */
+.ps-years { position: fixed; z-index: 2; top: 50%; right: var(--space-lg); display: grid; gap: 2px; padding: 5px; border-radius: 18px; background: oklch(15.5% 0.022 165 / 0.85); transform: translateY(-50%); }
+.ps-years button { min-width: 56px; border: 0; background: none; min-height: 44px; padding-inline: 10px; border-radius: 14px; color: var(--color-night-ink-2); font: 700 var(--text-sm)/1 var(--font-display); cursor: pointer; }
+.ps-years button[aria-current] { background: var(--color-night-accent); color: oklch(15.5% 0.022 165); }
+.ps-years button:focus-visible { outline: 2px solid var(--color-night-focus); outline-offset: 2px; }
+
+/* Without the flight (reduced motion, no WebGL), the photos are on the page. */
+.ps-list { margin: var(--space-lg) 0 0; padding: 0; list-style: none; }
+.ps-list li { padding-block: var(--space-sm); border-top: 1px solid var(--color-night-rule); color: var(--color-night-ink-2); line-height: 1.45; }
+.ps-list strong { display: block; color: var(--color-night-ink); font: 700 var(--text-lg)/1.3 var(--font-display); }
+.ps-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: var(--space-md); width: 100%; margin: var(--space-lg) 0 0; padding: 0; list-style: none; }
+.ps-photos button { display: block; width: 100%; padding: 0; overflow: hidden; border: 0; border-radius: 14px; background: oklch(15.5% 0.022 165 / 0.93); color: var(--color-night-ink); font: 700 var(--text-md)/1.35 var(--font-display); text-align: left; cursor: pointer; }
+.ps-photos img { display: block; width: 100%; aspect-ratio: 3 / 2; height: auto; object-fit: cover; }
+.ps-photos span { display: block; padding: var(--space-sm) var(--space-md) var(--space-md); }
+.ps-photos small { display: block; color: var(--color-night-accent); font-size: var(--text-sm); }
 
 .ps-you { display: flex; align-items: center; gap: var(--space-md); width: 100%; margin-top: var(--space-lg); padding: 0; border: 0; border-radius: var(--radius-card); background: none; color: var(--color-night-ink-2); font: 400 var(--text-md)/1.4 var(--font-body); text-align: left; cursor: pointer; }
 .ps-you strong { display: block; color: var(--color-night-ink); font: 700 var(--text-lg)/1.3 var(--font-display); }
 .ps-you__ring { display: grid; flex: none; place-items: center; width: 84px; height: 84px; border: 3px dashed var(--color-night-accent); border-radius: var(--radius-pill); color: var(--color-night-accent); font: 900 var(--text-lg)/1 var(--font-display); transition: transform var(--dur-short) var(--ease-out); }
-@media (hover: hover) { .ps-stories button:hover img, .ps-you:hover .ps-you__ring { transform: scale(1.05); } }
+@media (hover: hover) { .ps-see:hover img, .ps-you:hover .ps-you__ring { transform: scale(1.05); } .ps-years button:not([aria-current]):hover { background: oklch(100% 0 0 / 0.08); } }
 
 /* The story popup (StoryViewer.tsx): wide on wide screens, upright on upright ones, the page always showing around it. */
 .st-overlay { position: fixed; inset: 0; z-index: var(--z-modal); background: rgb(2 12 9 / 0.7); animation: lp-fade-in var(--dur-short) var(--ease-out); }
@@ -61,27 +95,30 @@ html:has(.ps), body:has(.ps) { background: oklch(15.5% 0.022 165); }
 .st__head p span { color: rgb(255 255 255 / 0.85); }
 .st .lp-icon-btn { border-color: rgb(255 255 255 / 0.35); background: rgb(2 12 9 / 0.55); color: #fff; pointer-events: auto; }
 .st__words { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 5rem var(--space-xl); pointer-events: none; }
+.st__tag { max-width: none; margin-bottom: var(--space-2xs); color: var(--color-night-accent); font: 700 var(--text-lg)/1.3 var(--font-display); }
 .st__headline { max-width: 12ch; color: #fff; font: 900 clamp(2rem, 4.4vw, 3.75rem)/0.98 var(--font-display); letter-spacing: -0.04em; text-wrap: balance; }
 .st__words .lp-btn { margin-top: var(--space-lg); pointer-events: auto; }
 .st__step { position: absolute; top: 50%; margin-top: -24px; }
 .st__step--back { left: var(--space-lg); }
 .st__step--next { right: var(--space-lg); }
 
-.ps-next { display: flex; align-items: center; min-height: 130svh; }
+.ps-next { display: flex; align-items: center; min-height: 130svh; box-sizing: border-box; }
 
 @media (max-width: 56.24rem) {
   /* The campus takes the top of the screen, the words the bottom. */
   .ps-hero { align-items: flex-end; padding-bottom: var(--space-3xl); }
   .ps-hero h1 { font-size: clamp(2.75rem, 12.5vw, 5rem); }
-  .ps-story > li, .ps-next { align-items: flex-end; }
+  .ps-track { --line: 68svh; }
+  .ps-next { align-items: flex-end; padding-bottom: 6svh; }
+  /* Sticky like the menu bar above it, so both sit under the app bar at the top of the page. The margins take back the room it would add. */
+  .ps-years { --under-bar: calc(var(--bar-h) + 10px); position: sticky; top: var(--under-bar); right: auto; display: flex; box-sizing: border-box; width: max-content; height: 50px; margin: var(--under-bar) auto calc(-50px - var(--under-bar)); transform: none; }
+  .ps-years button { min-width: 58px; min-height: 40px; }
   .ps-card { padding: var(--space-lg); }
   .ps-card h2 { font-size: 1.75rem; }
   .ps-card__text { font-size: 1.0625rem; }
   .ps-facts { gap: var(--space-xs); }
   .ps-facts dd { font-size: var(--text-xl); }
   .ps-facts dt { font-size: var(--text-xs); }
-  .ps-stories { gap: 12px; }
-  .ps-stories span { left: 8px; right: 2px; bottom: 9px; font-size: min(0.9375rem, 3.5vw); }
 }
 /* Upright screens: the photo on top, the words under it, and tapping instead of arrows. */
 @media (max-aspect-ratio: 1/1) {
@@ -94,11 +131,11 @@ html:has(.ps), body:has(.ps) { background: oklch(15.5% 0.022 165); }
   .st .st__step { display: none; }
 }
 /* Short laptop screens: keep a Summit's whole card in view. */
-@media (max-height: 47rem) and (min-width: 56.25rem) { .ps-card--summit { padding-block: var(--space-md); } .ps-card--summit .ps-facts, .ps-card__keynote, .ps-stories { margin-top: var(--space-md); } .ps-stories button { aspect-ratio: 1; } }
+@media (max-height: 47rem) and (min-width: 56.25rem) { .ps-card--summit { padding-block: var(--space-md); } .ps-card--summit .ps-facts, .ps-card__keynote, .ps-see { margin-top: var(--space-md); } }
 /* A phone on its side. */
 @media (max-height: 30rem) and (min-aspect-ratio: 1/1) { .st__headline { max-width: none; font-size: 1.75rem; } .st__words { padding-bottom: var(--space-md); } .st__words .lp-btn { margin-top: var(--space-xs); } }
 @media (prefers-reduced-motion: reduce) {
-  .ps-backdrop canvas, .ps-stories img, .ps-you__ring { transition: none; }
-  .ps-stories button:hover img, .ps-you:hover .ps-you__ring { transform: none; }
+  .ps-backdrop canvas, .ps-see img, .ps-you__ring { transition: none; }
+  .ps-see:hover img, .ps-you:hover .ps-you__ring { transform: none; }
   .st-overlay, .st[data-state="open"], .st__stage img { animation: none; }
 }

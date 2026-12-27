@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from '@/components/icons';
-import { CAMPUS_STORY, PAST_SUMMITS_PATH } from '../models/pastSummits';
-import CampusCanvas, { type CampusStops } from './CampusCanvas';
+import { PAST_SUMMITS_PATH, SUMMIT_25, SUMMIT_26 } from '../models/pastSummits';
+import CampusCanvas, { MapCredit, type CampusStops } from './CampusCanvas';
 
-const SUMMITS = CAMPUS_STORY.flatMap((s) => (s.summit ? [{ ...s, summit: s.summit }] : []));
+const SUMMITS = [SUMMIT_25, SUMMIT_26];
 
 /** The landing page's past years: pick one and the 3D campus builds up to how it stood that day. */
 export default function PastSummitsPreview() {
@@ -48,7 +48,7 @@ export default function PastSummitsPreview() {
               <p className="ps-card__when">{s.when}</p>
               <p className="ps-card__text">{s.text}</p>
               <dl className="ps-facts">
-                {s.summit.facts.map(([n, label]) => (
+                {s.facts.map(([n, label]) => (
                   <div key={label}>
                     <dt>{label}</dt>
                     <dd>{n}</dd>
@@ -56,13 +56,14 @@ export default function PastSummitsPreview() {
                 ))}
               </dl>
               <p className="ps-card__keynote">
-                <strong>Keynote</strong> {s.summit.keynote}
+                <strong>Keynote</strong> {s.keynote}
               </p>
             </div>
             <Link to={PAST_SUMMITS_PATH} className="lp-btn">
-              See photos and the full story <ArrowRight aria-hidden />
+              Walk through the years <ArrowRight aria-hidden />
             </Link>
           </div>
+          <MapCredit />
         </div>
       </div>
     </section>

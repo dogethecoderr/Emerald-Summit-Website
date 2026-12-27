@@ -381,6 +381,7 @@ body:has(.verse-portal) .lp-nav { visibility: hidden; }
 /* ───────────── What did the previous years look like? The 3D campus, with each Summit's numbers ───────────── */
 .lp-past { position: relative; display: flex; align-items: center; min-height: 640px; padding: var(--space-xl); overflow: hidden; border-radius: 20px; isolation: isolate; }
 .lp-past__campus { position: absolute; inset: 0; z-index: -1; }
+.lp-past .ps-credit { position: absolute; right: var(--space-sm); bottom: var(--space-sm); }
 .lp-past__years { display: flex; gap: var(--space-2xs); margin-bottom: var(--space-lg); padding: 4px; border: 1px solid var(--color-night-rule); border-radius: var(--radius-pill); }
 .lp-past__years button { flex: 1; min-height: 44px; border: 0; border-radius: var(--radius-pill); background: none; color: var(--color-night-ink-2); font: 700 var(--text-md)/1 var(--font-display); cursor: pointer; }
 .lp-past__years button:hover { color: var(--color-night-ink); }
@@ -390,6 +391,7 @@ body:has(.verse-portal) .lp-nav { visibility: hidden; }
   .lp-past { align-items: flex-end; min-height: 0; padding: 290px var(--space-sm) var(--space-sm); background: oklch(15.5% 0.022 165); }
   .lp-past__card { width: 100%; padding: var(--space-md); }
   .lp-past__campus { bottom: auto; height: 370px; }
+  .lp-past .ps-credit { top: var(--space-sm); bottom: auto; }
   .lp-past .ps-facts { grid-template-columns: repeat(2, 1fr); }
   .lp-past .lp-btn { width: 100%; }
 }

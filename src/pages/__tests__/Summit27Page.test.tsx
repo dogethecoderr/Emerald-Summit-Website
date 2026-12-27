@@ -55,7 +55,7 @@ describe("Summit '27 page", () => {
     await user.hover(summit);
     expect(summit).toHaveAttribute('aria-expanded', 'true');
     expect(within(nav).getAllByRole('button').map((b) => b.textContent)).toEqual(
-      ['About', 'Disciplines', "Summit '27", 'Keynote', 'Sponsors', 'Experts', 'Team', 'Past Summits', 'FAQ', 'Donate', 'Contact'],
+      ['About', 'Disciplines', "Summit '27", 'Keynote', 'Sponsors', 'Experts', 'Team', 'EAF over the years', 'FAQ', 'Donate', 'Contact'],
     );
     await user.unhover(summit);
     expect(summit).toHaveAttribute('aria-expanded', 'false');
@@ -75,7 +75,7 @@ describe("Summit '27 page", () => {
           <Route path="/" element={<LandingNav />} />
           <Route path="/lineup" element={<LineupPage page="sponsors" />} />
           <Route path="/lineup/team" element={<LineupPage page="team" />} />
-          <Route path="/past-summits" element={<><LandingNav /><p>Past Summits page</p></>} />
+          <Route path="/past-summits" element={<><LandingNav /><p>The years page</p></>} />
         </Routes>
       </MemoryRouter>,
     );
@@ -100,8 +100,8 @@ describe("Summit '27 page", () => {
     pick('Experts');
     expect(headings()).toEqual(['Sponsors', 'Experts']);
     expect(await screen.findByText(EXPERTS_EMPTY)).toBeInTheDocument();
-    pick('Past Summits');
-    expect(screen.getByText('Past Summits page')).toBeInTheDocument();
+    pick('EAF over the years');
+    expect(screen.getByText('The years page')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: "Summit '27" })).toHaveAttribute('aria-current', 'location');
   });
 

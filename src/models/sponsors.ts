@@ -1,12 +1,12 @@
 // The Summit's sponsor tiers and sponsors, shown signed-in only on the Summit
 // '27 page's Sponsors subtab (src/pages/Summit27Page.tsx); the landing page's
 // terraces (src/landing/SponsorTerraces.tsx) are not rendered. Tiers and the contact
-// come from EAF's real site, ehsacademics.org (Initiatives → Emerald Summit
-// '27 → Sponsor; checked Nov 14, 2026).
+// come from EAF's real site, ehsacademics.org (Programs → Emerald Summit '27 →
+// Summit '27 at a Glance; checked Dec 25, 2026. The old Sponsor page is gone).
 
 const EAF_SITE = 'https://www.ehsacademics.org';
-export const SPONSORSHIP_DETAILS_URL = `${EAF_SITE}/initiatives/emerald-summit-27/sponsor`;
-/** The sponsor page says "Questions? Email contact@ehsacademics.org" (its sign-up form is closed). */
+export const SPONSORSHIP_DETAILS_URL = `${EAF_SITE}/programs/emerald-summit-27/summit-27-at-a-glance`;
+/** The same page says "Questions? Email contact@ehsacademics.org". */
 export const SPONSOR_EMAIL = 'contact@ehsacademics.org';
 
 /**

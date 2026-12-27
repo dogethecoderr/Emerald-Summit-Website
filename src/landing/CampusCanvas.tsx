@@ -1,25 +1,44 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type MutableRefObject } from 'react';
 import { reducedMotion } from '../components/verse/useCircleReveal';
-import type { CampusScene, CampusStop } from './campusScene';
+import type { Hung } from './campus/hang';
+import type { CampusScene } from './campusScene';
 import { useSkyTime } from './skyTime';
 import './pastSummits.css';
 
-export type CampusStops = Record<CampusStop, number>;
+export type CampusStops = Record<string, number>;
+
+/** Where the homes, streets and parks around the school come from; OpenStreetMap's license asks for it wherever the campus shows. */
+export function MapCredit() {
+  return (
+    <p className="ps-credit">
+      Map data ©{' '}
+      <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">
+        OpenStreetMap contributors
+      </a>
+    </p>
+  );
+}
 
 /**
  * The 3D campus (campusScene.ts, loaded on demand) over a still picture of it,
- * which stays if three.js can't run. `progressAt` says how much is built, 0 to
- * 1, or null to leave it; it is asked again on scroll, on resize and when it changes.
+ * which stays if three.js can't run. `progressAt` says how far along it is, or
+ * null to leave it; it is asked again on scroll, on resize and when it changes.
+ * With `photos`, by stop, it is the whole walk through the rooms (campus/tour.ts).
+ * `scene` is filled in once it runs, and `onFail` is called if it can't.
  */
-export default function CampusCanvas({ className, progressAt, pace }: {
+export default function CampusCanvas({ className, progressAt, pace, photos, scene, onFail }: {
   className: string;
   progressAt: (stops: CampusStops) => number | null;
   pace?: number;
+  photos?: Record<string, Hung[]>;
+  scene?: MutableRefObject<CampusScene | null>;
+  onFail?: () => void;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<CampusScene | null>(null);
   const updateRef = useRef<() => void>();
   const progressRef = useRef(progressAt);
+  const failRef = useRef(onFail);
   const skyTime = useSkyTime();
   const skyRef = useRef(skyTime);
   useEffect(() => {
@@ -43,16 +62,20 @@ export default function CampusCanvas({ className, progressAt, pace }: {
     };
     updateRef.current = update;
     import('./campusScene')
-      .then(({ createCampusScene, CAMPUS_STOPS }) => {
+      .then(({ createCampusScene, CAMPUS_STOPS, TOUR_STOPS }) => {
         if (cancelled) return;
-        stops = CAMPUS_STOPS;
-        sceneRef.current = createCampusScene(el, reducedMotion(), skyRef.current, pace);
-        if (!sceneRef.current) return;
-        el.dataset.ready = '';
+        stops = photos ? TOUR_STOPS : CAMPUS_STOPS;
+        sceneRef.current = createCampusScene(el, reducedMotion(), skyRef.current, pace, photos);
+        if (scene) scene.current = sceneRef.current;
+        if (!sceneRef.current) failRef.current?.();
         update();
+        return sceneRef.current?.ready.then(() => {
+          el.dataset.ready = '';
+        });
       })
       .catch(() => {
         // three.js failed to load: the still picture behind the canvas stays.
+        if (!cancelled) failRef.current?.();
       });
     window.addEventListener('scroll', update, { passive: true });
     window.addEventListener('resize', update);
@@ -62,8 +85,9 @@ export default function CampusCanvas({ className, progressAt, pace }: {
       window.removeEventListener('resize', update);
       sceneRef.current?.dispose();
       sceneRef.current = null;
+      if (scene) scene.current = null;
     };
-  }, [pace]);
+  }, [pace, photos, scene]);
 
   return (
     <div className={`ps-campus ${className}`} aria-hidden>

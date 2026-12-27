@@ -8,7 +8,7 @@ import BrandMark from './BrandMark';
 import { NAV_LOGO_ATTR, playSummit27Intro } from './Summit27Intro';
 import { cn } from '@/lib/utils';
 import { LINEUP_PATHS } from '../models/lineup';
-import { PAST_SUMMITS_PATH } from '../models/pastSummits';
+import { PAST_SUMMITS_PATH, YEARS_TITLE } from '../models/pastSummits';
 
 /** `path` is the page the section is on; without one it's a section of "/". */
 type SectionLink = { id: string; label: string; path?: string };
@@ -19,7 +19,7 @@ const SUMMIT_LINKS: SectionLink[] = [
   { id: 'sponsors', label: 'Sponsors', path: LINEUP_PATHS.sponsors },
   { id: 'experts', label: 'Experts', path: LINEUP_PATHS.experts },
   { id: 'team', label: 'Team', path: LINEUP_PATHS.team },
-  { id: 'main', label: 'Past Summits', path: PAST_SUMMITS_PATH },
+  { id: 'main', label: YEARS_TITLE, path: PAST_SUMMITS_PATH },
 ];
 const SUMMIT_LABEL = "Summit '27";
 const SECTION_LINKS: (SectionLink | 'summit')[] = [
