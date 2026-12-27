@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import ProfileSetupPage from '../../pages/ProfileSetupPage';
+import { roleByName } from '../../models/roles';
 import { agreementFor, CODE_OF_CONDUCT } from '../../models/codeOfConduct';
 import { SCHOOL_PICKER_ORDER } from '../../models/schools';
 
@@ -18,6 +19,10 @@ const state = vi.hoisted(() => ({
   conduct: undefined as undefined | { code_of_conduct_version: string | null },
   extra: {} as Record<string, unknown>,
   details: {} as Record<string, string>,
+  // On the organizer list, and the role in the link they came from.
+  organizer: false,
+  hint: null as string | null,
+  changeRole: vi.fn(),
   save: vi.fn(),
   refresh: vi.fn(),
   // The shared archie_questions table.
@@ -27,15 +32,19 @@ vi.mock('../../lib/supabase', () => ({
   isSupabaseConfigured: true,
   supabase: { from: () => ({ select: async () => state.questions }) },
 }));
-vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({
+vi.mock('../../context/AuthContext', () => ({ useAuth: () => {
+  // Like the real one, a refresh draws the page again with the new profile.
+  const [, redraw] = useState(0);
+  return {
   session: { user: { id: 'user-1', email: 'maya@example.com', user_metadata: state.meta, identities: state.identities } },
   profile: {
     id: 'user-1', name: state.name, email: 'maya@example.com', role: state.role,
     profile_setup_complete: !state.onboarding, details: state.details, ...state.conduct, ...state.extra,
   },
   loadingProfile: false,
-  refreshProfile: state.refresh,
-}) }));
+  refreshProfile: async () => { await state.refresh(); redraw((n) => n + 1); },
+  };
+} }));
 vi.mock('../ExpertPhotoInput', () => ({ default: () => <p>Headshot picker</p> }));
 vi.mock('../AuthLayout', () => ({
   default: ({ children, backLabel }: { children: ReactNode; backLabel: string }) => <><span>{backLabel}</span>{children}</>,
@@ -47,13 +56,20 @@ vi.mock('../../services/auth', () => ({
   saveProfileDetails: (...args: unknown[]) => state.save(...args),
   agreeToCodeOfConduct: vi.fn(),
   signOut: vi.fn(),
+  isAllowlisted: async (_email: string, role: string) => role === 'admin' && state.organizer,
+  roleHint: () => state.hint,
+  setRoleHint: (role: string | null) => { state.hint = role; },
 }));
+vi.mock('../../services/roleChange', () => ({ changeRole: (role: string) => state.changeRole(role), roleChangedPath: (role: string) => `/profile?changed=${role}` }));
 vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
 
 beforeEach(() => {
   vi.clearAllMocks();
   sessionStorage.clear();
   state.role = 'participant';
+  state.organizer = false;
+  state.hint = null;
+  state.changeRole.mockImplementation(async (role: string) => { state.role = role; });
   state.onboarding = true;
   state.name = '';
   state.meta = { full_name: 'Maya Chen' };
@@ -69,22 +85,71 @@ beforeEach(() => {
 const renderPage = () => render(<MemoryRouter><ProfileSetupPage /></MemoryRouter>);
 const archieSays = (text: string) => expect(screen.getByText((_, el) => el?.tagName === 'P' && el.textContent === text)).toBeInTheDocument();
 const next = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('button', { name: 'Continue' }));
+const pick = (user: ReturnType<typeof userEvent.setup>, role: string) => user.click(screen.getByRole('radio', { name: roleByName(role)!.label }));
+/** Opens sign-up and answers the first question with this account's role. */
+async function openAs(role: string) {
+  state.role = role;
+  state.organizer = role === 'admin';
+  const user = userEvent.setup();
+  const page = renderPage();
+  await screen.findByRole('radio', { name: roleByName(role)!.label });
+  await pick(user, role);
+  await next(user);
+  return { user, ...page };
+}
 
-test('Archie asks for the full name first, filled in from Google, then greets them by first name', async () => {
+test('the first question is how they are joining, with nothing ticked, and the pick is saved', async () => {
   const user = userEvent.setup();
   renderPage();
+  archieSays('How are you joining the Summit?');
+  expect(screen.getAllByRole('radio').map((r) => r.getAttribute('aria-label'))).toEqual(['Participant', 'Spectator', 'Expert', 'Volunteer']);
+  expect(screen.queryByRole('radio', { checked: true })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
+  await pick(user, 'expert');
+  await next(user);
+  expect(state.changeRole).toHaveBeenCalledWith('expert');
+  expect(state.refresh).toHaveBeenCalled();
+  archieSays("Hi there. Thank you for choosing to serve as an expert for the Emerald Summit '27. Let's get your experience started. What is your full name?");
+  // Back changes it.
+  await user.click(screen.getByRole('button', { name: 'Back' }));
+  await pick(user, 'participant');
+  await next(user);
+  expect(state.changeRole).toHaveBeenLastCalledWith('participant');
+  archieSays("Hi there! Let's get your experience for the Emerald Summit '27 started. What is your full name?");
+});
+
+test('a role they are not on the list for says why and stays on the question', async () => {
+  state.changeRole.mockRejectedValue(new Error('Your email is not on the list of people allowed to be a volunteer.'));
+  const user = userEvent.setup();
+  renderPage();
+  await pick(user, 'volunteer');
+  await next(user);
+  expect(screen.getByRole('alert')).toHaveTextContent('Your email is not on the list');
+  archieSays('How are you joining the Summit?');
+  expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
+});
+
+test('a link that names a role has it ticked; Organizer shows only to someone on the list', async () => {
+  state.hint = 'expert';
+  state.organizer = true;
+  renderPage();
+  expect(screen.getByRole('radio', { name: 'Expert' })).toBeChecked();
+  expect(await screen.findByRole('radio', { name: 'Organizer' })).toBeInTheDocument();
+});
+
+test('Archie asks for the full name, filled in from Google, then greets them by first name', async () => {
+  const { user } = await openAs('participant');
   archieSays("Hi there! Let's get your experience for the Emerald Summit '27 started. What is your full name?");
   expect(screen.getByRole('textbox', { name: 'Full name' })).toHaveValue('Maya Chen');
-  expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
+  expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1');
   await next(user);
   archieSays('Hi Maya! Which school do you go to?');
-  expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1');
+  expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '2');
 });
 
 test.each(['participant', 'attendee', 'expert', 'volunteer', 'admin'])(
-  'the name from Google or LinkedIn is filled in for a new %s, and the agreement step does not ask for it again', (role) => {
-    state.role = role;
-    const { unmount } = renderPage();
+  'the name from Google or LinkedIn is filled in for a new %s, and the agreement step does not ask for it again', async (role) => {
+    const { unmount } = await openAs(role);
     expect(screen.getByRole('textbox', { name: 'Full name' })).toHaveValue('Maya Chen');
     // Experts are thanked for signing up; everyone else gets the usual hello.
     archieSays(role === 'expert'
@@ -108,15 +173,14 @@ test.each([
     { provider: 'email', identity_data: { email: 'maya@example.com' } },
     { provider: 'google', identity_data: { full_name: 'Maya Chen' } },
   ]],
-])('the name is found from: %s', (_, meta, identities) => {
+])('the name is found from: %s', async (_, meta, identities) => {
   state.meta = meta;
   state.identities = identities;
-  renderPage();
+  await openAs('participant');
   expect(screen.getByRole('textbox', { name: 'Full name' })).toHaveValue('Maya Chen');
 });
 
 test('the questions come from the shared table; a blank or missing row keeps the built-in words', async () => {
-  state.role = 'expert';
   state.questions.data = [
     { id: 'name_expert', question: 'Welcome, expert. Your full name?' },
     { id: 'greeting', question: 'Hello {name},' },
@@ -124,8 +188,7 @@ test('the questions come from the shared table; a blank or missing row keeps the
     { id: 'company', question: ' ' },
     { id: 'something_else', question: 'Never shown' },
   ];
-  const user = userEvent.setup();
-  renderPage();
+  const { user } = await openAs('expert');
   await waitFor(() => archieSays('Welcome, expert. Your full name?'));
   await next(user);
   archieSays('Hello Maya, what do you do for work?');
@@ -136,15 +199,14 @@ test('the questions come from the shared table; a blank or missing row keeps the
 
 test('with the table out of reach, Archie still asks in the built-in words', async () => {
   state.questions = { data: null, error: { message: 'offline' } };
-  const user = userEvent.setup();
-  renderPage();
+  const { user } = await openAs('participant');
   await next(user);
   archieSays('Hi Maya! Which school do you go to?');
 });
 
-test('a blank name kept from an earlier visit does not hide the one Google gives', () => {
+test('a blank name kept from an earlier visit does not hide the one Google gives', async () => {
   state.meta = {};
-  const { unmount } = renderPage();
+  const { unmount } = await openAs('participant');
   expect(screen.getByRole('textbox', { name: 'Full name' })).toHaveValue('');
   unmount();
   state.meta = { full_name: 'Maya Chen' };
@@ -154,8 +216,7 @@ test('a blank name kept from an earlier visit does not hide the one Google gives
 
 test('the name is required, and the next question uses the name they typed', async () => {
   state.meta = {};
-  const user = userEvent.setup();
-  renderPage();
+  const { user } = await openAs('participant');
   const name = screen.getByRole('textbox', { name: 'Full name' });
   expect(name).toHaveValue('');
   await next(user);
@@ -166,8 +227,7 @@ test('the name is required, and the next question uses the name they typed', asy
 });
 
 test('a participant answers one question per screen, skips the optional phone, and it is saved', async () => {
-  const user = userEvent.setup();
-  renderPage();
+  const { user } = await openAs('participant');
   await next(user);
   // Emerald High is first in the list.
   expect(SCHOOL_PICKER_ORDER[0].name).toBe('Emerald High School');
@@ -191,9 +251,7 @@ test('a participant answers one question per screen, skips the optional phone, a
 });
 
 test('a volunteer must give a mobile number', async () => {
-  state.role = 'volunteer';
-  const user = userEvent.setup();
-  renderPage();
+  const { user } = await openAs('volunteer');
   await next(user);
   archieSays("Hi Maya! What's your mobile number? Organizers use it on Summit day.");
   await next(user);
@@ -202,10 +260,8 @@ test('a volunteer must give a mobile number', async () => {
 });
 
 test('an expert is asked the same questions as in the app, then for a headshot', async () => {
-  state.role = 'expert';
   state.extra = { beamentor_submitted_at: null };
-  const user = userEvent.setup();
-  renderPage();
+  const { user } = await openAs('expert');
   await next(user);
   archieSays("Hi Maya! What's your job title?");
   await user.type(screen.getByLabelText('Job title'), 'Producer');
@@ -230,19 +286,15 @@ test('an expert is asked the same questions as in the app, then for a headshot',
 });
 
 test('spectators are asked for their student\'s school and told all ages are welcome', async () => {
-  state.role = 'attendee';
-  const user = userEvent.setup();
-  renderPage();
+  const { user } = await openAs('attendee');
   await next(user);
   archieSays("Hi Maya! Which school is your student at? If you're a student, pick your own.");
   expect(screen.getByText(/Curious minds of all ages are welcome/)).toBeInTheDocument();
 });
 
 test('progress survives leaving the page and coming back', async () => {
-  state.role = 'expert';
   state.extra = { beamentor_submitted_at: null };
-  const user = userEvent.setup();
-  const { unmount } = renderPage();
+  const { user, unmount } = await openAs('expert');
   await next(user);
   await user.type(screen.getByLabelText('Job title'), 'Producer');
   await next(user);
@@ -255,9 +307,7 @@ test('progress survives leaving the page and coming back', async () => {
 
 test('a failed save says so and stays on the last question', async () => {
   state.save.mockRejectedValue(new Error('offline'));
-  state.role = 'attendee';
-  const user = userEvent.setup();
-  renderPage();
+  const { user } = await openAs('attendee');
   await next(user);
   await user.selectOptions(screen.getByLabelText('School'), 'Emerald High School');
   await next(user);
@@ -297,6 +347,7 @@ test.each([
       </Routes>
     </MemoryRouter>,
   );
+  await pick(user, role);
   while (screen.queryByAltText('Archie')) await next(user);
   // The bar carries on, with the agreement and later steps still to fill.
   const bar = screen.getByRole('progressbar');
@@ -333,8 +384,7 @@ test('an account from before that only agrees to the Code of Conduct goes Home',
 });
 
 test("an 8th grader is asked for a parent's details, and they are saved", async () => {
-  const user = userEvent.setup();
-  renderPage();
+  const { user } = await openAs('participant');
   await next(user);
   await user.selectOptions(screen.getByRole('combobox'), SCHOOL_PICKER_ORDER[0].name);
   await next(user);

@@ -58,6 +58,8 @@ const { db, backend, photos } = vi.hoisted(() => {
       getSession: async () => ({ data: { session: db.session } }),
       signOut: vi.fn(async () => ({ error: null })),
       signInWithOAuth: vi.fn(async (_input: unknown) => ({ error: null })),
+      signInWithIdToken: vi.fn(async (_input: unknown) => ({ error: null as null | { message: string } })),
+      updateUser: vi.fn(async (_input: unknown) => ({ error: null })),
       signInWithOtp: vi.fn(async (_input: unknown) => ({ error: null })),
       verifyOtp: vi.fn(async (_input: unknown) => ({ error: null })),
     },
@@ -96,7 +98,6 @@ describe('shared mobile profiles', () => {
   });
 
   test('reads the trigger-created account without inserting a separate website account', async () => {
-    auth.savePendingRole('participant');
     const profile = await auth.getCurrentProfile(user);
     expect(profile.name).toBe('Sam Mobile');
     expect(auth.needsProfileSetup(profile)).toBe(true);
@@ -105,20 +106,20 @@ describe('shared mobile profiles', () => {
     expect(db.profiles).toHaveLength(1);
   });
 
-  test('a first read that fails is tried again, and keeps the role picked at sign-up', async () => {
+  test('a first read that fails is tried again', async () => {
     db.readFailures = 2;
-    auth.savePendingRole('expert');
-    expect((await auth.getCurrentProfile(user)).role).toBe('expert');
+    expect((await auth.getCurrentProfile(user)).name).toBe('Sam Mobile');
     expect(db.reads).toBe(3);
-    expect(localStorage.getItem('pending_user_role')).toBeNull();
   });
 
-  test('the picked role is kept until it is on the account, in case the page reloads', async () => {
-    auth.savePendingRole('expert');
-    const load = auth.getCurrentProfile(user);
-    expect(localStorage.getItem('pending_user_role')).toBe('expert');
-    await load;
-    expect(localStorage.getItem('pending_user_role')).toBeNull();
+  test('a role in the link is only a hint: signing in never changes the account', async () => {
+    auth.setRoleHint('expert');
+    expect((await auth.getCurrentProfile(user)).role).toBe('participant');
+    expect(db.updates).toEqual([]);
+    // Still there for the first sign-up question, even after a reload.
+    expect(auth.roleHint()).toBe('expert');
+    auth.setRoleHint('unknown');
+    expect(auth.roleHint()).toBeNull();
   });
 
   test('missing or failed profile reads fail closed instead of creating a fake account', async () => {
@@ -135,51 +136,28 @@ describe('shared mobile profiles', () => {
     expect(db.updates).toEqual([]);
   });
 
-  test('concurrent profile loads share the selected role and one server update', async () => {
-    auth.savePendingRole('volunteer');
-    const [first, second] = await Promise.all([auth.getCurrentProfile(user), auth.getCurrentProfile(user)]);
-    expect(first.role).toBe('volunteer');
-    expect(second.role).toBe('volunteer');
-    expect(db.updates).toEqual([{ role: 'volunteer' }]);
+  test('concurrent profile loads share one read', async () => {
+    await Promise.all([auth.getCurrentProfile(user), auth.getCurrentProfile(user)]);
     expect(db.reads).toBe(1);
   });
 
-  test('keeps a completed mobile account in its registered role when another sign-in role was selected', async () => {
+  test('keeps a completed mobile account in its registered role when the link named another role', async () => {
     db.profiles[0] = { ...sharedProfile(), onboarded: true, role: 'volunteer', volunteer_subtype: 'parent_volunteer' };
-    auth.savePendingRole('admin');
+    auth.setRoleHint('admin');
     const profile = await auth.getCurrentProfile(user);
     expect(profile.role).toBe('volunteer');
+    expect(auth.roleHint()).toBeNull();
     expect(profile.volunteer_subtype).toBe('parent_volunteer');
     expect(db.updates).toEqual([]);
   });
 
-  test('refuses a new role when the server keeps a different role', async () => {
-    db.forcedRole = 'participant';
-    auth.savePendingRole('admin');
-    await expect(auth.getCurrentProfile(user)).rejects.toMatchObject({ name: 'SignInRefusedError', role: 'admin', message: "Your email is not on the list of people allowed to be an organizer. Please email support@ehsacademics.org." });
-    expect(db.profiles[0].role).toBe('participant');
-    expect(db.profiles).toHaveLength(1);
-  });
-
-  test('refuses server update errors and unknown roles without inventing another profile', async () => {
-    db.updateError = true;
-    auth.savePendingRole('volunteer');
-    await expect(auth.getCurrentProfile(user)).rejects.toMatchObject({ name: 'SignInRefusedError' });
-    db.tables = [];
-    auth.savePendingRole('unknown');
-    await expect(auth.getCurrentProfile(user)).rejects.toMatchObject({ role: 'unknown' });
-    expect(db.tables).toEqual([]);
-  });
-
-  test('stores the attendee role with the mobile parentSpectator value', async () => {
-    auth.savePendingRole('attendee');
+  test('shows the mobile parentSpectator role as attendee', async () => {
+    db.profiles[0] = { ...sharedProfile(), role: 'parentSpectator' };
     expect((await auth.getCurrentProfile(user)).role).toBe('attendee');
-    expect(db.updates).toEqual([{ role: 'parentSpectator' }]);
   });
 
   test('loads expert approval state from the shared profile', async () => {
     db.profiles[0] = { ...sharedProfile(), role: 'expert', onboarded: true, expert_status: 'pending' };
-    auth.savePendingRole('expert');
     expect(await auth.getCurrentProfile(user)).toMatchObject({ role: 'expert', expert_status: 'pending' });
     expect(db.updates).toEqual([]);
   });
@@ -217,11 +195,29 @@ describe('shared profile writes', () => {
 
 describe('verified email sign-in', () => {
   test('sends and verifies Supabase OTP without creating a local approved session', async () => {
-    await auth.sendSignInCode('expert@example.com', 'expert');
+    await auth.sendSignInCode('expert@example.com');
     expect(backend.auth.signInWithOtp).toHaveBeenCalledWith({ email: 'expert@example.com', options: { shouldCreateUser: true } });
-    expect(localStorage.getItem('pending_user_role')).toBe('expert');
     await auth.verifySignInCode('expert@example.com', '12345678');
     expect(backend.auth.verifyOtp).toHaveBeenCalledWith({ email: 'expert@example.com', token: '12345678', type: 'email' });
+  });
+});
+
+describe('Apple and Google tokens', () => {
+  test('Apple sends the raw nonce to Supabase and keeps the name, which Apple gives only once', async () => {
+    await auth.signInWithAppleIdToken('apple-token', 'raw', 'Maya Chen');
+    expect(backend.auth.signInWithIdToken).toHaveBeenCalledWith({ provider: 'apple', token: 'apple-token', nonce: 'raw' });
+    expect(backend.auth.updateUser).toHaveBeenCalledWith({ data: { full_name: 'Maya Chen' } });
+    backend.auth.updateUser.mockClear();
+    await auth.signInWithAppleIdToken('apple-token', 'raw', '');
+    expect(backend.auth.updateUser).not.toHaveBeenCalled();
+  });
+
+  test('a refused token says so and saves nothing', async () => {
+    backend.auth.signInWithIdToken.mockResolvedValue({ error: { message: 'bad audience' } });
+    await expect(auth.signInWithAppleIdToken('t', 'raw', 'Maya Chen')).rejects.toThrow("Apple sign-in didn't finish (bad audience)");
+    await expect(auth.signInWithGoogleIdToken('t', 'raw')).rejects.toThrow("Google sign-in didn't finish (bad audience)");
+    expect(backend.auth.updateUser).not.toHaveBeenCalled();
+    backend.auth.signInWithIdToken.mockResolvedValue({ error: null });
   });
 });
 
@@ -237,7 +233,7 @@ describe('removed demo mode', () => {
     expect(localStorage.getItem('bypass_registration')).toBeNull();
   });
 
-  test('sign-out clears the picked role and ends the Supabase session', async () => {
+  test('sign-out clears the role hint and ends the Supabase session', async () => {
     localStorage.setItem('pending_user_role', 'expert');
     await auth.signOut();
     expect(localStorage.getItem('pending_user_role')).toBeNull();

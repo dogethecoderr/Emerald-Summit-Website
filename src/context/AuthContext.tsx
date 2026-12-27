@@ -23,10 +23,7 @@ interface AuthContextValue {
   profile: Profile | null;
   loadingProfile: boolean;
   refreshProfile: () => Promise<void>;
-  /**
-   * Why the last sign-in was ended, e.g. "You aren't eligible to sign up as
-   * a volunteer." Shown on the roles page until the next role is picked.
-   */
+  /** Why the last sign-in ended or didn't finish. Shown on the sign-in page until the next try. */
   signInError: string | null;
   clearSignInError: () => void;
 }
@@ -74,8 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         console.warn(err);
         return;
       }
-      // A refused role or an unreadable account ends the session outright:
-      // no falling back to the account's old role or to participant.
+      // An account that can't be read ends the session outright.
       console.error(err);
       setSession(null);
       setProfile(null);

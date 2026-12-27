@@ -11,8 +11,8 @@ const google = vi.hoisted(() => ({
 }));
 vi.mock('../../lib/supabase', () => ({ isSupabaseConfigured: true, supabase: null }));
 vi.mock('../../services/auth', () => ({
-  signInWithGoogleIdToken: (token: string, nonce: string, role: string) => google.idToken(token, nonce, role),
-  signInWithGoogle: (role: string) => google.redirect(role),
+  signInWithGoogleIdToken: (...a: unknown[]) => google.idToken(...a),
+  signInWithGoogle: (...a: unknown[]) => google.redirect(...a),
 }));
 vi.mock('../../lib/googleIdentity', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../lib/googleIdentity')>();
@@ -34,16 +34,16 @@ beforeEach(() => {
   };
 });
 
-test("Google's button signs in with the ID token, the raw nonce and the page's role", async () => {
+test("Google's button signs in with the ID token, and the raw nonce", async () => {
   const onSignedIn = vi.fn();
-  render(<GoogleSignInButton roleName="expert" onSignedIn={onSignedIn} />);
+  render(<GoogleSignInButton onSignedIn={onSignedIn} />);
   await waitFor(() => expect(google.api!.renderButton).toHaveBeenCalled());
   const config = google.api!.initialize.mock.calls[0][0];
   expect(config).toMatchObject({ client_id: expect.stringContaining('665674617320-97u'), nonce: 'hashed-nonce', ux_mode: 'popup' });
   expect(screen.getByTestId('google-button-slot')).not.toHaveClass('hidden');
 
   await act(async () => { await config.callback({ credential: 'google-id-token' }); });
-  expect(google.idToken).toHaveBeenCalledWith('google-id-token', 'raw-nonce', 'expert');
+  expect(google.idToken).toHaveBeenCalledWith('google-id-token', 'raw-nonce');
   expect(onSignedIn).toHaveBeenCalled();
   expect(google.redirect).not.toHaveBeenCalled();
 });
@@ -51,7 +51,7 @@ test("Google's button signs in with the ID token, the raw nonce and the page's r
 test('a refused token shows the reason and sets the button up again', async () => {
   google.idToken.mockRejectedValue(new Error("Google sign-in didn't finish (bad audience). Try again, or use your email."));
   const onSignedIn = vi.fn();
-  render(<GoogleSignInButton roleName="participant" onSignedIn={onSignedIn} />);
+  render(<GoogleSignInButton onSignedIn={onSignedIn} />);
   await waitFor(() => expect(google.api!.initialize).toHaveBeenCalledTimes(1));
   await act(async () => { await google.api!.initialize.mock.calls[0][0].callback({ credential: 't' }); });
   expect(onSignedIn).not.toHaveBeenCalled();
@@ -59,7 +59,7 @@ test('a refused token shows the reason and sets the button up again', async () =
 });
 
 test('if the page stays put after sign-in, the button comes back instead of spinning', async () => {
-  render(<GoogleSignInButton roleName="participant" onSignedIn={async () => {}} />);
+  render(<GoogleSignInButton onSignedIn={async () => {}} />);
   await waitFor(() => expect(google.api!.initialize).toHaveBeenCalledTimes(1));
   await act(async () => { await google.api!.initialize.mock.calls[0][0].callback({ credential: 't' }); });
   expect(screen.queryByText('Signing in with Google…')).toBeNull();
@@ -69,10 +69,10 @@ test('if the page stays put after sign-in, the button comes back instead of spin
 
 test("without Google's script, the redirect button still works", async () => {
   google.api = null;
-  render(<GoogleSignInButton roleName="participant" onSignedIn={vi.fn()} />);
+  render(<GoogleSignInButton onSignedIn={vi.fn()} />);
   const button = await screen.findByRole('button', { name: 'Continue with Google' });
   await act(async () => { button.click(); });
-  expect(google.redirect).toHaveBeenCalledWith('participant');
+  expect(google.redirect).toHaveBeenCalled();
 });
 
 test('the nonce Google gets is the SHA-256 of the one Supabase gets', async () => {

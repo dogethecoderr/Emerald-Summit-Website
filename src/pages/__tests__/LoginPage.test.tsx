@@ -1,110 +1,116 @@
-import type { ReactNode } from 'react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import LoginPage from '../LoginPage';
 
-const auth = vi.hoisted(() => ({ send: vi.fn(), verify: vi.fn(), google: vi.fn(), linkedin: vi.fn(), isTest: vi.fn(), testSignIn: vi.fn() }));
-vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ session: null, profile: null, clearSignInError: vi.fn() }) }));
-vi.mock('../../services/auth', () => ({ sendSignInCode: (email: string, role: string) => auth.send(email, role), verifySignInCode: (email: string, code: string) => auth.verify(email, code), signInWithGoogle: auth.google, signInWithLinkedIn: (role: string) => auth.linkedin(role), signInWithGoogleIdToken: vi.fn(), isTestAccount: (email: string) => auth.isTest(email), signInWithTestAccount: (email: string, password: string) => auth.testSignIn(email, password) }));
-// Most tests use the email box; one checks it is hidden when switched off.
+const auth = vi.hoisted(() => ({
+  send: vi.fn(), verify: vi.fn(), google: vi.fn(), apple: vi.fn(), isTest: vi.fn(), testSignIn: vi.fn(), hint: vi.fn(),
+  state: { session: null as unknown, profile: null as unknown, signInError: null as string | null },
+}));
+vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ ...auth.state, clearSignInError: vi.fn() }) }));
+vi.mock('../../services/auth', () => ({
+  sendSignInCode: (...a: unknown[]) => auth.send(...a),
+  verifySignInCode: (...a: unknown[]) => auth.verify(...a),
+  signInWithGoogle: (...a: unknown[]) => auth.google(...a),
+  signInWithGoogleIdToken: vi.fn(),
+  signInWithAppleIdToken: (...a: unknown[]) => auth.apple(...a),
+  isTestAccount: (email: string) => auth.isTest(email),
+  signInWithTestAccount: (...a: unknown[]) => auth.testSignIn(...a),
+  needsProfileSetup: (p: { profile_setup_complete?: boolean } | null) => p?.profile_setup_complete !== true,
+  setRoleHint: (role: string | null) => auth.hint(role),
+}));
 const flags = vi.hoisted(() => ({ emailCode: true }));
 vi.mock('../../lib/emailCodeSignIn', () => ({ get isEmailCodeSignInEnabled() { return flags.emailCode; } }));
 vi.mock('../../lib/supabase', () => ({ isSupabaseConfigured: true, supabase: null }));
 // Google's script can't load in tests, so the page shows the redirect button.
 const google = vi.hoisted(() => ({ api: null as unknown }));
 vi.mock('../../lib/googleIdentity', () => ({ GOOGLE_WEB_CLIENT_ID: 'web', loadGoogleIdentity: async () => google.api, makeNonce: async () => ({ raw: 'r', hashed: 'h' }) }));
-vi.mock('../../components/AuthLayout', () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</>, AUTH_ENTER: '', authStagger: () => ({}) }));
+const apple = vi.hoisted(() => ({ id: '', ask: vi.fn() }));
+vi.mock('../../lib/appleIdentity', () => ({ get APPLE_SERVICES_ID() { return apple.id; }, loadAppleIdentity: async () => ({}), askApple: (_api: unknown, nonce: string) => apple.ask(nonce) }));
+vi.mock('../../components/ChangeRolePanel', () => ({ default: ({ role }: { role: { label: string } }) => <p>Change to {role.label}</p> }));
 
 beforeEach(() => {
   vi.clearAllMocks();
   google.api = null;
+  apple.id = '';
   flags.emailCode = true;
+  auth.state = { session: null, profile: null, signInError: null };
   auth.send.mockResolvedValue(undefined);
   auth.verify.mockResolvedValue(undefined);
   auth.isTest.mockResolvedValue(false);
   auth.testSignIn.mockResolvedValue(undefined);
 });
 
-test('expert email sign-in requires a verified code and offers no local approval bypass', async () => {
-  const user = userEvent.setup();
-  render(<MemoryRouter initialEntries={['/login/expert']}><Routes><Route path="/login/:role" element={<LoginPage />} /><Route path="/home" element={<div>Signed-in dashboard</div>} /></Routes></MemoryRouter>);
-  expect(await screen.findByRole('button', { name: 'Continue with Google' })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Continue with LinkedIn' })).toBeInTheDocument();
-  expect(screen.queryByText('Use demo mode')).not.toBeInTheDocument();
-  await user.type(screen.getByLabelText('Email'), 'Expert@Example.com');
-  await user.click(screen.getByRole('button', { name: 'Send sign-in code' }));
-  expect(auth.send).toHaveBeenCalledWith('expert@example.com', 'expert');
-  expect(auth.verify).not.toHaveBeenCalled();
-  await user.type(await screen.findByLabelText('Sign-in code'), '12345678');
-  await user.click(screen.getByRole('button', { name: 'Verify and sign in' }));
-  expect(auth.verify).toHaveBeenCalledWith('expert@example.com', '12345678');
-  expect(await screen.findByText('Signed-in dashboard')).toBeInTheDocument();
-});
-
-test('a test account types the shared password instead of getting a code', async () => {
-  auth.isTest.mockResolvedValue(true);
-  const user = userEvent.setup();
-  render(<MemoryRouter initialEntries={['/login/participant']}><Routes><Route path="/login/:role" element={<LoginPage />} /><Route path="/home" element={<div>Signed-in dashboard</div>} /></Routes></MemoryRouter>);
-  await user.type(screen.getByLabelText('Email'), 'Admin@Test.Example');
-  await user.click(screen.getByRole('button', { name: 'Send sign-in code' }));
-  expect(auth.send).not.toHaveBeenCalled();
-  expect(screen.getByText('admin@test.example is a test account. Enter the test account password.', { exact: false })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Sign in' })).toBeDisabled();
-  await user.type(screen.getByLabelText('Password'), 'shared');
-  await user.click(screen.getByRole('button', { name: 'Sign in' }));
-  expect(auth.testSignIn).toHaveBeenCalledWith('admin@test.example', 'shared');
-  expect(await screen.findByText('Signed-in dashboard')).toBeInTheDocument();
-});
-
-test('use a different email leaves the password step', async () => {
-  auth.isTest.mockResolvedValue(true);
-  const user = userEvent.setup();
-  render(<MemoryRouter initialEntries={['/login/participant']}><Routes><Route path="/login/:role" element={<LoginPage />} /></Routes></MemoryRouter>);
-  await user.type(screen.getByLabelText('Email'), 'admin@test.example');
-  await user.click(screen.getByRole('button', { name: 'Send sign-in code' }));
-  await user.click(screen.getByRole('button', { name: 'Use a different email' }));
-  expect(screen.queryByLabelText('Password')).not.toBeInTheDocument();
-  expect(screen.getByLabelText('Email')).toBeEnabled();
-});
-
-test('organizer sign in is for admins and test accounts and may create an allowlisted admin', async () => {
-  const user = userEvent.setup();
-  render(<MemoryRouter initialEntries={['/login/admin?mode=signup']}><Routes><Route path="/login/:role" element={<LoginPage />} /></Routes></MemoryRouter>);
-  expect(screen.getByRole('heading', { name: 'Organizer sign in' })).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'Sign up' })).not.toBeInTheDocument();
-  await user.type(screen.getByLabelText('Email'), 'admin@example.com');
-  await user.click(screen.getByRole('button', { name: 'Send sign-in code' }));
-  expect(auth.send).toHaveBeenLastCalledWith('admin@example.com', 'admin');
-});
-
-const renderLogin = (path: string) => render(
+const open = (path = '/login') => render(
   <MemoryRouter initialEntries={[path]}>
     <Routes>
+      <Route path="/" element={<p>Landing page</p>} />
+      <Route path="/login" element={<LoginPage />} />
       <Route path="/login/:role" element={<LoginPage />} />
       <Route path="/home" element={<p>Home page</p>} />
     </Routes>
   </MemoryRouter>,
 );
-
-async function signInWithCode(user: ReturnType<typeof userEvent.setup>) {
-  await user.type(screen.getByLabelText('Email'), 'half@example.com');
-  await user.click(screen.getByRole('button', { name: 'Send sign-in code' }));
-  await user.type(await screen.findByLabelText('Sign-in code'), '123456');
-  await user.click(screen.getByRole('button', { name: 'Verify and sign in' }));
+const go = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('button', { name: 'Continue' }));
+async function typeEmail(user: ReturnType<typeof userEvent.setup>, email: string) {
+  await user.click(screen.getByRole('button', { name: 'Continue with email' }));
+  await user.type(screen.getByLabelText('Email'), email);
+  await go(user);
 }
 
-// A new or unfinished account is sent on to the sign-up questions from Home.
-test.each(['/login/participant', '/login/participant?mode=signup'])('an emailed code goes on to Home from %s', async (path) => {
-  const user = userEvent.setup();
-  renderLogin(path);
-  await signInWithCode(user);
-  expect(await screen.findByText('Home page')).toBeInTheDocument();
-  expect(auth.send).toHaveBeenCalledWith('half@example.com', 'participant');
+test.each(['/login', '/login/expert', '/login/admin'])('%s asks only how to sign in: no role, no sign in or sign up, no LinkedIn', async (path) => {
+  apple.id = 'web.id';
+  open(path);
+  expect(await screen.findByRole('button', { name: 'Continue with Google' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Continue with Apple' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Continue with email' })).toBeInTheDocument();
+  expect(screen.queryByText(/LinkedIn|Sign up|Participant|Expert|Organizer/)).toBeNull();
+  expect(screen.queryByLabelText('Email')).toBeNull();
 });
 
-test('Sign in with Google goes on to Home, new account or not', async () => {
+test('an emailed code signs in and goes on to Home, new account or not', async () => {
+  const user = userEvent.setup();
+  open();
+  await typeEmail(user, 'Maya@Example.com');
+  expect(auth.send).toHaveBeenCalledWith('maya@example.com');
+  expect(auth.verify).not.toHaveBeenCalled();
+  expect(screen.getByText('Sent to maya@example.com')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
+  await user.type(screen.getByLabelText('Sign-in code'), '123456');
+  await go(user);
+  expect(auth.verify).toHaveBeenCalledWith('maya@example.com', '123456');
+  expect(await screen.findByText('Home page')).toBeInTheDocument();
+});
+
+test('Back goes one step at a time and keeps the email; a new code can be sent', async () => {
+  const user = userEvent.setup();
+  open();
+  await typeEmail(user, 'maya@example.com');
+  await user.click(await screen.findByRole('button', { name: 'Send a new code' }));
+  expect(auth.send).toHaveBeenCalledTimes(2);
+  await user.click(screen.getByRole('button', { name: 'Back' }));
+  expect(screen.getByLabelText('Email')).toHaveValue('maya@example.com');
+  await user.click(screen.getByRole('button', { name: 'Back' }));
+  expect(screen.getByRole('button', { name: 'Continue with email' })).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Back' }));
+  expect(screen.getByText('Landing page')).toBeInTheDocument();
+});
+
+test('a test account types the shared password instead of getting a code', async () => {
+  auth.isTest.mockResolvedValue(true);
+  const user = userEvent.setup();
+  open();
+  await typeEmail(user, 'Admin@Test.Example');
+  expect(auth.send).not.toHaveBeenCalled();
+  expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
+  await user.type(await screen.findByLabelText('Password'), 'shared');
+  await go(user);
+  expect(auth.testSignIn).toHaveBeenCalledWith('admin@test.example', 'shared');
+  expect(await screen.findByText('Home page')).toBeInTheDocument();
+});
+
+test('Google goes on to Home', async () => {
   let signIn: (r: { credential: string }) => void;
   google.api = {
     initialize: (o: { callback: typeof signIn }) => { signIn = o.callback; },
@@ -116,44 +122,66 @@ test('Sign in with Google goes on to Home, new account or not', async () => {
     },
   };
   const user = userEvent.setup();
-  renderLogin('/login/participant');
+  open();
   await user.click(await screen.findByRole('button', { name: 'Google signs in here' }));
   expect(await screen.findByText('Home page')).toBeInTheDocument();
 });
 
-test('LinkedIn is the first way in for experts, and only for experts', async () => {
+test('Apple goes on to Home; closing its window changes nothing', async () => {
+  apple.id = 'web.id';
+  apple.ask.mockResolvedValueOnce(null);
   const user = userEvent.setup();
-  auth.linkedin.mockResolvedValue(undefined);
-  const { unmount } = render(<MemoryRouter initialEntries={['/login/expert?mode=signup']}><Routes><Route path="/login/:role" element={<LoginPage />} /></Routes></MemoryRouter>);
-  const linkedin = await screen.findByRole('button', { name: 'Continue with LinkedIn' });
-  const google = screen.getByRole('button', { name: 'Continue with Google' });
-  expect(linkedin.compareDocumentPosition(google) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  await user.click(linkedin);
-  expect(auth.linkedin).toHaveBeenCalledWith('expert');
-  unmount();
-  render(<MemoryRouter initialEntries={['/login/participant']}><Routes><Route path="/login/:role" element={<LoginPage />} /></Routes></MemoryRouter>);
-  expect(await screen.findByRole('button', { name: 'Continue with Google' })).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'Continue with LinkedIn' })).not.toBeInTheDocument();
+  open();
+  await user.click(screen.getByRole('button', { name: 'Continue with Apple' }));
+  expect(auth.apple).not.toHaveBeenCalled();
+  apple.ask.mockResolvedValueOnce({ idToken: 'token', name: 'Maya Chen' });
+  await user.click(await screen.findByRole('button', { name: 'Continue with Apple' }));
+  expect(apple.ask).toHaveBeenLastCalledWith('h');
+  expect(auth.apple).toHaveBeenCalledWith('token', 'r', 'Maya Chen');
+  expect(await screen.findByText('Home page')).toBeInTheDocument();
 });
 
-test('with email codes off, role pages show only Google and organizers keep the email box', async () => {
+test('Apple stays hidden until its Services ID is set', async () => {
+  open();
+  expect(await screen.findByRole('button', { name: 'Continue with Google' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Continue with Apple' })).toBeNull();
+});
+
+test('a link that names a role is remembered for the first sign-up question; the plain page forgets it', () => {
+  const { unmount } = open('/login/expert');
+  expect(auth.hint).toHaveBeenLastCalledWith('expert');
+  unmount();
+  open('/login');
+  expect(auth.hint).toHaveBeenLastCalledWith(null);
+});
+
+test('signed in: the same role goes Home, another role offers Change role', () => {
+  auth.state = { session: {}, profile: { role: 'participant', profile_setup_complete: true }, signInError: null };
+  const { unmount } = open('/login/participant');
+  expect(screen.getByText('Home page')).toBeInTheDocument();
+  unmount();
+  open('/login/expert');
+  expect(screen.getByText('Change to Expert')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Continue with Google' })).toBeNull();
+});
+
+test('a sign-in that did not finish says why', () => {
+  auth.state.signInError = "Sign-in didn't finish. Try again, or use your email.";
+  open();
+  expect(screen.getByRole('alert')).toHaveTextContent("Sign-in didn't finish.");
+});
+
+test('with email codes off, only the organizer link keeps email', async () => {
   flags.emailCode = false;
-  const { unmount } = render(<MemoryRouter initialEntries={['/login/participant']}><Routes><Route path="/login/:role" element={<LoginPage />} /></Routes></MemoryRouter>);
+  const { unmount } = open();
   expect(await screen.findByRole('button', { name: 'Continue with Google' })).toBeInTheDocument();
-  expect(screen.queryByLabelText('Email')).not.toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'Send sign-in code' })).not.toBeInTheDocument();
-  expect(screen.getByText('Continue with Google, using the email on your account.')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Continue with email' })).toBeNull();
   unmount();
-
-  render(<MemoryRouter initialEntries={['/login/admin']}><Routes><Route path="/login/:role" element={<LoginPage />} /></Routes></MemoryRouter>);
-  expect(await screen.findByLabelText('Email')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Send sign-in code' })).toBeInTheDocument();
+  open('/login/admin');
+  expect(screen.getByRole('button', { name: 'Continue with email' })).toBeInTheDocument();
 });
 
-test('people are told which emails they agree to, whether they sign up or sign in', async () => {
-  for (const path of ['/login/participant?mode=signup', '/login/expert', '/login/volunteer']) {
-    const { unmount } = render(<MemoryRouter initialEntries={[path]}><Routes><Route path="/login/:role" element={<LoginPage />} /></Routes></MemoryRouter>);
-    expect(await screen.findByText(/^By continuing, you agree .*to get emails and notifications about your account/)).toBeInTheDocument();
-    unmount();
-  }
+test('people are told what they agree to', async () => {
+  open();
+  expect(await screen.findByText(/^By continuing, you agree .*to get emails and notifications about your account/)).toBeInTheDocument();
 });

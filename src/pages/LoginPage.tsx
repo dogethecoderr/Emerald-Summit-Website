@@ -1,235 +1,225 @@
-import { useState, type FormEvent } from 'react';
-import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Loader2, Lock, Mail, ShieldCheck } from '@/components/icons';
+// The one way in, for everyone (Dec 26, 2026): Google, Apple or email. Nobody
+// says who they are or whether they are new. A new account picks its role in
+// the first sign-up question (ProfileSetupPage); a finished one goes Home.
+//
+// /login/:role is the same page from a link that names a role ("sign up as an
+// expert"); a new account then finds that role already ticked. Signed in as
+// something else, it offers Change role.
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import { Info, Loader2, Mail, XCircle } from '@/components/icons';
+import { Input } from '@/components/ui/input';
+import AppleSignInButton from '../components/AppleSignInButton';
+import ArchieSays from '../components/ArchieSays';
+import { AUTH_BUTTON_GO, AUTH_BUTTON_PLAIN } from '../components/authButton';
+import BackButton from '../components/BackButton';
+import BrandMark from '../components/BrandMark';
+import ChangeRolePanel from '../components/ChangeRolePanel';
+import GoogleSignInButton from '../components/GoogleSignInButton';
+import ThemeToggle from '../components/ThemeToggle';
+import { useAuth } from '../context/AuthContext';
+import { isValidEmail } from '../lib/email';
+import { isEmailCodeSignInEnabled } from '../lib/emailCodeSignIn';
+import { usePageMeta } from '../lib/pageMeta';
+import { pendingPage, pendingReturn } from '../lib/returnAfterSignUp';
+import { isSupabaseConfigured } from '../lib/supabase';
 import { AGREEMENT_EMAILS, PRIVACY_DRAFT, PRIVACY_PATH } from '../models/privacy';
 import { SIGN_IN_ROLES } from '../models/roles';
-import { useAuth } from '../context/AuthContext';
 import {
   isTestAccount,
+  needsProfileSetup,
   sendSignInCode,
+  setRoleHint,
   signInWithTestAccount,
   verifySignInCode,
 } from '../services/auth';
-import { isSupabaseConfigured } from '../lib/supabase';
-import { isValidEmail } from '../lib/email';
-import { isEmailCodeSignInEnabled } from '../lib/emailCodeSignIn';
-import GoogleSignInButton from '../components/GoogleSignInButton';
-import LinkedInSignInButton from '../components/LinkedInSignInButton';
-import ChangeRolePanel from '../components/ChangeRolePanel';
-import AuthLayout, { AUTH_ENTER, authStagger } from '../components/AuthLayout';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
 
-/** Router state that can prefill the email box. */
-export interface LoginLocationState {
-  email?: string;
-}
+/** `password` is for test accounts, which type a shared password instead of a code. */
+type Step = 'choose' | 'email' | 'code' | 'password';
+
+const INPUT = 'h-14 rounded-[16px] border-2 bg-card text-lg';
+const QUIET = 'mx-auto block py-1.5 text-sm font-semibold text-muted-foreground underline-offset-4 hover:text-foreground hover:underline disabled:opacity-60';
 
 export default function LoginPage() {
   const { role: roleName } = useParams();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const [searchParams, setSearchParams] = useSearchParams();
   const role = SIGN_IN_ROLES.find((r) => r.name === roleName);
-  const { session, profile, clearSignInError } = useAuth();
-  const signedInRole = session ? ((profile?.role as string | undefined) ?? null) : null;
+  const navigate = useNavigate();
+  const { session, profile, signInError, clearSignInError } = useAuth();
 
-  const incoming = (location.state as LoginLocationState | null) ?? {};
-  const [email, setEmail] = useState(incoming.email ?? '');
+  const [step, setStep] = useState<Step>('choose');
+  const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
-  const [codeSent, setCodeSent] = useState(false);
-  // Test accounts (when isDevLoginEnabled is on) type the shared password instead of a code.
-  const [testAccount, setTestAccount] = useState(false);
   const [password, setPassword] = useState('');
-  const [isChecking, setIsChecking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const field = useRef<HTMLInputElement>(null);
 
-  if (!role) {
-    return (
-      <div className="grid min-h-screen place-items-center px-6">
-        <div className="text-center">
-          <p className="text-muted-foreground">Unknown role.</p>
-          <Button
-            variant="outline"
-            className="mt-4"
-            onClick={() => navigate('/home')}
-          >
-            Back
-          </Button>
-        </div>
-      </div>
-    );
-  }
+  usePageMeta({
+    title: 'Sign in | Emerald Summit 2027',
+    description: 'Sign in or join Emerald Summit 2027. One step, whether you are new or coming back.',
+    path: '/login',
+  });
 
-  // Already signed in as this role: nothing to sign in to.
-  if (signedInRole === role.name) {
-    return <Navigate to="/home" replace />;
-  }
+  const signedIn = session != null;
+  useEffect(() => {
+    if (!signedIn) setRoleHint(role?.name ?? null);
+  }, [role?.name, signedIn]);
 
-  // Sign up and Sign in do the same thing, so nobody has to know which one they
-  // need: a new email gets an account, an account that hasn't finished sign-up
-  // gets the sign-up questions (useRequireProfile sends it to /profile), and a
-  // finished one goes Home. Only the wording differs. Admins and test accounts
-  // use "Organizer sign in" (role admin).
-  const isOrganizer = role.name === 'admin';
-  const signingUp = !isOrganizer && searchParams.get('mode') === 'signup';
-  // The email box is off on role pages for now; organizers (and test
-  // accounts) keep it.
-  const showEmailCode = isEmailCodeSignInEnabled || isOrganizer;
+  useEffect(() => {
+    if (step !== 'choose') field.current?.focus();
+  }, [step]);
 
-  const switchMode = (toSignUp: boolean) => {
-    setCodeSent(false);
-    setCode('');
-    setSearchParams(toSignUp ? { mode: 'signup' } : {}, { replace: true });
-  };
+  // Signed in already. Home sends an unfinished account on to its questions.
+  const changing = signedIn && role != null && profile != null && !needsProfileSetup(profile) && profile.role !== role.name;
+  if (signedIn && !changing && step === 'choose') return <Navigate to="/home" replace />;
 
   const goHome = () => navigate('/home', { replace: true });
+  const address = email.trim().toLowerCase();
 
-  const handleEmail = async (e: FormEvent) => {
-    e.preventDefault();
-    const trimmed = email.trim().toLowerCase();
-    if (!isValidEmail(trimmed) || isChecking) return;
-    setIsChecking(true);
+  /** Runs one step at a time, and says why when it can't. */
+  const run = async (task: () => Promise<void>) => {
+    if (busy) return;
+    setBusy(true);
     clearSignInError();
     try {
-      if (testAccount) {
-        await signInWithTestAccount(trimmed, password);
-        setPassword('');
-        goHome();
-      } else if (codeSent) {
-        await verifySignInCode(trimmed, code.trim());
-        goHome();
-      } else if (await isTestAccount(trimmed)) {
-        setTestAccount(true);
-      } else {
-        await sendSignInCode(trimmed, role.name);
-        setCodeSent(true);
-        toast.success('Check your email for a sign-in code.');
-      }
+      await task();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : String(error));
     } finally {
-      setIsChecking(false);
+      setBusy(false);
     }
   };
 
-  const leaveTestAccount = () => {
-    setTestAccount(false);
-    setPassword('');
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    void run(async () => {
+      if (step === 'email') {
+        if (await isTestAccount(address)) return setStep('password');
+        await sendSignInCode(address);
+        setStep('code');
+      } else if (step === 'code') {
+        await verifySignInCode(address, code.trim());
+        goHome();
+      } else {
+        await signInWithTestAccount(address, password);
+        goHome();
+      }
+    });
   };
 
-  const needsList = role.name === 'volunteer' || role.name === 'admin';
-  const heading = isOrganizer
-    ? 'Organizer sign in'
-    : signingUp ? `Sign up as ${role.label}` : `Sign in as ${role.label}`;
+  const resend = () => run(async () => {
+    await sendSignInCode(address);
+    setCode('');
+    toast.success('Sent. Use the newest code.');
+  });
+
+  const back = () => {
+    if (step === 'choose') return navigate(signedIn ? '/home' : '/');
+    setCode('');
+    setPassword('');
+    setStep(step === 'email' ? 'choose' : 'email');
+  };
+
+  // Sent here from a track's Add to my day, or from Pick your tracks.
+  const track = signedIn ? null : pendingReturn();
+  const returnNote = track
+    ? <>Then we’ll take you back to <span className="font-semibold">{track.title || 'your track'}</span>.</>
+    : !signedIn && pendingPage() != null ? 'Then we’ll take you back to pick your tracks.' : null;
+
+  // Organizers and test accounts use email, so their link keeps it even if codes are switched off.
+  const offerEmail = isEmailCodeSignInEnabled || role?.name === 'admin';
+  const ready = step === 'email' ? isValidEmail(address) : step === 'code' ? code.length >= 6 : password !== '';
 
   return (
-    <AuthLayout
-      accent={role.color}
-      icon={role.icon}
-      eyebrow={signingUp ? 'Sign up' : 'Sign in'}
-      title={isOrganizer ? 'Organizer' : role.label}
-      onBack={() => navigate('/roles')}
-    >
-      <div className="space-y-7">
-        <header style={authStagger(1)} className={AUTH_ENTER}>
-          <h1 className="font-display text-4xl font-bold leading-[1.08] tracking-tight sm:text-[44px]">
-            {heading}
-          </h1>
-          {signingUp && (
-            <p className="mt-3 text-[15px] text-muted-foreground">
-              {role.name === 'expert'
-                ? showEmailCode
-                  ? 'Continue with LinkedIn, Google or your email, then tell us a bit about yourself.'
-                  : 'Continue with LinkedIn or Google, then tell us a bit about yourself.'
-                : showEmailCode
-                  ? 'Continue with Google or your email, then tell us a bit about yourself.'
-                  : 'Continue with Google, then tell us a bit about yourself.'}
-            </p>
-          )}
-          {isOrganizer && (
-            <p className="mt-3 text-[15px] text-muted-foreground">
-              For Summit organizers and test accounts.
-            </p>
-          )}
-          {!signingUp && !showEmailCode && (
-            <p className="mt-3 text-[15px] text-muted-foreground">
-              {role.name === 'expert'
-                ? 'Continue with LinkedIn or Google, using the email on your account.'
-                : 'Continue with Google, using the email on your account.'}
-            </p>
-          )}
-        </header>
+    <main className="relative flex min-h-svh flex-col bg-background px-5 pb-8 pt-5 sm:px-8 sm:pt-8">
+      <div className="flex items-center justify-between">
+        <BackButton onClick={back}>Back</BackButton>
+        <ThemeToggle className="rounded-xl border border-border bg-card" />
+      </div>
 
-        {signedInRole && (
-          <div style={authStagger(2)} className={AUTH_ENTER}>
-            <ChangeRolePanel role={role} />
+      <div className="mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center py-6">
+        {signInError && (
+          <div role="alert" className="mb-6 flex items-start gap-3 rounded-[16px] border-2 border-rose-200 bg-rose-50 p-4 text-sm font-semibold text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200">
+            <XCircle className="mt-0.5 h-5 w-5 shrink-0" />
+            {signInError}
           </div>
         )}
 
-        <div style={authStagger(3)} className={cn(AUTH_ENTER, 'space-y-3')}>
-          {/* Experts can bring their name and photo from LinkedIn, so it comes first. */}
-          {role.name === 'expert' && (
-            <LinkedInSignInButton
-              roleName={role.name}
-              disabled={isChecking}
-              onStart={clearSignInError}
-            />
-          )}
-          {/* New accounts get this role (the allowlist decides volunteer/admin). */}
-          <GoogleSignInButton
-            roleName={role.name}
-            disabled={isChecking}
-            onStart={clearSignInError}
-            onSignedIn={goHome}
-          />
-          {showEmailCode && <>
-          <div className="py-1 text-center text-xs text-muted-foreground">or use your email</div>
-          <form onSubmit={handleEmail} className="space-y-3">
-            <label htmlFor="login-email" className="block text-[13px] font-medium">Email</label>
-            <div className="relative">
-              <Mail className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input id="login-email" type="email" autoComplete="email" placeholder="you@example.com" value={email} disabled={codeSent || testAccount || isChecking} onChange={(e) => setEmail(e.target.value)} className="h-12 rounded-xl bg-card pl-10 text-[15px]" />
-            </div>
-            {testAccount && <>
-              <label htmlFor="login-password" className="block text-[13px] font-medium">Password</label>
-              <div className="relative">
-                <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input id="login-password" type="password" autoComplete="current-password" autoFocus value={password} disabled={isChecking} onChange={(e) => setPassword(e.target.value)} className="h-12 rounded-xl bg-card pl-10 text-[15px]" />
+        {changing ? (
+          <>
+            <h1 className="mb-5 font-display text-3xl font-bold tracking-tight">Change your role</h1>
+            <ChangeRolePanel role={role} />
+          </>
+        ) : step === 'choose' ? (
+          <>
+            <ArchieSays big text="Hi, I’m Archie!" />
+            <h1 className="auth-pop mt-5 text-center font-display text-[32px] font-bold leading-tight tracking-tight sm:text-4xl" style={{ animationDelay: '80ms' }}>
+              Welcome to the Summit
+            </h1>
+            <p className="auth-pop mt-2 text-center text-[15px] text-muted-foreground" style={{ animationDelay: '130ms' }}>
+              New or coming back? Pick one and you’re in.
+            </p>
+            {returnNote && (
+              <p className="auth-pop mt-4 flex items-start gap-2.5 rounded-[16px] bg-primary/10 px-4 py-3 text-sm" style={{ animationDelay: '160ms' }}>
+                <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                <span>{returnNote}</span>
+              </p>
+            )}
+            <div className="mt-7 space-y-3">
+              <div className="auth-pop" style={{ animationDelay: '190ms' }}>
+                <GoogleSignInButton disabled={busy} onStart={clearSignInError} onSignedIn={goHome} />
               </div>
-              <p role="status" className="text-xs text-muted-foreground">{email} is a test account. Enter the test account password.</p>
-            </>}
-            {codeSent && <>
-              <label htmlFor="login-code" className="block text-[13px] font-medium">Sign-in code</label>
-              <Input id="login-code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,10}" minLength={6} maxLength={10} value={code} onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, ''))} className="h-12 rounded-xl bg-card text-[15px]" />
-              <p role="status" className="text-xs text-muted-foreground">Enter the code sent to {email}.</p>
-            </>}
-            <Button type="submit" className="h-12 w-full rounded-xl bg-navy text-[15px] font-semibold text-white hover:bg-navy-bright dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90" disabled={!isSupabaseConfigured || !isValidEmail(email) || isChecking || (codeSent && code.length < 6) || (testAccount && password === '')}>
-              {isChecking ? <Loader2 className="h-5 w-5 animate-spin" /> : testAccount ? 'Sign in' : codeSent ? 'Verify and sign in' : 'Send sign-in code'}
-            </Button>
-            {testAccount && <button type="button" onClick={leaveTestAccount} disabled={isChecking} className="text-xs font-medium text-muted-foreground underline">Use a different email</button>}
-            {codeSent && <button type="button" onClick={() => { setCodeSent(false); setCode(''); }} className="text-xs font-medium text-muted-foreground underline">Use another email or resend code</button>}
+              <div className="auth-pop empty:hidden" style={{ animationDelay: '250ms' }}>
+                <AppleSignInButton disabled={busy} onStart={clearSignInError} onSignedIn={goHome} />
+              </div>
+              {offerEmail && (
+                <button type="button" className={`auth-pop ${AUTH_BUTTON_PLAIN}`} style={{ animationDelay: '310ms' }} onClick={() => { clearSignInError(); setStep('email'); }}>
+                  <Mail className="h-5 w-5" />
+                  Continue with email
+                </button>
+              )}
+            </div>
+          </>
+        ) : (
+          <form key={step} onSubmit={submit} noValidate className="auth-slide">
+            <ArchieSays
+              text={step === 'email' ? 'What’s your email? I’ll send you a code, so there’s no password.'
+                : step === 'code' ? 'Check your email! Type the code I just sent you.'
+                : 'That’s a test account. What’s the password?'}
+            />
+            <div className="mt-2">
+              {step === 'email' && (
+                <Input ref={field} aria-label="Email" type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" value={email} disabled={busy} onChange={(e) => setEmail(e.target.value)} className={INPUT} />
+              )}
+              {step === 'code' && (
+                <Input ref={field} aria-label="Sign-in code" inputMode="numeric" autoComplete="one-time-code" maxLength={10} value={code} disabled={busy} onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, ''))} className={`${INPUT} text-center text-2xl font-bold tracking-[0.3em]`} />
+              )}
+              {step === 'password' && (
+                <Input ref={field} aria-label="Password" type="password" autoComplete="current-password" value={password} disabled={busy} onChange={(e) => setPassword(e.target.value)} className={INPUT} />
+              )}
+              {step !== 'email' && <p role="status" className="mt-2.5 text-center text-sm text-muted-foreground">{step === 'code' ? 'Sent to ' : ''}{address}</p>}
+            </div>
+            <button type="submit" disabled={!isSupabaseConfigured || !ready || busy} className={`mt-5 ${AUTH_BUTTON_GO}`}>
+              {busy ? <Loader2 className="h-5 w-5 animate-spin" aria-label="One moment" /> : 'Continue'}
+            </button>
+            {step === 'code' && (
+              <div className="mt-3">
+                <button type="button" disabled={busy} onClick={() => void resend()} className={QUIET}>Send a new code</button>
+              </div>
+            )}
           </form>
-          </>}
-          {!isOrganizer && (
-            <p className="pt-1 text-center text-[13px] text-muted-foreground">
-              {signingUp ? 'Already have an account? ' : 'New to the Summit? '}
-              <button type="button" onClick={() => switchMode(!signingUp)} className="font-semibold text-foreground underline underline-offset-4">
-                {signingUp ? 'Sign in' : 'Sign up'}
-              </button>
-            </p>
-          )}
-          {!isOrganizer && (
-            <p className="text-center text-[12.5px] leading-relaxed text-muted-foreground">
-              By continuing, you agree {!PRIVACY_DRAFT && <>to our <Link to={PRIVACY_PATH} className="underline underline-offset-4">Privacy Policy</Link> and </>}{AGREEMENT_EMAILS}.
-            </p>
-          )}
-          {needsList && <p className="flex items-start gap-2 text-[12.5px] leading-relaxed text-muted-foreground"><ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" style={{ color: role.color }} />{role.label}s need their sign-in email on the Summit team's {role.label.toLowerCase()} list.</p>}
-          {role.name === 'expert' && <p className="text-[12.5px] leading-relaxed text-muted-foreground">After signing up, experts apply for BeAMentor clearance, and a Summit organizer verifies their expert profile.</p>}
-        </div>
+        )}
 
+        {!changing && (
+          <p className="mt-6 text-center text-xs leading-relaxed text-muted-foreground">
+            By continuing, you agree {!PRIVACY_DRAFT && <>to our <Link to={PRIVACY_PATH} className="underline underline-offset-4">Privacy Policy</Link> and </>}{AGREEMENT_EMAILS}.
+          </p>
+        )}
       </div>
-    </AuthLayout>
+
+      <div className="flex justify-center">
+        <BrandMark logoClassName="h-9 w-9" />
+      </div>
+    </main>
   );
 }

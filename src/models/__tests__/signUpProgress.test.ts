@@ -6,7 +6,7 @@ import { signUpProgress } from '../signUpProgress';
 afterEach(clearReturn);
 
 test.each(['participant', 'attendee', 'volunteer', 'admin', 'expert'])('a new %s never sees a full bar, and it only moves forward', (role) => {
-  const questions = 1 + formFields(role, null).length + (role === 'expert' ? 1 : 0);
+  const questions = 2 + formFields(role, null).length + (role === 'expert' ? 1 : 0);
   const steps = [
     ...Array.from({ length: questions }, (_, i) => signUpProgress(role, null, 'questions', i)),
     signUpProgress(role, null, 'agreement'),
@@ -26,7 +26,7 @@ test('someone going back to the track they came from has no tracks step', () => 
 
 test("an 8th grader's parent questions count too, and the bar still only moves forward", () => {
   const steps = [
-    ...Array.from({ length: 7 }, (_, i) => signUpProgress('participant', null, 'questions', i, '8')),
+    ...Array.from({ length: 8 }, (_, i) => signUpProgress('participant', null, 'questions', i, '8')),
     signUpProgress('participant', null, 'agreement', 0, '8'),
     signUpProgress('participant', null, 'tracks', 0, '8'),
   ];

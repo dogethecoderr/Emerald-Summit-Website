@@ -82,9 +82,15 @@ export default function AuthLayout({
   onBack,
   children,
   fullScreen = false,
+  hideTag = false,
+  compact = false,
 }: {
   /** No aside: the form takes the whole screen (sign-up questions after sign-in). */
   fullScreen?: boolean;
+  /** Full screen, without the role tag: a new account that hasn't picked a role. */
+  hideTag?: boolean;
+  /** Full screen, one question at a time: phones drop the brand row so the answers fit. */
+  compact?: boolean;
   /** Hex color for the paths and the identity tile. */
   accent: string;
   icon: LucideIcon;
@@ -135,7 +141,7 @@ export default function AuthLayout({
         </div>
       </aside>}
 
-      <div className={cn('relative flex min-h-svh flex-col justify-center px-6 py-20 sm:px-10', fullScreen ? 'pt-24 lg:pb-20 lg:pt-28' : 'lg:py-16')}>
+      <div className={cn('relative flex min-h-svh flex-col justify-center px-6 py-20 sm:px-10', fullScreen ? 'pt-24 lg:pb-20 lg:pt-28' : 'lg:py-16', compact && 'max-sm:justify-start max-sm:pb-0 max-sm:pt-[72px]')}>
         <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
           <div
             className="absolute -right-24 -top-40 h-[520px] w-[520px] rounded-full opacity-60"
@@ -160,14 +166,14 @@ export default function AuthLayout({
         <ThemeToggle className={cn(AUTH_ENTER, 'absolute right-5 top-6 z-10 sm:right-8 sm:top-8')} />
 
         <div className={cn('relative z-10 mx-auto w-full', fullScreen ? 'max-w-[960px]' : 'max-w-[420px]')}>
-          <div className={cn(AUTH_ENTER, 'mb-8 flex flex-wrap items-center justify-between gap-4', !fullScreen && 'lg:hidden')}>
+          <div className={cn(AUTH_ENTER, 'mb-8 flex flex-wrap items-center justify-between gap-4', !fullScreen && 'lg:hidden', compact && 'max-sm:hidden')}>
             <BrandMark
               logoClassName="h-10 w-10"
               titleClassName="text-[16px] font-bold"
               subtitleClassName="text-[12px] text-muted-foreground"
               gap="gap-3"
             />
-            {fullScreen && (
+            {fullScreen && !hideTag && (
               <span className="inline-flex items-center gap-2 rounded-full border border-border bg-background/70 py-1 pl-1 pr-3 text-[13px] font-medium">
                 <span className="flex h-7 w-7 items-center justify-center rounded-full text-white" style={{ background: accent }}>
                   <Icon className="h-4 w-4" strokeWidth={1.9} />

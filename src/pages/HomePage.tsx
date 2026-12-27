@@ -28,7 +28,7 @@ import {
 import { ownScheduleKind, useSchedule } from '../context/ScheduleContext';
 import { useAnnouncements } from '../context/AnnouncementsContext';
 import AppShell from '../components/AppShell';
-import RolesPage from './RolesPage';
+import LoginPage from './LoginPage';
 import AnnouncementsPanel from '../components/AnnouncementsPanel';
 import PhotoSlideshow from '../components/home/PhotoSlideshow';
 import QuoteCard from '../components/home/QuoteCard';
@@ -253,7 +253,7 @@ export default function HomePage() {
   }
 
   if (!isSignedIn) {
-    return <RolesPage />;
+    return <LoginPage />;
   }
 
   if (needsExpertApproval(profile)) {

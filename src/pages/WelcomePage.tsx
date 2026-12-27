@@ -38,11 +38,8 @@ const ABOUT_STATS = [
 /** The five roles anyone can sign in as, in the order the badges hang. */
 const BADGE_ROLES = SIGN_IN_ROLES;
 
-/**
- * Where a badge or role row leads: that role's sign-up. Admins have no sign-up
- * (the allowlist decides who is one), so theirs is Organizer sign in.
- */
-const signUpPath = (role: string) => (role === 'admin' ? '/login/admin' : `/login/${role}?mode=signup`);
+/** Where a role row leads: the sign-in page, which then has that role ticked for a new account. */
+const signUpPath = (role: string) => `/login/${role}`;
 
 const photo = (n: number) => `/gallery/photo-${String(n).padStart(2, '0')}.jpg`;
 
@@ -541,8 +538,8 @@ export default function WelcomePage() {
                   </li>
                 ))}
               </ul>
-              <button type="button" className="lp-btn" onClick={() => navigate('/roles')}>
-                Choose your role
+              <button type="button" className="lp-btn" onClick={() => navigate('/login')}>
+                Get started
               </button>
             </div>
           </div>

@@ -30,16 +30,13 @@ vi.mock('../../services/auth', async (importActual) => {
     ...actual,
     getCurrentProfile: vi.fn(async (user: { id: string }) => {
       if (auth.load) return auth.load(user);
-      throw new actual.SignInRefusedError(
-        "Your email is not on the list of people allowed to be a volunteer. Please email support@ehsacademics.org.",
-        'volunteer',
-      );
+      throw new actual.SignInRefusedError("We couldn't load your account. Try signing in again.");
     }),
   };
 });
 
 const { AuthProvider, useAuth } = await import('../AuthContext');
-const { default: RolesPage } = await import('../../pages/RolesPage');
+const { default: LoginPage } = await import('../../pages/LoginPage');
 
 function Probe() {
   const { session, profile } = useAuth();
@@ -47,18 +44,18 @@ function Probe() {
 }
 
 describe('AuthProvider', () => {
-  test('a refused sign-in signs out and shows the reason instead of another role', async () => {
+  test('an account we cannot read is signed out, and the sign-in page says why', async () => {
     render(
       <MemoryRouter>
         <AuthProvider>
           <Probe />
-          <RolesPage />
+          <LoginPage />
         </AuthProvider>
       </MemoryRouter>,
     );
 
     expect(
-      await screen.findByText("Your email is not on the list of people allowed to be a volunteer. Please email support@ehsacademics.org."),
+      await screen.findByText("We couldn't load your account. Try signing in again."),
     ).toBeInTheDocument();
     expect(screen.getByTestId('state')).toHaveTextContent('signed out');
     await waitFor(() => expect(signOut).toHaveBeenCalled());

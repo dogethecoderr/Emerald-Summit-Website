@@ -10,7 +10,7 @@ interface FaqItem {
 
 /** EAF's own page for parent and community volunteers (form + Be A Mentor step). */
 const EAF_VOLUNTEER_URL = 'https://www.ehsacademics.org/get-involved/parent-volunteers';
-const EXPERT_SIGN_UP_PATH = '/login/expert?mode=signup';
+const EXPERT_SIGN_UP_PATH = '/login/expert';
 const CONTACT_EMAIL = 'contact@ehsacademics.org';
 
 const FAQ_ITEMS: FaqItem[] = [

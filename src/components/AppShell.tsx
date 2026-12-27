@@ -428,7 +428,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
   const handleSignOut = async () => {
     await signOut();
-    navigate('/roles', { replace: true });
+    navigate('/login', { replace: true });
   };
 
   const initials = name

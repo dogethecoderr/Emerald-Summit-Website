@@ -2,20 +2,23 @@
 // as the app's lib/screens/auth/archie_onboarding_screen.dart: a progress bar
 // with a back arrow, Archie hopping in with the question typing itself out in
 // a speech bubble, one answer, and a big Continue. Optional questions can be
-// skipped. The first question asks for the full name (filled in from Google or
-// LinkedIn); the next one greets them by first name. An expert ends with a
-// headshot. The role was picked before sign-in, so it is not asked here.
+// skipped. The first question is how they are joining (their role, saved on
+// Continue, since it decides the rest). Then the full name, filled in from
+// Google or Apple; the next one greets them by first name. An expert ends with
+// a headshot, their own photo or the one from LinkedIn.
 //
 // ProfileSetupPage shows this for a new account; Change role and the gates
 // still use its form. Progress is kept in sessionStorage, so leaving to
 // connect LinkedIn for the headshot and coming back picks up where they were.
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ChevronLeft, Info } from '@/components/icons';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import ArchieSays from './ArchieSays';
+import { AUTH_BUTTON_GO } from './authButton';
 import ExpertPhotoInput from './ExpertPhotoInput';
 import ProfileFieldInput from './ProfileFieldInput';
+import RolePicker from './RolePicker';
 import SignUpProgress from './SignUpProgress';
 import { ARCHIE_QUESTIONS, fieldQuestion, nameQuestion, type ArchieQuestions } from '../models/archieQuestions';
 import { useArchieQuestions } from '../services/archieQuestions';
@@ -24,10 +27,11 @@ import { answersToSave, askedFields, isRealSchoolName, parentProblem, SPECTATOR_
 /** Turns the Archie sign-up on. False falls back to the one-page form, as kArchieSignUpEnabled does in the app. */
 export const ARCHIE_SIGN_UP = true;
 
-export type ArchieStep = { kind: 'name' } | { kind: 'field'; field: ProfileField } | { kind: 'photo' };
+export type ArchieStep = { kind: 'role' } | { kind: 'name' } | { kind: 'field'; field: ProfileField } | { kind: 'photo' };
 
 export function archieSteps(fields: ProfileField[], askPhoto: boolean): ArchieStep[] {
   return [
+    { kind: 'role' },
     { kind: 'name' },
     ...fields.map((field) => ({ kind: 'field' as const, field })),
     ...(askPhoto ? [{ kind: 'photo' as const }] : []),
@@ -36,6 +40,7 @@ export function archieSteps(fields: ProfileField[], askPhoto: boolean): ArchieSt
 
 /** The question for one step on its own, in the words the app uses too (models/archieQuestions.ts). */
 export function archieAsk(step: ArchieStep, role: string | undefined, q: ArchieQuestions = ARCHIE_QUESTIONS): string {
+  if (step.kind === 'role') return q.role;
   if (step.kind === 'name') return nameQuestion(q, role);
   if (step.kind === 'photo') return q.photo;
   return fieldQuestion(q, step.field, role);
@@ -47,10 +52,12 @@ export function archieQuestion(
 ): string {
   const ask = archieAsk(steps[index], role, q);
   const first = name.trim().split(/\s+/)[0] ?? '';
-  return index === 1 && first ? `${q.greeting.split('{name}').join(first)} ${ask}` : ask;
+  return steps[index - 1]?.kind === 'name' && first ? `${q.greeting.split('{name}').join(first)} ${ask}` : ask;
 }
 
 interface Saved {
+  /** The role picked in the first question. */
+  picked?: string | null;
   name: string;
   answers: Record<string, string>;
   index: number;
@@ -67,51 +74,15 @@ function readSaved(userId: string): Saved | null {
   }
 }
 
-const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
-
-/** Archie with a speech bubble. Archie hops in and breathes; the question types itself out once `ready`. */
-function ArchieSays({ text, ready }: { text: string; ready: boolean }) {
-  const still = reduceMotion();
-  const [shown, setShown] = useState(still ? text.length : 0);
-  useEffect(() => {
-    if (still) return setShown(text.length);
-    setShown(0);
-    if (!ready) return;
-    let n = 0;
-    let timer = 0;
-    const start = window.setTimeout(() => {
-      timer = window.setInterval(() => {
-        n += 1;
-        setShown(n);
-        if (n >= text.length) window.clearInterval(timer);
-      }, 18);
-    }, 180);
-    return () => {
-      window.clearTimeout(start);
-      window.clearInterval(timer);
-    };
-  }, [text, still, ready]);
-  return (
-    <div className="flex items-end gap-2">
-      <img src="/archie.png" alt="Archie" width={104} height={104} className="archie-hop h-[104px] w-[104px] shrink-0 select-none" draggable={false} />
-      <p
-        className="mb-8 flex-1 rounded-[18px] rounded-bl-[4px] border border-border bg-secondary/60 px-4 py-3.5 text-[17px] font-semibold leading-snug"
-        aria-live="polite"
-      >
-        {/* The whole text is laid out so the bubble doesn't grow as it types; the rest is clear. */}
-        <span>{text.slice(0, shown)}</span>
-        <span className="text-transparent">{text.slice(shown)}</span>
-      </p>
-    </div>
-  );
-}
-
 export default function ArchieSignUp({
   userId,
   role,
   subtype,
   fields: roleFields,
   askPhoto,
+  initialRole,
+  showOrganizer,
+  onPickRole,
   initialName,
   initialAnswers,
   onFinish,
@@ -121,6 +92,12 @@ export default function ArchieSignUp({
   subtype?: string | null;
   fields: ProfileField[];
   askPhoto: boolean;
+  /** The role already ticked in the first question, or null for none. */
+  initialRole: string | null;
+  /** Their email is on the organizer list, so Organizer is a choice too. */
+  showOrganizer: boolean;
+  /** Saves the role; throws with the reason when they can't have it. */
+  onPickRole: (role: string) => Promise<void>;
   initialName: string;
   initialAnswers: Record<string, string>;
   /** Saves the name and answers; throws when it couldn't. */
@@ -130,6 +107,7 @@ export default function ArchieSignUp({
   const [saved] = useState(() => readSaved(userId));
   // A blank name kept from an earlier visit (say, after an emailed code) must
   // not hide the one Google or LinkedIn gives now.
+  const [picked, setPicked] = useState<string | null>(saved?.picked ?? initialRole);
   const [name, setName] = useState(() => (saved?.name ?? '').trim() || initialName);
   const [answers, setAnswers] = useState<Record<string, string>>(saved?.answers ?? initialAnswers);
   // An 8th grader is also asked for a parent's details, right after the grade.
@@ -148,20 +126,21 @@ export default function ArchieSignUp({
 
   useEffect(() => {
     try {
-      sessionStorage.setItem(storageKey(userId), JSON.stringify({ name, answers, index }));
+      sessionStorage.setItem(storageKey(userId), JSON.stringify({ picked, name, answers, index } satisfies Saved));
     } catch {
       // Storage blocked: progress just isn't kept across a reload.
     }
-  }, [userId, name, answers, index]);
+  }, [userId, picked, name, answers, index]);
 
   // Put the cursor in an empty answer, like the app's autofocus.
   useEffect(() => {
-    const el = answerRef.current?.querySelector<HTMLInputElement | HTMLTextAreaElement>('input:not([type=hidden]):not([type=file]), textarea');
+    const el = answerRef.current?.querySelector<HTMLInputElement | HTMLTextAreaElement>('input:not([type=hidden]):not([type=file]):not([type=radio]), textarea');
     if (el && !el.value) el.focus();
   }, [index]);
 
   /** Why the current answer can't go on, or null. */
   const problem = (): string | null => {
+    if (step.kind === 'role') return picked ? null : 'Pick the one that fits you best.';
     if (step.kind === 'name') return name.trim() ? null : 'Please enter your name.';
     if (step.kind === 'photo') return null;
     const f = step.field;
@@ -185,6 +164,17 @@ export default function ArchieSignUp({
     } else {
       const p = problem();
       if (p) return setError(p);
+    }
+    if (step.kind === 'role' && picked) {
+      setBusy(true);
+      setError(null);
+      try {
+        await onPickRole(picked);
+      } catch (e) {
+        return setError(e instanceof Error ? e.message : 'Could not save that. Please try again.');
+      } finally {
+        setBusy(false);
+      }
     }
     if (!last) return go(index + 1);
     setBusy(true);
@@ -212,7 +202,7 @@ export default function ArchieSignUp({
 
   return (
     <div className="mx-auto w-full max-w-[560px]">
-      <style>{ARCHIE_CSS}</style>
+      <style>{STEP_CSS}</style>
       <div className="flex items-center gap-2">
         <button
           type="button"
@@ -226,10 +216,18 @@ export default function ArchieSignUp({
         <SignUpProgress role={role} subtype={subtype} stage="questions" question={index} grade={answers.grade} className="flex-1" />
       </div>
 
-      <form onSubmit={submit} noValidate className="mt-6">
+      <form onSubmit={submit} noValidate className="mt-4 sm:mt-6">
         <div key={index} className={cn('archie-step', forward ? 'archie-step-in' : 'archie-step-back')}>
           <ArchieSays text={archieQuestion(steps, index, role, name, questions)} ready={ready} />
           <div ref={answerRef} className="mt-6 [&_input]:h-14 [&_input]:text-lg [&_label]:text-[15px] [&_select]:h-14 [&_select]:text-lg [&_textarea]:text-lg">
+            {step.kind === 'role' && (
+              <RolePicker
+                value={picked}
+                onChange={(r) => { setPicked(r); setError(null); }}
+                showOrganizer={showOrganizer}
+                disabled={busy}
+              />
+            )}
             {step.kind === 'name' && (
               <Input
                 aria-label="Full name"
@@ -266,19 +264,16 @@ export default function ArchieSignUp({
               />
             )}
           </div>
-          {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
         </div>
 
-        <div className="mt-8 space-y-2">
-          <Button
-            type="submit"
-            disabled={busy || photoBusy}
-            className="glow-emerald h-14 w-full rounded-2xl bg-primary text-base font-extrabold hover:bg-emerald"
-          >
+        {/* On a phone Continue stays in view under a long list of answers. */}
+        <div className="mt-8 space-y-2 max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:-mx-6 max-sm:mt-4 max-sm:bg-background max-sm:px-6 max-sm:pb-5 max-sm:pt-3">
+          {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
+          <button type="submit" disabled={busy || photoBusy || (step.kind === 'role' && !picked)} className={AUTH_BUTTON_GO}>
             {busy
               ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
               : 'Continue'}
-          </Button>
+          </button>
           {optional && (
             <button
               type="button"
@@ -295,27 +290,13 @@ export default function ArchieSignUp({
   );
 }
 
-// Archie's hop and breath, and the step slide, as in the app. Off under reduced motion.
-const ARCHIE_CSS = `
-@keyframes archie-hop {
-  0% { transform: translateY(24px) scale(0.85); opacity: 0; }
-  45% { transform: translateY(-6px) scale(1.03); opacity: 1; }
-  70% { transform: translateY(2px) scale(0.99); }
-  100% { transform: translateY(0) scale(1); }
-}
-@keyframes archie-breathe {
-  0%, 100% { transform: translateY(0) scale(1); }
-  50% { transform: translateY(-3px) scale(1.02); }
-}
+// The step slide, as in the app. Off under reduced motion.
+const STEP_CSS = `
 @keyframes archie-step-in { from { opacity: 0; transform: translateX(25%); } to { opacity: 1; transform: none; } }
 @keyframes archie-step-back { from { opacity: 0; transform: translateX(-25%); } to { opacity: 1; transform: none; } }
-.archie-hop {
-  transform-origin: bottom center;
-  animation: archie-hop 620ms cubic-bezier(0.34, 1.56, 0.64, 1) both, archie-breathe 2400ms ease-in-out 620ms infinite;
-}
 .archie-step-in { animation: archie-step-in 360ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .archie-step-back { animation: archie-step-back 360ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 @media (prefers-reduced-motion: reduce) {
-  .archie-hop, .archie-step-in, .archie-step-back { animation: none; }
+  .archie-step-in, .archie-step-back { animation: none; }
 }
 `;

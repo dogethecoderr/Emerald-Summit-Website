@@ -21,7 +21,6 @@ import { PICK_TRACKS_PATH } from './models/pickTracks';
 
 const HomePage = lazyPage(() => import('./pages/HomePage'));
 const LoginPage = lazyPage(() => import('./pages/LoginPage'));
-const RolesPage = lazyPage(() => import('./pages/RolesPage'));
 const ProfileSetupPage = lazyPage(() => import('./pages/ProfileSetupPage'));
 const SchedulePage = lazyPage(() => import('./pages/SchedulePage'));
 const AnnouncementsPage = lazyPage(() => import('./pages/AnnouncementsPage'));
@@ -55,7 +54,7 @@ const AppPage = lazyPage(() => import('./pages/AppPage'));
 
 function LegacyApplicationRedirect() {
   const { role } = useParams();
-  return <Navigate to={role ? `/login/${role}` : '/roles'} replace />;
+  return <Navigate to={role ? `/login/${role}` : '/login'} replace />;
 }
 
 export default function App() {
@@ -83,8 +82,11 @@ export default function App() {
           <Route path="/calendar" element={<ToLandingDisciplines view="calendar" />} />
           <Route path="/experts" element={<Navigate to={LINEUP_PATHS.experts} state={{ scrollTo: 'experts' }} replace />} />
           <Route path="/home" element={<HomePage />} />
-          <Route path="/roles" element={<RolesPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          {/* From a link that names a role: the same page, with that role ticked later. */}
           <Route path="/login/:role" element={<LoginPage />} />
+          {/* The sign-in page's address until Dec 26, 2026, when the role came first. */}
+          <Route path="/roles" element={<Navigate to="/login" replace />} />
           <Route path="/apply/:role" element={<LegacyApplicationRedirect />} />
           <Route path="/profile" element={<ProfileSetupPage />} />
           <Route path="/schedule" element={<SchedulePage />} />

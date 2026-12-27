@@ -25,7 +25,7 @@ export default function SignUpToAddDialog({
   const go = () => {
     rememberReturn(pathname + search, sessionId, trackTitle);
     onClose();
-    navigate('/roles');
+    navigate('/login');
   };
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>

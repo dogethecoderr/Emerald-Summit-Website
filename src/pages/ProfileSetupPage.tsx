@@ -1,6 +1,6 @@
 // Sign-up details, matching the app's onboarding and auth gate:
-// - a new account gives its name and its role's questions
-//   (models/profileFields.ts);
+// - a new account picks its role, then gives its name and that role's
+//   questions (models/profileFields.ts). Sign-in itself never asks the role;
 // - a signed-in volunteer or admin with no number, or a student volunteer or
 //   EAF ambassador with no grade, is asked for just that before going on;
 // - after Change role, the new role's questions are asked again, prefilled,
@@ -19,10 +19,11 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Info, Mail, User } from '@/components/icons';
 import { toast } from 'sonner';
 import { useAuth } from '../context/AuthContext';
-import { agreeToCodeOfConduct, needsProfileSetup, saveProfileDetails, signOut } from '../services/auth';
+import { agreeToCodeOfConduct, isAllowlisted, needsProfileSetup, roleHint, saveProfileDetails, setRoleHint, signOut } from '../services/auth';
 import CodeOfConductWindow from '../components/CodeOfConductWindow';
 import { Checkbox } from '@/components/ui/checkbox';
 import ExpertPhotoInput from '../components/ExpertPhotoInput';
+import RolePicker from '../components/RolePicker';
 import ArchieSignUp, { ARCHIE_SIGN_UP } from '../components/ArchieSignUp';
 import SignUpProgress from '../components/SignUpProgress';
 import { needsBeamentor, tracksBeamentor } from '../models/beamentor';
@@ -81,6 +82,10 @@ export default function ProfileSetupPage() {
   const [photoConsent, setPhotoConsent] = useState<boolean | null>(null);
   const [agreed, setAgreed] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
+  // The role question: which card is ticked, and whether to offer Organizer.
+  const [hint] = useState(roleHint);
+  const [rolePicked, setRolePicked] = useState(false);
+  const [showOrganizer, setShowOrganizer] = useState(false);
   // This visit is the account's sign-up, so it ends on Pick your tracks.
   const [signingUp, setSigningUp] = useState(false);
 
@@ -100,11 +105,21 @@ export default function ProfileSetupPage() {
   useEffect(() => {
     if (prefilled || loadingProfile) return;
     const details = (profile?.details ?? {}) as Record<string, unknown>;
-    // Google and LinkedIn give a name with the sign-in; an emailed code does not.
+    // Google and Apple give a name with the sign-in; an emailed code does not.
     setName(((profile?.name as string | undefined) ?? '').trim() || signInName(session?.user));
     setAnswers(Object.fromEntries(Object.entries(details).map(([k, v]) => [k, v == null ? '' : String(v)])));
     setPrefilled(true);
   }, [profile, loadingProfile, prefilled, session]);
+
+  // Organizer is offered only to an email on the organizer list. Anyone else
+  // (or a list that can't be read) just doesn't see it.
+  const asking = onboarding && !roleChanged ? session?.user.email : undefined;
+  useEffect(() => {
+    if (!asking) return;
+    let gone = false;
+    isAllowlisted(asking, 'admin').then((on) => { if (!gone) setShowOrganizer(on); }, () => {});
+    return () => { gone = true; };
+  }, [asking]);
 
   if (!loadingProfile && session == null) return <Navigate to="/home" replace />;
   const nextPath = signingUp || onboarding ? afterSignUpPath(roleName, pendingReturn() != null) : '/home';
@@ -145,6 +160,20 @@ export default function ProfileSetupPage() {
       toast.error("Couldn't sign out. Try again.");
     }
   };
+
+  /** A new account's role, saved as soon as it is picked: the questions depend on it. */
+  const pickRole = async (picked: string) => {
+    if (picked !== profile?.role) {
+      await changeRole(picked);
+      await refreshProfile();
+    }
+    setRoleHint(null);
+    setRolePicked(true);
+  };
+  // What is ticked to begin with: the link they came from, or a role this
+  // account already picked. Every new account starts out as a participant in
+  // the database, so that one doesn't count.
+  const tickedRole = hint ?? (roleName && roleName !== 'participant' ? roleName : null);
 
   const save = async () => {
     setError(null);
@@ -223,6 +252,8 @@ export default function ProfileSetupPage() {
     return (
       <AuthLayout
         fullScreen
+        compact
+        hideTag={!rolePicked && roleName === 'participant'}
         accent={role.color}
         icon={role.icon}
         eyebrow="Set up your profile"
@@ -237,6 +268,9 @@ export default function ProfileSetupPage() {
             subtype={subtype}
             fields={formFields(roleName, subtype)}
             askPhoto={askPhoto}
+            initialRole={tickedRole}
+            showOrganizer={showOrganizer}
+            onPickRole={pickRole}
             initialName={name}
             initialAnswers={answers}
             onFinish={async (n, out) => {
@@ -294,6 +328,18 @@ export default function ProfileSetupPage() {
         }}
         noValidate
       >
+        {onboarding && !roleChanged && (
+          <section className={cn(SECTION_RULE, 'space-y-5 pb-8')}>
+            <h2 className={SECTION_HEADING}>How are you joining the Summit?</h2>
+            <RolePicker
+              value={roleName ?? null}
+              onChange={(r) => void pickRole(r).catch((err: Error) => setError(err.message))}
+              showOrganizer={showOrganizer}
+              disabled={isSaving}
+            />
+          </section>
+        )}
+
         {/* Not on the agreement-only step: those answers are already saved. */}
         {!gateOnly && !conductOnly && (
           <section className={cn(SECTION_RULE, 'space-y-5 pb-8')}>

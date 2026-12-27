@@ -9,7 +9,7 @@ export const ARCHIE_QUESTIONS = {
   name: "Hi there! Let's get your experience for the Emerald Summit '27 started. What is your full name?",
   name_expert: "Hi there. Thank you for choosing to serve as an expert for the Emerald Summit '27. Let's get your experience started. What is your full name?",
   greeting: 'Hi {name}!',
-  /** Only the app asks this: here the role is picked before sign-in. */
+  /** The first question, right after signing in. */
   role: 'How are you joining the Summit?',
   school: 'Which school do you go to?',
   school_spectator: "Which school is your student at? If you're a student, pick your own.",

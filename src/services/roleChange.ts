@@ -3,7 +3,7 @@
 // then save the role and re-read what the server kept. The server moves
 // sessions down to spectating and refuses gated roles off the allowlist.
 import { supabase } from '../lib/supabase';
-import { ALLOWLIST_CHECK_FAILED_MESSAGE, notEligibleMessage } from '../models/roles';
+import { ALLOWLIST_CHECK_FAILED_MESSAGE, HIDDEN_EMAIL_MESSAGE, isAppleRelayEmail, notEligibleMessage } from '../models/roles';
 import { isAllowlisted, profileFromRow, storedRole, type Profile } from './auth';
 
 export interface RoleChangeTeam {
@@ -102,7 +102,7 @@ export async function checkRoleEligible(role: string): Promise<void> {
     // they are not on it.
     throw new Error(ALLOWLIST_CHECK_FAILED_MESSAGE);
   }
-  if (!eligible) throw new Error(notEligibleMessage(role));
+  if (!eligible) throw new Error(isAppleRelayEmail(email) ? HIDDEN_EMAIL_MESSAGE : notEligibleMessage(role));
 }
 
 /**

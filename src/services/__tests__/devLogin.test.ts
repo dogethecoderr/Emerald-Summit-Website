@@ -163,10 +163,10 @@ describe('test account onboarding', () => {
     return auth.getCurrentProfile(userFor(email));
   };
 
-  test('an allowlisted volunteer skips the picker and the page role is ignored', async () => {
+  test('an allowlisted volunteer skips the picker and a role in the link is ignored', async () => {
     db.profiles = [freshProfile('vol@test.example')];
     db.allowlist = [{ email: 'vol@test.example', role: 'volunteer' }];
-    auth.savePendingRole('participant');
+    auth.setRoleHint('participant');
     const profile = await signIn('vol@test.example');
     expect(db.updates[0]).toMatchObject({ role: 'volunteer', onboarded: true, full_name: 'vol' });
     expect(profile.role).toBe('volunteer');

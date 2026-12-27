@@ -4,7 +4,7 @@ import type { PersonStatus } from '../models/personStatus';
 import type { User } from '@supabase/supabase-js';
 import { isDevLoginEnabled } from '../lib/devLogin';
 import { shrinkToJpeg } from '../lib/shrinkImage';
-import { SIGN_IN_ROLES, VOLUNTEER_SUBTYPE_LABELS, notEligibleMessage, roleByName } from '../models/roles';
+import { SIGN_IN_ROLES, VOLUNTEER_SUBTYPE_LABELS, roleByName } from '../models/roles';
 
 export type Profile = {
   id: string;
@@ -113,7 +113,7 @@ export const DEFAULT_PROFILE_SETTINGS: ProfileSettings = {
   bioVisible: 'private',
 };
 
-const PENDING_ROLE_KEY = 'pending_user_role';
+const ROLE_HINT_KEY = 'pending_user_role';
 
 /** Every auth path needs a configured client. */
 function requireSupabase() {
@@ -126,33 +126,42 @@ function requireSupabase() {
   return supabase;
 }
 
-const GOOGLE_SIGN_IN_ROLES = SIGN_IN_ROLES.map((r) => r.name);
-
 const LOAD_FAILED_MESSAGE = "We couldn't load your account. Try signing in again.";
 
 /**
- * A sign-in that must not continue: the role was refused, or the account
- * couldn't be loaded. AuthContext signs out and shows `message`; the person
- * is never left signed in under some other role.
+ * A sign-in that must not continue because the account couldn't be loaded.
+ * AuthContext signs out and shows `message`.
  */
 export class SignInRefusedError extends Error {
-  constructor(
-    message: string,
-    readonly role: string | null = null,
-  ) {
+  constructor(message: string) {
     super(message);
     this.name = 'SignInRefusedError';
   }
 }
 
-function refused(roleName: string): SignInRefusedError {
-  return new SignInRefusedError(notEligibleMessage(roleName), roleName);
+/**
+ * The role behind the link someone followed to sign in (/login/expert, say).
+ * Only a hint: a new account still picks its role after signing in, with this
+ * one already ticked. Kept in localStorage because the redirect sign-in leaves
+ * the site and comes back.
+ */
+export function setRoleHint(roleName: string | null): void {
+  try {
+    if (roleName) localStorage.setItem(ROLE_HINT_KEY, roleName);
+    else localStorage.removeItem(ROLE_HINT_KEY);
+  } catch {
+    // Storage blocked: nothing is ticked for them.
+  }
 }
 
-export function savePendingRole(roleName: string): void {
-  localStorage.setItem(PENDING_ROLE_KEY, roleName);
+export function roleHint(): string | null {
+  try {
+    const role = localStorage.getItem(ROLE_HINT_KEY);
+    return SIGN_IN_ROLES.some((r) => r.name === role) ? role : null;
+  } catch {
+    return null;
+  }
 }
-
 
 /** Map the shared mobile profile into the website's existing view model. */
 export function profileFromRow(row: Record<string, any>): Profile {
@@ -177,7 +186,7 @@ export function storedRole(role: string): string {
 }
 
 // AuthContext asks twice on load (getSession and onAuthStateChange). Both
-// share one request, so the picked role is saved once.
+// share one request.
 const inFlight = new Map<string, Promise<Profile>>();
 
 /** Read the same server-owned profile as the mobile app. Never insert a second account. */
@@ -202,11 +211,6 @@ async function readProfileRow(userId: string) {
 
 async function loadProfile(user: User): Promise<Profile> {
   const testAccount = takeTestAccountSignIn();
-  // A test account gets its role from the allowlist or its email, not the page.
-  // It stays saved until it's on the account, so a reload partway (the site was
-  // just updated, say) can't turn a new expert into a participant.
-  const requested = testAccount ? null : localStorage.getItem(PENDING_ROLE_KEY);
-  if (requested && !GOOGLE_SIGN_IN_ROLES.includes(requested)) throw refused(requested);
   const client = requireSupabase();
   const { data, error } = await readProfileRow(user.id);
   // A failed request (weak Wi-Fi) is a plain Error, so AuthContext keeps an
@@ -215,20 +219,13 @@ async function loadProfile(user: User): Promise<Profile> {
   if (!data) throw new SignInRefusedError(LOAD_FAILED_MESSAGE);
   let row = data;
 
+  // A test account gets its role from the allowlist or its email. Everyone
+  // else picks theirs in the first sign-up question (ProfileSetupPage).
   if (testAccount && !row.onboarded) {
     row = await autoOnboardTestAccount(row);
   }
-
-  // A completed mobile profile must survive signing in from another role's page.
-  // A role change needs the app's explicit preview/confirmation flow.
-  if (!row.onboarded && requested && row.role !== storedRole(requested)) {
-    const { data: updated, error: updateError } = await client.from('profiles')
-      .update({ role: storedRole(requested) }).eq('id', user.id).select('*').single();
-    if (updateError || !updated) throw new SignInRefusedError(LOAD_FAILED_MESSAGE);
-    row = updated;
-    if (row.role !== storedRole(requested)) throw refused(requested);
-  }
-  localStorage.removeItem(PENDING_ROLE_KEY);
+  // A finished account keeps its role, whichever link it signed in from.
+  if (row.onboarded) setRoleHint(null);
   const profile = profileFromRow(row);
   const { data: checkins, error: checkinError } = await client.rpc('my_summit_checkin');
   if (!checkinError && checkins?.[0]?.present) profile.checked_in_at = checkins[0].checked_in_at;
@@ -259,22 +256,26 @@ async function requireRealSession() {
  * must hash from `rawNonce`). Same check as the app's native Google sign-in,
  * so it's the same account. No page leaves the site.
  */
-export async function signInWithGoogleIdToken(
-  idToken: string,
-  rawNonce: string,
-  roleName: string,
-): Promise<void> {
-  // A new account moves to this role (see getCurrentProfile).
-  savePendingRole(roleName);
+export async function signInWithGoogleIdToken(idToken: string, rawNonce: string): Promise<void> {
   const { error } = await requireSupabase().auth.signInWithIdToken({
     provider: 'google',
     token: idToken,
     nonce: rawNonce,
   });
-  if (error) {
-    localStorage.removeItem(PENDING_ROLE_KEY);
-    throw new Error(`Google sign-in didn't finish (${error.message}). Try again, or use your email.`);
-  }
+  if (error) throw new Error(`Google sign-in didn't finish (${error.message}). Try again, or use your email.`);
+}
+
+/**
+ * Finishes Continue with Apple, the same way: Supabase checks Apple's ID token
+ * against the Client IDs on its Apple provider. Apple gives the name only the
+ * first time, and not in the token, so it is saved on the account then.
+ */
+export async function signInWithAppleIdToken(idToken: string, rawNonce: string, name: string): Promise<void> {
+  const { auth } = requireSupabase();
+  const { error } = await auth.signInWithIdToken({ provider: 'apple', token: idToken, nonce: rawNonce });
+  if (error) throw new Error(`Apple sign-in didn't finish (${error.message}). Try again, or use your email.`);
+  // If this fails, they type their name in the sign-up question instead.
+  if (name) await auth.updateUser({ data: { full_name: name } }).catch(() => undefined);
 }
 
 /**
@@ -282,10 +283,7 @@ export async function signInWithGoogleIdToken(
  * when Google's button script can't load; Google's page then names the
  * Supabase project URL instead of this site.
  */
-export async function signInWithGoogle(roleName: string): Promise<void> {
-  // On return the account moves to this role if it is new
-  // (see getCurrentProfile).
-  savePendingRole(roleName);
+export async function signInWithGoogle(): Promise<void> {
   const { error } = await requireSupabase().auth.signInWithOAuth({
     provider: 'google',
     options: {
@@ -299,27 +297,9 @@ export async function signInWithGoogle(roleName: string): Promise<void> {
 const LINKEDIN = 'linkedin_oidc';
 
 /**
- * Continue with LinkedIn (website → Supabase → LinkedIn → back to /home).
- * LinkedIn gives the name, email and photo. Supabase joins it to an existing
- * account with the same verified email, so Google one day and LinkedIn the
- * next reach the same account.
- */
-export async function signInWithLinkedIn(roleName: string): Promise<void> {
-  savePendingRole(roleName);
-  const { error } = await requireSupabase().auth.signInWithOAuth({
-    provider: LINKEDIN,
-    options: { redirectTo: window.location.origin + '/home' },
-  });
-  if (error) {
-    localStorage.removeItem(PENDING_ROLE_KEY);
-    throw error;
-  }
-}
-
-/**
- * Connects LinkedIn to the signed-in account (for someone who signed up with
- * Google or an emailed code), then comes back to `returnPath`. Needs "Allow
- * manual linking" on in Supabase.
+ * Connects LinkedIn to the signed-in account, for an expert's headshot, then
+ * comes back to `returnPath`. Needs "Allow manual linking" on in Supabase.
+ * LinkedIn is not a way to sign in (since Dec 26, 2026).
  */
 export async function connectLinkedIn(returnPath: string): Promise<void> {
   const { error } = await requireSupabase().auth.linkIdentity({
@@ -366,9 +346,9 @@ export async function importLinkedInPhoto(url: string): Promise<string> {
 }
 
 /**
- * A failed Google or LinkedIn sign-in comes back with `error_description` in the query or
- * hash (for example a provider misconfiguration). Returns a message for the
- * roles page and removes the error from the address bar, so it isn't silently
+ * A failed Google sign-in or LinkedIn connection comes back with `error_description` in the
+ * query or hash (for example a provider misconfiguration). Returns a message for the
+ * sign-in page and removes the error from the address bar, so it isn't silently
  * dropped. Null when the URL has no error.
  */
 export function takeOAuthError(): string | null {
@@ -382,11 +362,10 @@ export function takeOAuthError(): string | null {
   for (const key of ['error', 'error_code', 'error_description', 'sb']) query.delete(key);
   const rest = query.toString();
   window.history.replaceState(window.history.state, '', pathname + (rest ? `?${rest}` : ''));
-  localStorage.removeItem(PENDING_ROLE_KEY);
   const reason = raw.replace(/\+/g, ' ');
   // Connect LinkedIn, with a LinkedIn account already on another Summit account.
   if (/already (linked|exists)/i.test(reason)) {
-    return 'That LinkedIn account is already used by another Summit account. Sign in with LinkedIn to reach that account instead.';
+    return 'That LinkedIn account is already used by another Summit account. Upload a photo instead.';
   }
   // The reason comes from the address bar, which anyone can write in a link, so it is
   // logged for debugging but never shown inside the site's own message.
@@ -394,9 +373,8 @@ export function takeOAuthError(): string | null {
   return "Sign-in didn't finish. Try again, or use your email.";
 }
 
-/** Emails a sign-in code. A new email gets an account, from Sign in as well as Sign up. */
-export async function sendSignInCode(email: string, roleName: string): Promise<void> {
-  savePendingRole(roleName);
+/** Emails a sign-in code. A new email gets an account. */
+export async function sendSignInCode(email: string): Promise<void> {
   const { error } = await requireSupabase().auth.signInWithOtp({
     email, options: { shouldCreateUser: true },
   });
@@ -540,7 +518,7 @@ export async function signInWithTestAccount(email: string, password: string): Pr
   const otp = data?.otp;
   if (!otp) throw new Error(TEST_SIGN_IN_UNREACHABLE);
 
-  localStorage.removeItem(PENDING_ROLE_KEY);
+  setRoleHint(null);
   // Set before the session lands: the profile load reads it to skip the picker.
   markTestAccountSignIn(true);
   const { error } = await client.auth.verifyOtp({
@@ -859,7 +837,7 @@ export async function deleteMyAccount(): Promise<void> {
 }
 
 export async function signOut(): Promise<void> {
-  localStorage.removeItem(PENDING_ROLE_KEY);
+  setRoleHint(null);
   // With no client configured there is nothing else to clear.
   await supabase?.auth.signOut();
 }

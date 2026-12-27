@@ -51,6 +51,9 @@ vi.mock('../../services/auth', () => ({
   saveProfileDetails: (...args: unknown[]) => state.save(...args),
   agreeToCodeOfConduct: (...args: unknown[]) => state.agree(...args),
   signOut: vi.fn(),
+  isAllowlisted: async () => false,
+  roleHint: () => null,
+  setRoleHint: vi.fn(),
 }));
 
 // The Code of Conduct checkbox (Radix) measures itself; jsdom has no

@@ -95,6 +95,15 @@ export function notEligibleMessage(roleName: string): string {
   return `Your email is not on the list of people allowed to be ${article} ${label}. Please email ${SUPPORT_EMAIL}.`;
 }
 
+/** Whether this is an address Apple made to hide the person's real one. */
+export function isAppleRelayEmail(email: string | null | undefined): boolean {
+  return /@privaterelay\.appleid\.com$/i.test(email?.trim() ?? '');
+}
+
+/** A hidden email can't be found on the volunteer or organizer list. The app says the same. */
+export const HIDDEN_EMAIL_MESSAGE =
+  'Apple is hiding your email from us, so we can’t check the list. Sign out, then continue with Google or with the email you gave the Summit team.';
+
 /** Labels for the Allowed Volunteers sheet's subtype column. */
 export const VOLUNTEER_SUBTYPE_LABELS: Record<string, string> = {
   eaf_ambassador: 'EAF Ambassador',
@@ -119,19 +128,14 @@ export function roleLabelFor(
 }
 
 /**
- * The roles people choose between on the "How are you joining the Summit?"
- * page and in the change-role popup, in order. Admins aren't here: they use
- * "Organizer sign in".
+ * The roles people choose between in the first sign-up question and in the
+ * change-role popup, in order. Admins aren't here: Organizer is offered only
+ * to an email on the organizer list (components/RolePicker.tsx).
  */
-const CHOOSER: { name: string; section: 'attending' | 'helping' }[] = [
-  { name: 'participant', section: 'attending' },
-  { name: 'attendee', section: 'attending' },
-  { name: 'expert', section: 'attending' },
-  { name: 'volunteer', section: 'helping' },
-];
+const CHOOSER = ['participant', 'attendee', 'expert', 'volunteer'];
 
-export const CHOOSER_ROLES: { name: string; title: string; description: string; section: 'attending' | 'helping' }[] =
-  CHOOSER.map(({ name, section }) => {
+export const CHOOSER_ROLES: { name: string; title: string; description: string }[] =
+  CHOOSER.map((name) => {
     const role = USER_ROLES.find((r) => r.name === name)!;
-    return { name, title: role.label, description: role.description, section };
+    return { name, title: role.label, description: role.description };
   });

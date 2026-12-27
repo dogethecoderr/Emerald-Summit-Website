@@ -14,8 +14,8 @@ export function signUpProgress(
   grade?: string,
 ): { done: number; total: number } {
   const expert = role === 'expert';
-  // The name, the role's questions, and an expert's headshot.
-  const questions = 1 + askedFields(formFields(role, subtype), grade).length + (expert ? 1 : 0);
+  // The role, the name, the role's questions, and an expert's headshot.
+  const questions = 2 + askedFields(formFields(role, subtype), grade).length + (expert ? 1 : 0);
   const after: SignUpStage[] = ['agreement'];
   if (expert) after.push('beamentor');
   // Someone who signed up from a track goes back to it instead of picking.
