@@ -87,6 +87,8 @@ import {
   MicrophoneStage,
   Mountains as PhMountains,
   Star as PhStar,
+  SpeakerHigh,
+  SpeakerSlash,
   SquaresFour,
   Sun as PhSun,
   Trash,
@@ -238,6 +240,8 @@ export const Users = duotone(PhUsers, 'Users');
 export const Team = duotone(UsersThree, 'Team');
 export const Keynote = duotone(MicrophoneStage, 'Keynote');
 export const Mountains = duotone(PhMountains, 'Mountains');
+export const Volume2 = duotone(SpeakerHigh, 'Volume2');
+export const VolumeX = duotone(SpeakerSlash, 'VolumeX');
 export const X = plain(PhX, 'X');
 export const XCircle = duotone(PhXCircle, 'XCircle');
 export const Globe = duotone(PhGlobe, 'Globe');

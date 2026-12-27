@@ -25,12 +25,25 @@
 .ap-phone__screen video { width: 100%; height: 100%; object-fit: cover; }
 /* The recordings lose the camera cutout on some frames, so it's drawn over all of them. */
 .ap-phone__screen::after { content: ""; position: absolute; top: 1.65%; left: 34.6%; width: 30.8%; height: 4.2%; border-radius: var(--radius-pill); background: var(--ap-screen); }
-.ap-phone__toggle { position: absolute; left: calc(100% + 12px); bottom: 5%; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--color-rule); border-radius: var(--radius-pill); background: transparent; color: var(--color-ink); cursor: pointer; transition: background-color var(--dur-short) var(--ease-out); }
-.ap-phone__toggle:hover { background: var(--color-paper-2); }
-.ap-phone__toggle:active { transform: translateY(1px); }
-.ap-phone__toggle svg { width: 18px; height: 18px; }
-.lp-night .ap-phone__toggle { border-color: var(--color-night-rule); color: var(--color-night-ink); }
-.lp-night .ap-phone__toggle:hover { background: var(--color-night-2); }
+.ap-phone__buttons { position: absolute; left: calc(100% + 12px); bottom: 5%; display: grid; gap: 8px; }
+.ap-phone__buttons button { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--color-rule); border-radius: var(--radius-pill); background: transparent; color: var(--color-ink); cursor: pointer; transition: background-color var(--dur-short) var(--ease-out); }
+.ap-phone__buttons button:hover { background: var(--color-paper-2); }
+.ap-phone__buttons button:active { transform: translateY(1px); }
+.ap-phone__buttons svg { width: 18px; height: 18px; }
+.lp-night .ap-phone__buttons button { border-color: var(--color-night-rule); color: var(--color-night-ink); }
+.lp-night .ap-phone__buttons button:hover { background: var(--color-night-2); }
+/* Buttons that sit on a video. */
+.ap-onvideo { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; height: 44px; padding: 0; border: 1px solid oklch(100% 0 0 / 0.3); border-radius: var(--radius-pill); background: oklch(13% 0.02 165 / 0.78); color: var(--color-night-ink); font: 600 var(--text-sm)/1 var(--font-body); cursor: pointer; transition: background-color var(--dur-short) var(--ease-out); }
+.ap-onvideo:hover { background: oklch(13% 0.02 165 / 0.95); }
+.ap-onvideo:active { transform: translateY(1px); }
+.ap-onvideo:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.ap-onvideo svg { width: 18px; height: 18px; flex: none; }
+
+/* A video filling the window (FullScreenVideo.tsx), outside the page's own markup. */
+.ap-viewer { position: fixed; inset: 0; z-index: 320; display: grid; place-items: center; background: #000; }
+.ap-viewer:focus { outline: none; }
+.ap-viewer video { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.ap-viewer__close { position: absolute; top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); }
 
 /* ───────────── Hero ───────────── */
 .ap-hero { position: relative; isolation: isolate; overflow: clip; min-height: max(620px, calc(100svh - var(--bar-h))); background: linear-gradient(180deg, var(--ap-sky-top), var(--ap-sky-low) 72%); --ap-phone-w: clamp(250px, min(23vw, 40svh), 350px); --ap-x: 74%; }
@@ -43,7 +56,8 @@
 .ap-hero__sun { position: absolute; z-index: 0; left: var(--ap-x); top: 7%; width: clamp(300px, 38vw, 580px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, var(--ap-sun) 0 42%, transparent 70%); transform: translateX(-50%); }
 .ap-hero__phone { position: absolute; z-index: 3; left: var(--ap-x); top: clamp(36px, 7svh, 84px); transform: translateX(-50%); }
 .ap-hero__phone .ap-phone__body { animation: ap-up 1100ms var(--ease-out) both; }
-.ap-hero__phone .ap-phone__toggle { bottom: auto; top: 26%; background: var(--color-paper); }
+.ap-hero__phone .ap-phone__buttons { bottom: auto; top: 26%; }
+.ap-hero__phone .ap-phone__buttons button { background: var(--color-paper); }
 .ap-range { position: absolute; bottom: -1px; display: block; }
 .ap-range__face { fill: var(--ap-face); }
 /* The farthest range is widened and slid so the Summit's own peak stands behind the phone. */
@@ -86,6 +100,7 @@ a.ap-badge:focus-visible { outline: 2px solid var(--color-focus); outline-offset
 .ap-film__play:active span { transform: scale(0.98); }
 .ap-film__play:focus-visible { outline: 3px solid var(--color-focus); outline-offset: -6px; border-radius: 22px; }
 .ap-film__play svg { width: 36px; height: 36px; margin-left: 4px; }
+.ap-film__full { position: absolute; right: 14px; top: 14px; padding: 0 16px 0 13px; }
 .ap-film__a { grid-column: 1 / span 4; grid-row: 2; align-self: end; aspect-ratio: 5 / 4; }
 .ap-film__b { grid-column: 9 / span 4; grid-row: 1; aspect-ratio: 4 / 3; }
 .ap-film__c { grid-column: 9 / span 4; grid-row: 2; min-height: 0; }
@@ -97,7 +112,7 @@ a.ap-badge:focus-visible { outline: 2px solid var(--color-focus); outline-offset
 /* The phone stands beside the letters, never in front of them: covered, they read "EH". */
 .ap-checkin__photo { grid-column: 1 / span 9; grid-row: 2; align-self: center; margin-top: var(--space-2xl); aspect-ratio: 3 / 2; }
 .ap-checkin__phone { grid-column: 10 / span 3; grid-row: 2; justify-self: start; align-self: center; margin: var(--space-2xl) 0 0 -56px; z-index: 1; }
-.ap-checkin__phone .ap-phone__toggle { background: var(--color-paper); }
+.ap-checkin__phone .ap-phone__buttons button { background: var(--color-paper); }
 
 /* ───────────── Notifications: the crowd, and the phone that knows ───────────── */
 .ap-buzz { position: relative; isolation: isolate; overflow: clip; background: var(--color-night); padding-block: var(--section-gap-s); }
@@ -109,7 +124,7 @@ a.ap-badge:focus-visible { outline: 2px solid var(--color-focus); outline-offset
 .ap-buzz .lead { color: var(--color-night-ink-2); }
 .ap-buzz__text p:last-child { max-width: 40ch; padding-left: var(--space-md); border-left: 2px solid var(--color-night-accent); font: 500 var(--text-lg)/1.4 var(--font-display); }
 .ap-buzz__phone { grid-column: 8 / span 4; justify-self: center; --ap-phone-w: 320px; }
-.ap-buzz .ap-phone__toggle { background: var(--color-night-2); }
+.ap-buzz .ap-phone__buttons button { background: var(--color-night-2); }
 
 /* ───────────── Your day ───────────── */
 .ap-day .lp-grid { align-items: center; }
@@ -139,6 +154,24 @@ a.ap-badge:focus-visible { outline: 2px solid var(--color-focus); outline-offset
 .ap-worlds__photo { grid-column: 9 / span 4; margin: 0; animation: ap-in 500ms var(--ease-out) both; }
 .ap-worlds__photo img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--radius-card); }
 .ap-worlds__photo figcaption { margin-top: var(--space-md); font: 500 var(--text-lg)/1.35 var(--font-display); color: var(--color-night-ink); }
+/* A picked discipline's video, with its caption as tall as the phone beside it. */
+.ap-worlds__film { position: relative; container-type: inline-size; width: min(100%, calc(var(--ap-phone-w) * 1.09)); overflow: hidden; border-radius: var(--radius-card); aspect-ratio: 9 / 16; background: var(--color-night); }
+.ap-worlds__film video { display: block; width: 100%; height: 100%; object-fit: cover; cursor: pointer; }
+.ap-worlds__buttons { position: absolute; inset: auto 12px 12px; display: flex; gap: 8px; }
+.ap-worlds__buttons button:first-child { margin-right: auto; }
+.ap-worlds__buttons button:has(span) { padding: 0 16px 0 13px; }
+@container (max-width: 279px) { .ap-worlds__buttons span { display: none; } .ap-worlds__buttons button:has(span) { padding: 0; } }
+/* The phone and the photos share one spot: whichever is up fades in over the other. */
+.ap-stage { display: grid; place-items: center; width: 100%; }
+.ap-stage > * { grid-area: 1 / 1; transition: opacity 450ms var(--ease-out), visibility 0s; }
+.ap-stage__photos { width: min(100%, calc(var(--ap-phone-w) * 1.285)); margin: 0; }
+.ap-stage:not([data-photos]) .ap-stage__photos, .ap-stage[data-photos] .ap-phone { visibility: hidden; opacity: 0; transition: opacity 450ms var(--ease-out), visibility 0s 450ms; }
+.ap-stage__pages { position: relative; height: calc(var(--ap-phone-w) * 1.938); }
+.ap-stage__page { position: absolute; inset: 0; display: grid; gap: 10px; opacity: 0; transition: opacity 600ms var(--ease-out); }
+.ap-stage__page[data-on] { opacity: 1; }
+.ap-stage__page img { width: 100%; height: 100%; min-height: 0; object-fit: cover; border-radius: var(--radius-card); }
+.ap-stage__pages button { position: absolute; right: 12px; bottom: 12px; }
+.ap-stage figcaption { margin-top: var(--space-md); font: 500 var(--text-lg)/1.35 var(--font-display); color: var(--color-night-ink); }
 @keyframes ap-in { from { opacity: 0; transform: translateY(10px); } }
 
 /* ───────────── Who it's for, and the close ───────────── */
@@ -154,9 +187,15 @@ a.ap-badge:focus-visible { outline: 2px solid var(--color-focus); outline-offset
 /* This page is the pitch, so the card that slides up on phones stays away. */
 html:has(.ap-page) .app-banner { display: none; }
 
+/* Small laptops: room between the phone and the video for the phone's pause button. */
+@media (min-width: 60.01rem) and (max-width: 84rem) {
+  .ap-worlds { --ap-phone-w: clamp(212px, 21.5vw, 270px); }
+  .ap-worlds__phone { justify-self: start; }
+}
 @media (max-width: 60rem) {
-  .ap-page { --ap-phone-w: 270px; }
-  .ap-hero { --ap-x: 50%; --ap-phone-w: clamp(230px, 64vw, 300px); min-height: 0; padding-bottom: 0; }
+  /* Narrow enough to keep the buttons beside the phone on the screen. */
+  .ap-page, .ap-buzz__phone, .ap-day__phone, .ap-worlds__phone { --ap-phone-w: min(270px, calc(100vw - 124px)); }
+  .ap-hero { --ap-x: 50%; --ap-phone-w: clamp(190px, 64vw, 300px); min-height: 0; padding-bottom: 0; }
   .ap-hero__inner { justify-items: center; padding-top: var(--space-xl); padding-bottom: calc(var(--ap-phone-w) * 1.9); text-align: center; }
   .ap-hero h1 { font-size: clamp(2.75rem, 12.5vw, 4.5rem); }
   .ap-hero__phone { top: auto; bottom: calc(var(--ap-phone-w) * -0.42); }
@@ -172,7 +211,7 @@ html:has(.ap-page) .app-banner { display: none; }
   .ap-checkin__text { margin-top: var(--space-lg); }
   .ap-checkin__photo { grid-column: 1 / -1; grid-row: 3; }
   .ap-checkin__phone { grid-column: 1 / -1; grid-row: 4; justify-self: center; margin: -28px 0 0; }
-  .ap-buzz__phone, .ap-day__phone, .ap-worlds__phone { grid-column: 1 / -1; --ap-phone-w: 270px; }
+  .ap-buzz__phone, .ap-day__phone, .ap-worlds__phone { grid-column: 1 / -1; }
   .ap-buzz__phone { margin-top: var(--space-2xl); }
   .ap-buzz::before { background: oklch(13% 0.02 165 / 0.74); }
   .ap-day__text { grid-row: 1; margin-bottom: var(--space-2xl); }
@@ -181,6 +220,10 @@ html:has(.ap-page) .app-banner { display: none; }
   .ap-worlds li button[aria-pressed="true"] { transform: none; }
   .ap-worlds__photo { grid-column: 1 / -1; }
   .ap-worlds__photo img { aspect-ratio: 3 / 2; }
+  /* On a phone the video comes right under the names, before the phone. */
+  .ap-worlds[data-picked] .ap-worlds__phone { order: 1; }
+  .ap-worlds__film { width: min(100%, 320px); margin-inline: auto; }
+  .ap-worlds[data-picked] figcaption { text-align: center; }
   .ap-who__rows { margin-top: var(--space-xl); }
 }
 @media (max-width: 40rem) {
@@ -189,5 +232,5 @@ html:has(.ap-page) .app-banner { display: none; }
   .ap-badge--soon { min-height: 0; padding-inline: var(--space-sm); font-size: var(--text-sm); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ap-worlds, .ap-badge, .ap-film__play span, .ap-worlds li button { transition: none; }
+  .ap-worlds, .ap-badge, .ap-film__play span, .ap-worlds li button, .ap-stage > *, .ap-stage__page { transition: none !important; }
 }

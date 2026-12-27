@@ -11,9 +11,12 @@ import { QRCodeSVG } from 'qrcode.react';
 import LandingNav from '../components/LandingNav';
 import LandingFooter from '../components/LandingFooter';
 import { RIDGES, RIDGE_WIDTH } from '../components/skyGeometry';
-import { Play } from '@/components/icons';
+import { Maximize2, Play } from '@/components/icons';
 import { cn } from '@/lib/utils';
+import { useFullScreen } from '../landing/FullScreenVideo';
 import PhoneClip from '../landing/PhoneClip';
+import WorldFilm from '../landing/WorldFilm';
+import WorldStage from '../landing/WorldStage';
 import { APP_STORE_URL, PLAY_STORE_URL } from '../lib/appStores';
 import { useJsonLd, usePageMeta } from '../lib/pageMeta';
 import { APP_FILM, APP_FOR, APP_PATH, APP_WORLDS, clipStill } from '../models/app';
@@ -236,6 +239,14 @@ function Photo({ src, alt, className }: { src: string; alt: string; className?: 
 function Film() {
   const ref = useRef<HTMLVideoElement>(null);
   const [started, setStarted] = useState(false);
+  const start = () => {
+    setStarted(true);
+    void ref.current?.play()?.catch(() => {});
+  };
+  const fullScreen = useFullScreen(ref, (playing) => {
+    setStarted(true);
+    if (playing) start();
+  });
   return (
     <div className="ap-film__player">
       <video
@@ -247,43 +258,43 @@ function Film() {
         preload="none"
         playsInline
         controls={started}
+        // The button over it does this, and works in more places.
+        controlsList="nofullscreen"
         aria-label="The Emerald Summit app video"
       />
       {!started && (
-        <button
-          type="button"
-          className="ap-film__play"
-          aria-label="Play the video"
-          onClick={() => {
-            setStarted(true);
-            void ref.current?.play()?.catch(() => {});
-          }}
-        >
+        <button type="button" className="ap-film__play" aria-label="Play the video" onClick={start}>
           <span><Play weight="fill" aria-hidden /></span>
         </button>
       )}
+      <button type="button" className="ap-onvideo ap-film__full" onClick={fullScreen.open}>
+        <Maximize2 aria-hidden /> Full screen
+      </button>
+      {fullScreen.viewer}
     </div>
   );
 }
 
 /**
- * Six disciplines: tap a name and the phone opens that one, beside a photo of
- * the real thing. Until someone picks, each recording leads into the next.
+ * Six disciplines: tap a name and the phone opens that one, then makes way for
+ * photos of it (WorldStage), and its video plays beside it. Until someone picks, each recording leads into the next,
+ * beside a photo of the real thing.
  */
 function Worlds() {
   const [at, setAt] = useState(0);
   const [picked, setPicked] = useState(false);
+  const [sound, setSound] = useState(false);
   const reduceMotion = useReducedMotion();
   const world = APP_WORLDS[at];
 
   // The next photo is fetched ahead, so it never pops in blank.
   useEffect(() => {
-    if (at === 0 && !picked) return;
+    if (at === 0 || picked) return;
     new Image().src = APP_WORLDS[(at + 1) % APP_WORLDS.length].photo;
   }, [at, picked]);
 
   return (
-    <section id="disciplines" className="lp-night ap-worlds" data-world={world.id} aria-labelledby="worlds-title">
+    <section id="disciplines" className="lp-night ap-worlds" data-world={world.id} data-picked={picked || undefined} aria-labelledby="worlds-title">
       <div className="container lp-grid ap-worlds__grid">
         <div className="ap-worlds__list">
           <h2 id="worlds-title">Six disciplines. Go on, tap one.</h2>
@@ -304,15 +315,23 @@ function Worlds() {
             ))}
           </ul>
         </div>
-        <PhoneClip
-          name={world.id}
-          className="ap-worlds__phone"
-          label={`${world.name} opening in the app`}
-          poster={reduceMotion ? clipStill(world.id) : undefined}
-          onEnded={picked || reduceMotion ? undefined : () => setAt((i) => (i + 1) % APP_WORLDS.length)}
-        />
-        <figure className="ap-worlds__photo" key={world.id}>
-          <img src={world.photo} alt={world.alt} loading="lazy" decoding="async" />
+        {picked ? (
+          <WorldStage key={world.id} world={world} />
+        ) : (
+          <PhoneClip
+            name={world.id}
+            className="ap-worlds__phone"
+            label={`${world.name} opening in the app`}
+            poster={reduceMotion ? clipStill(world.id) : undefined}
+            onEnded={reduceMotion ? undefined : () => setAt((i) => (i + 1) % APP_WORLDS.length)}
+          />
+        )}
+        <figure className="ap-worlds__photo" key={`${world.id}${picked}`}>
+          {picked ? (
+            <WorldFilm id={world.id} name={world.name} sound={sound} onSound={setSound} />
+          ) : (
+            <img src={world.photo} alt={world.alt} loading="lazy" decoding="async" />
+          )}
           <figcaption>{world.about}</figcaption>
         </figure>
       </div>

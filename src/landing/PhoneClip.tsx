@@ -3,9 +3,10 @@
 // close. Under reduced motion it waits for the play button.
 import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
-import { Pause, Play } from '@/components/icons';
+import { Maximize2, Pause, Play } from '@/components/icons';
 import { clipPoster, clipSrc } from '../models/app';
 import { cn } from '@/lib/utils';
+import { useFullScreen } from './FullScreenVideo';
 
 interface PhoneClipProps {
   name: string;
@@ -18,44 +19,57 @@ interface PhoneClipProps {
   onEnded?: () => void;
   /** Seconds at which the phone gives a short buzz (the lock screen's notifications). */
   buzzAt?: readonly number[];
+  /** Play only from here to here, in seconds. */
+  part?: readonly [number, number];
+  /** Something else has its place for now. It starts over afterwards. */
+  resting?: boolean;
 }
 
-export default function PhoneClip({ name, label, className, poster = clipPoster(name), onEnded, buzzAt }: PhoneClipProps) {
+export default function PhoneClip({ name, label, className, poster = clipPoster(name), onEnded, buzzAt, part, resting = false }: PhoneClipProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const phoneRef = useRef<HTMLDivElement>(null);
   const reduceMotion = useReducedMotion();
   const [playing, setPlaying] = useState(false);
+  const [inView, setInView] = useState(false);
   /** The visitor's own choice wins over scrolling in and out of view. */
-  const choice = useRef<'play' | 'pause' | null>(null);
+  const [choice, setChoice] = useState<'play' | 'pause' | null>(null);
   const lastTime = useRef(0);
+  const rested = useRef(false);
+  const fullScreen = useFullScreen(videoRef, () => {
+    setChoice('play');
+    void videoRef.current?.play()?.catch(() => {});
+  });
+
+  const running = (choice ? choice === 'play' : !reduceMotion) && !resting && !fullScreen.watching;
 
   useEffect(() => {
     const video = videoRef.current;
     if (!video || typeof IntersectionObserver === 'undefined') return;
     // React sets `muted` too late for some browsers' autoplay rules.
     video.muted = true;
-    const io = new IntersectionObserver(
-      ([e]) => {
-        const wanted = choice.current ? choice.current === 'play' : !reduceMotion;
-        if (e.isIntersecting && wanted) void video.play()?.catch(() => {});
-        else video.pause();
-      },
-      { threshold: 0.3 },
-    );
+    const io = new IntersectionObserver((entries) => setInView(entries[entries.length - 1].isIntersecting), { threshold: 0.3 });
     io.observe(video);
     return () => io.disconnect();
-  }, [name, reduceMotion]);
+  }, [name]);
 
-  const toggle = () => {
+  useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
-    choice.current = video.paused ? 'play' : 'pause';
-    if (video.paused) void video.play()?.catch(() => {});
+    if (rested.current && !resting) video.currentTime = part?.[0] ?? 0;
+    rested.current = resting;
+    if (inView && running) void video.play()?.catch(() => {});
     else video.pause();
+  }, [name, inView, running, resting, part]);
+
+  const toggle = () => {
+    setChoice(playing ? 'pause' : 'play');
+    // Straight from the click, for browsers that won't start it any other way.
+    if (!playing) void videoRef.current?.play()?.catch(() => {});
   };
 
   const onTime = () => {
     const t = videoRef.current?.currentTime ?? 0;
+    if (part && t >= part[1]) onEnded?.();
     if (!reduceMotion && buzzAt?.some((at) => lastTime.current < at && t >= at)) {
       phoneRef.current?.animate?.(
         [0, -1.1, 1.1, -0.8, 0.8, 0].map((deg) => ({ transform: `rotate(${deg}deg)` })),
@@ -81,16 +95,23 @@ export default function PhoneClip({ name, label, className, poster = clipPoster(
             playsInline
             preload="none"
             loop={!onEnded}
+            onLoadedMetadata={part ? (e) => { e.currentTarget.currentTime = part[0]; } : undefined}
             onEnded={onEnded}
-            onTimeUpdate={buzzAt ? onTime : undefined}
+            onTimeUpdate={buzzAt || part ? onTime : undefined}
             onPlay={() => setPlaying(true)}
             onPause={() => setPlaying(false)}
           />
         </div>
       </div>
-      <button type="button" className="ap-phone__toggle" onClick={toggle} aria-label={playing ? 'Pause the recording' : 'Play the recording'}>
-        {playing ? <Pause aria-hidden /> : <Play aria-hidden />}
-      </button>
+      <div className="ap-phone__buttons">
+        <button type="button" onClick={fullScreen.open} aria-label="Watch the recording full screen">
+          <Maximize2 aria-hidden />
+        </button>
+        <button type="button" onClick={toggle} aria-label={playing ? 'Pause the recording' : 'Play the recording'}>
+          {playing ? <Pause aria-hidden /> : <Play aria-hidden />}
+        </button>
+      </div>
+      {fullScreen.viewer}
     </div>
   );
 }
