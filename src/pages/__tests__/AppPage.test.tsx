@@ -30,15 +30,26 @@ describe('AppPage', () => {
     expect(screen.getByRole('button', { name: 'CivicVerse' })).toHaveAttribute('aria-pressed', 'true');
   });
 
-  test('picking a discipline swaps its photo for its video, quiet until asked', async () => {
+  test('the TechVerse video is there before anyone taps, and each one hands over to the next until someone does', async () => {
     open();
-    expect(screen.getByAltText(APP_WORLDS[0].alt)).toBeInTheDocument();
-    expect(document.querySelector('.ap-worlds__film')).toBeNull();
+    const first = screen.getByLabelText(/^The TechVerse video/);
+    expect(first).toHaveAttribute('src', '/app-media/techverse-film.mp4');
+    fireEvent.ended(first);
+    const second = screen.getByLabelText(/^The VentureVerse video/);
+    expect(screen.getByRole('button', { name: 'VentureVerse' })).toHaveAttribute('aria-pressed', 'true');
 
-    // The one already open counts as a pick too.
-    await userEvent.click(screen.getByRole('button', { name: 'TechVerse' }));
-    expect(screen.queryByAltText(APP_WORLDS[0].alt)).not.toBeInTheDocument();
-    expect(screen.getByLabelText(/^The TechVerse video/)).toHaveAttribute('src', '/app-media/techverse-film.mp4');
+    // Pausing it is enough to stay on this one.
+    await userEvent.click(screen.getByRole('button', { name: /^(Play|Pause) the VentureVerse video/ }));
+    fireEvent.ended(second);
+    expect(screen.getByLabelText(/^The VentureVerse video/)).toBe(second);
+
+    // Tapping the one already open plays it from the start.
+    await userEvent.click(screen.getByRole('button', { name: 'VentureVerse' }));
+    expect(screen.getByLabelText(/^The VentureVerse video/)).not.toBe(second);
+  });
+
+  test('picking a discipline plays its video, quiet until asked', async () => {
+    open();
 
     await userEvent.click(screen.getByRole('button', { name: 'NovaSphere' }));
     const film = screen.getByLabelText<HTMLVideoElement>(/^The NovaSphere video/);
@@ -55,7 +66,6 @@ describe('AppPage', () => {
 
   test('the phone makes way for photos of the picked discipline', async () => {
     open();
-    expect(document.querySelector('.ap-stage')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'BioSphere' }));
     const stage = document.querySelector('.ap-stage')!;
     const photos = APP_WORLDS[2].photos.flat();
@@ -96,7 +106,7 @@ describe('AppPage', () => {
   test('every recording, photo and the video it names is in public/', () => {
     const files = [
       ...['hero', 'pass', 'lock', 'day', ...APP_WORLDS.map((w) => w.id)].flatMap((n) => [clipSrc(n), clipPoster(n)]),
-      ...APP_WORLDS.flatMap((w) => [w.photo, clipStill(w.id), filmSrc(w.id), filmPoster(w.id), ...w.photos.flat().map((p) => p.src)]),
+      ...APP_WORLDS.flatMap((w) => [clipStill(w.id), filmSrc(w.id), filmPoster(w.id), ...w.photos.flat().map((p) => p.src)]),
       APP_FILM.src, APP_FILM.poster, '/app-media/share.jpg', '/app-media/crowd.jpg', '/app-media/letters.jpg',
     ];
     expect(files.filter((f) => !existsSync(`public${f}`))).toEqual([]);

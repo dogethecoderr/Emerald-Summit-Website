@@ -25,10 +25,10 @@ const photos = (id: string, ...pages: string[][]): AppPhoto[][] => {
   return pages.map((page) => page.map((alt) => ({ src: media(`${id}-photo-${++n}.jpg`), alt })));
 };
 
-/** What opens when you tap a discipline in the app, beside a photo of the real thing at a past Summit. */
+/** The six disciplines, each with its phone recording, its video, and photos from past Summits. */
 export const APP_WORLDS = [
   {
-    id: 'techverse', name: 'TechVerse', about: 'Robots, code and an AI Playground', photo: media('techverse-about.jpg'), alt: 'Students gather around a robot they built',
+    id: 'techverse', name: 'TechVerse', about: 'Robots, code and an AI Playground',
     photos: photos(
       'techverse',
       ['Guests watch a robot drive on a mat', 'A student explains a robot to a guest'],
@@ -39,7 +39,7 @@ export const APP_WORLDS = [
     ),
   },
   {
-    id: 'ventureverse', name: 'VentureVerse', about: 'Pitch your business to a Shark Tank', photo: '/gallery/photo-28.jpg', alt: 'A VentureVerse panel at Summit ’25',
+    id: 'ventureverse', name: 'VentureVerse', about: 'Pitch your business to a Shark Tank',
     photos: photos(
       'ventureverse',
       ['The VentureVerse panel at Summit ’25', 'A full room watches a presentation'],
@@ -48,7 +48,7 @@ export const APP_WORLDS = [
     ),
   },
   {
-    id: 'biosphere', name: 'BioSphere', about: 'Psychology, genetics and health', photo: '/past-summits/26/biology.jpg', alt: 'Two students present a biology slide to a classroom',
+    id: 'biosphere', name: 'BioSphere', about: 'Psychology, genetics and health',
     photos: photos(
       'biosphere',
       ['A team explains genes to guests', 'A team presents a nutrition app called BiteWise'],
@@ -57,7 +57,7 @@ export const APP_WORLDS = [
     ),
   },
   {
-    id: 'novasphere', name: 'NovaSphere', about: 'Core sciences and the climate', photo: '/past-summits/26/lecture-hall.jpg', alt: 'Students and guests in the lecture hall at Summit ’26',
+    id: 'novasphere', name: 'NovaSphere', about: 'Core sciences and the climate',
     photos: photos(
       'novasphere',
       ['Two students give a science presentation', 'The lecture hall during a panel'],
@@ -66,7 +66,7 @@ export const APP_WORLDS = [
     ),
   },
   {
-    id: 'civicverse', name: 'CivicVerse', about: 'Argue a case in Mock Trial', photo: '/past-summits/26/mock-trial.jpg', alt: 'A guest and a student at the Mock Trial',
+    id: 'civicverse', name: 'CivicVerse', about: 'Argue a case in Mock Trial',
     photos: photos(
       'civicverse',
       ['The judge at the Mock Trial'],
@@ -77,7 +77,7 @@ export const APP_WORLDS = [
     ),
   },
   {
-    id: 'imaginex', name: 'ImagineX', about: 'Art, writing, music and improv', photo: '/past-summits/26/art.jpg', alt: 'Guests look at student artwork set out on tables',
+    id: 'imaginex', name: 'ImagineX', about: 'Art, writing, music and improv',
     photos: photos(
       'imaginex',
       ['Guests look at student artwork', 'A student leads a session on imagery'],

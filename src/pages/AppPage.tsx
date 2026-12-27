@@ -19,7 +19,7 @@ import WorldFilm from '../landing/WorldFilm';
 import WorldStage from '../landing/WorldStage';
 import { APP_STORE_URL, PLAY_STORE_URL } from '../lib/appStores';
 import { useJsonLd, usePageMeta } from '../lib/pageMeta';
-import { APP_FILM, APP_FOR, APP_PATH, APP_WORLDS, clipStill } from '../models/app';
+import { APP_FILM, APP_FOR, APP_PATH, APP_WORLDS, filmPoster } from '../models/app';
 import '../landing/landing.css';
 import '../landing/appPage.css';
 
@@ -282,20 +282,24 @@ function Film() {
  */
 function Worlds() {
   const [at, setAt] = useState(0);
-  const [picked, setPicked] = useState(false);
+  /** Taps on a name. Each starts that discipline from the top, even the one already open. */
+  const [taps, setTaps] = useState(0);
+  /** Until someone taps something here, each video hands over to the next discipline. */
+  const [touched, setTouched] = useState(false);
   const [sound, setSound] = useState(false);
   const reduceMotion = useReducedMotion();
   const world = APP_WORLDS[at];
+  const run = `${world.id}${taps}`;
 
-  // The next photo is fetched ahead, so it never pops in blank.
+  // The next video's picture is fetched ahead, so it never pops in blank.
   useEffect(() => {
-    if (at === 0 || picked) return;
-    new Image().src = APP_WORLDS[(at + 1) % APP_WORLDS.length].photo;
-  }, [at, picked]);
+    if (at === 0 || touched) return;
+    new Image().src = filmPoster(APP_WORLDS[(at + 1) % APP_WORLDS.length].id);
+  }, [at, touched]);
 
   return (
-    <section id="disciplines" className="lp-night ap-worlds" data-world={world.id} data-picked={picked || undefined} aria-labelledby="worlds-title">
-      <div className="container lp-grid ap-worlds__grid">
+    <section id="disciplines" className="lp-night ap-worlds" data-world={world.id} aria-labelledby="worlds-title">
+      <div className="container lp-grid ap-worlds__grid" onClick={() => setTouched(true)}>
         <div className="ap-worlds__list">
           <h2 id="worlds-title">Six disciplines. Go on, tap one.</h2>
           <ul>
@@ -305,7 +309,7 @@ function Worlds() {
                   type="button"
                   aria-pressed={i === at}
                   onClick={() => {
-                    setPicked(true);
+                    setTaps((n) => n + 1);
                     setAt(i);
                   }}
                 >
@@ -315,23 +319,16 @@ function Worlds() {
             ))}
           </ul>
         </div>
-        {picked ? (
-          <WorldStage key={world.id} world={world} />
-        ) : (
-          <PhoneClip
-            name={world.id}
-            className="ap-worlds__phone"
-            label={`${world.name} opening in the app`}
-            poster={reduceMotion ? clipStill(world.id) : undefined}
-            onEnded={reduceMotion ? undefined : () => setAt((i) => (i + 1) % APP_WORLDS.length)}
+        <WorldStage key={run} world={world} />
+        <figure className="ap-worlds__side" key={`${run}-film`}>
+          <WorldFilm
+            id={world.id}
+            name={world.name}
+            sound={sound}
+            onSound={setSound}
+            tapped={taps > 0}
+            onEnded={touched || reduceMotion ? undefined : () => setAt((i) => (i + 1) % APP_WORLDS.length)}
           />
-        )}
-        <figure className="ap-worlds__photo" key={`${world.id}${picked}`}>
-          {picked ? (
-            <WorldFilm id={world.id} name={world.name} sound={sound} onSound={setSound} />
-          ) : (
-            <img src={world.photo} alt={world.alt} loading="lazy" decoding="async" />
-          )}
           <figcaption>{world.about}</figcaption>
         </figure>
       </div>

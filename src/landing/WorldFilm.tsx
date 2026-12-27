@@ -1,8 +1,8 @@
 // One discipline's video on the app page (public/app-media/<id>-film.mp4,
-// portrait), in place of its photo once someone picks that discipline. It
-// starts by itself without sound, since a click on a name isn't asking for
-// music, and pauses when it's scrolled away. Under reduced motion it waits
-// for the play button.
+// portrait), beside the phone. It starts by itself once it's on screen, without
+// sound, since scrolling here or tapping a name isn't asking for music, and
+// pauses when it's scrolled away. Under reduced motion it waits for the play
+// button.
 import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { Maximize2, Pause, Play, Volume2, VolumeX } from '@/components/icons';
@@ -15,9 +15,13 @@ interface WorldFilmProps {
   /** Kept by the page, so the next discipline picked keeps the choice. */
   sound: boolean;
   onSound: (on: boolean) => void;
+  /** Someone tapped this discipline's name, so it starts right away. */
+  tapped: boolean;
+  /** Called when it ends; without it, it stays on its last frame. */
+  onEnded?: () => void;
 }
 
-export default function WorldFilm({ id, name, sound, onSound }: WorldFilmProps) {
+export default function WorldFilm({ id, name, sound, onSound, tapped, onEnded }: WorldFilmProps) {
   const ref = useRef<HTMLVideoElement>(null);
   const reduceMotion = useReducedMotion();
   const [playing, setPlaying] = useState(false);
@@ -39,8 +43,11 @@ export default function WorldFilm({ id, name, sound, onSound }: WorldFilmProps) 
   useEffect(() => {
     const video = ref.current;
     if (!video) return;
-    if (wanted.current) play();
-    if (typeof IntersectionObserver === 'undefined') return;
+    const watched = typeof IntersectionObserver !== 'undefined';
+    // Safari only allows sound from inside the tap itself. Otherwise nothing
+    // downloads until it's on screen.
+    if (wanted.current && (tapped || !watched)) play();
+    if (!watched) return;
     const io = new IntersectionObserver(
       (entries) => {
         // A fast scroll reports more than one at once; the last is where it is now.
@@ -97,6 +104,7 @@ export default function WorldFilm({ id, name, sound, onSound }: WorldFilmProps) 
         onVolumeChange={(e) => onSound(!e.currentTarget.muted)}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
+        onEnded={onEnded}
       />
       <div className="ap-worlds__buttons">
         <button type="button" className="ap-onvideo" onClick={() => onSound(!sound)} aria-label={sound ? 'Turn the sound off' : 'Turn the sound on'}>

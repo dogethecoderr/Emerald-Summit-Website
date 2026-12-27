@@ -151,9 +151,8 @@ a.ap-badge:focus-visible { outline: 2px solid var(--color-focus); outline-offset
 .ap-worlds li button:hover { opacity: 0.8; }
 .ap-worlds li button[aria-pressed="true"] { opacity: 1; transform: translateX(var(--space-sm)); }
 .ap-worlds__phone { grid-column: 5 / span 4; justify-self: center; }
-.ap-worlds__photo { grid-column: 9 / span 4; margin: 0; animation: ap-in 500ms var(--ease-out) both; }
-.ap-worlds__photo img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--radius-card); }
-.ap-worlds__photo figcaption { margin-top: var(--space-md); font: 500 var(--text-lg)/1.35 var(--font-display); color: var(--color-night-ink); }
+.ap-worlds__side { grid-column: 9 / span 4; margin: 0; animation: ap-in 500ms var(--ease-out) both; }
+.ap-worlds__side figcaption { margin-top: var(--space-md); font: 500 var(--text-lg)/1.35 var(--font-display); color: var(--color-night-ink); }
 /* A picked discipline's video, with its caption as tall as the phone beside it. */
 .ap-worlds__film { position: relative; container-type: inline-size; width: min(100%, calc(var(--ap-phone-w) * 1.09)); overflow: hidden; border-radius: var(--radius-card); aspect-ratio: 9 / 16; background: var(--color-night); }
 .ap-worlds__film video { display: block; width: 100%; height: 100%; object-fit: cover; cursor: pointer; }
@@ -218,12 +217,11 @@ html:has(.ap-page) .app-banner { display: none; }
   .ap-worlds ul { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gap-columns); }
   .ap-worlds li button { font-size: clamp(1.375rem, 6vw, 2.25rem); }
   .ap-worlds li button[aria-pressed="true"] { transform: none; }
-  .ap-worlds__photo { grid-column: 1 / -1; }
-  .ap-worlds__photo img { aspect-ratio: 3 / 2; }
+  .ap-worlds__side { grid-column: 1 / -1; }
   /* On a phone the video comes right under the names, before the phone. */
-  .ap-worlds[data-picked] .ap-worlds__phone { order: 1; }
+  .ap-worlds .ap-worlds__phone { order: 1; }
   .ap-worlds__film { width: min(100%, 320px); margin-inline: auto; }
-  .ap-worlds[data-picked] figcaption { text-align: center; }
+  .ap-worlds figcaption { text-align: center; }
   .ap-who__rows { margin-top: var(--space-xl); }
 }
 @media (max-width: 40rem) {

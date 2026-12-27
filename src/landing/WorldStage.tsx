@@ -1,6 +1,6 @@
-// The middle of the disciplines section once someone picks one: the phone
-// opens that discipline, then steps aside for photos of the real thing, a
-// tall one or two wide ones at a time, and comes back after the last.
+// The middle of the disciplines section: the phone opens the discipline, then
+// steps aside for photos of the real thing, a tall one or two wide ones at a
+// time, and comes back after the last.
 import { useEffect, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { Pause, Play } from '@/components/icons';
@@ -40,7 +40,7 @@ export default function WorldStage({ world }: { world: AppWorld }) {
         <div className="ap-stage__pages">
           {pages.map((page, i) => (
             <div key={page[0].src} className="ap-stage__page" data-on={i === at || undefined} aria-hidden={i !== at}>
-              {page.map((p) => <img key={p.src} src={p.src} alt={p.alt} decoding="async" />)}
+              {page.map((p) => <img key={p.src} src={p.src} alt={p.alt} loading="lazy" decoding="async" />)}
             </div>
           ))}
           <button type="button" className="ap-onvideo" onClick={() => setHeld(!held)} aria-label={held ? 'Play the photos' : 'Pause the photos'}>
