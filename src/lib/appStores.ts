@@ -8,9 +8,8 @@
 // push to main; everything else follows.
 //
 //   iOS:     live since Dec 26, 2026.
-//   Android: https://play.google.com/store/apps/details?id=com.emeraldsummit.emerald_summit
-//            (the applicationId in the app repo's android/app/build.gradle.kts;
-//            check it, the app may move to the school's account under a new one)
+//   Android: https://play.google.com/store/apps/details?id=org.ehsacademics.summit
+//            (the applicationId in the app repo's android/app/build.gradle.kts)
 import type { DevicePlatform } from './device';
 
 export const APP_STORE_URL: string | null = 'https://apps.apple.com/us/app/emerald-summit/id6851386344';
