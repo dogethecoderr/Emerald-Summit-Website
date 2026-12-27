@@ -580,7 +580,7 @@ The expert application (`/apply/:role`) and profile setup (`/profile`) share `sr
 - **`/login/<role>`** is the same page. The role is only a hint (`setRoleHint` in `src/services/auth.ts`, kept in `localStorage`), and ticks that role in the first question. Someone already signed in with another role sees **Change role to …** there instead.
 - **`/roles`**, the old "How are you joining the Summit?" page, redirects to `/login`. It had a card for each role with its own Sign in and Sign up.
 - **If the account can't be read** right after signing in, the page tries twice more (`readProfileRow` in `src/services/auth.ts`) before it signs out and says why on the sign-in page.
-- **Email codes can be turned off** (say, if they stop arriving): set `isEmailCodeSignInEnabled` in `src/lib/emailCodeSignIn.ts` to `false` and push. The page then shows only Google (and Apple); `/login/admin` keeps the email box, because test accounts use it. The app's matching switch is `kEmailCodeSignIn`.
+- **Email codes can be turned off** (say, if they stop arriving): set `isEmailCodeSignInEnabled` in `src/lib/emailCodeSignIn.ts` to `false` and push. The page then shows only Google (and Apple); `/login/admin` keeps the email box, because test accounts use it. The app has no such switch: a code is the only way in there for someone without Google or Apple.
 
 Small screens drop the aside and show the logo above the form.
 
