@@ -21,7 +21,7 @@ import '../landing/landing.css';
 import '../landing/appPage.css';
 
 /** When a notification lands on the lock screen in lock.mp4, in seconds. */
-const LOCK_BUZZ = [1.02, 2.7] as const;
+const LOCK_BUZZ = [0.7, 2.48, 4.23] as const;
 
 export default function AppPage() {
   const navigate = useNavigate();
@@ -71,8 +71,8 @@ export default function AppPage() {
         <section id="video" className="lp-night ap-film" aria-labelledby="film-title">
           <div className="container lp-grid ap-film__grid">
             <div className="ap-film__text">
-              <h2 id="film-title">Tap in.</h2>
-              <p className="lead">The app in {APP_FILM.seconds} seconds. Sound on.</p>
+              <h2 id="film-title">The Emerald Summit app.</h2>
+              <p className="lead">See it all in {APP_FILM.seconds} seconds. Sound on.</p>
             </div>
             <Film />
             <Photo className="ap-film__a" src="/gallery/photo-17.jpg" alt="Two students answer a question on the gym floor" />

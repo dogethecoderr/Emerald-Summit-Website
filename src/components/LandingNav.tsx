@@ -129,8 +129,8 @@ export default function LandingNav({
         <div className="lp-nav__bar">
           <div className="container lp-nav__inner">
             <BrandMark
-              logoClassName="h-9 w-9 lg:h-10 lg:w-10"
-              titleClassName="text-base font-semibold tracking-tight text-white lg:text-[17px]"
+              logoClassName="h-11 w-11 xl:h-12 xl:w-12"
+              titleClassName="whitespace-nowrap text-lg font-semibold tracking-tight text-white xl:text-[21px]"
               showSubtitle={false}
               gap="gap-2.5"
               logoProps={{ [NAV_LOGO_ATTR]: '' }}
@@ -199,7 +199,7 @@ export default function LandingNav({
             </nav>
 
             <div className="lp-nav__actions">
-              <ThemeToggle tone="onDark" />
+              <ThemeToggle tone="onDark" className="h-11 w-11" />
               <button
                 type="button"
                 className="lp-btn lp-btn--quiet"

@@ -9,7 +9,7 @@
   --color-error: oklch(52% 0.19 27); --color-success: oklch(50% 0.12 150);
   --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
   --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
-  --bar-h: 72px;
+  --bar-h: 72px; --text-nav: clamp(1.0625rem, 1.5625vw, 1.25rem);
 
   /* Brand: Emerald #0C7A55, Deep Emerald #0A5F43, Ink #16211C, Mist #EEF5F1 (index.css), read as OKLCH. */
   --color-paper: oklch(96.4% 0.009 161); --color-paper-2: oklch(93.2% 0.014 162); --color-paper-3: oklch(89.5% 0.018 162);
@@ -43,3 +43,6 @@
   --tier-0: oklch(50% 0.09 165); --tier-1: oklch(58% 0.1 164); --tier-2: oklch(65% 0.11 163); --tier-3: oklch(72% 0.115 162); --tier-4: oklch(79% 0.11 160); --tier-5: oklch(86% 0.09 158);
   --color-accent: oklch(76.6% 0.122 163); --color-accent-hover: oklch(83% 0.11 163); --color-accent-ink: oklch(17% 0.035 165); --color-focus: oklch(80% 0.13 163);
 }
+
+/* The menu bar is taller where its links show. Phones and short laptops keep 72px: the pinned sections need the height. */
+@media (min-width: 66.51rem) and (min-height: 48rem) { :root { --bar-h: 88px; } }

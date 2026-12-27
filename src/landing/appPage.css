@@ -35,6 +35,9 @@
 /* ───────────── Hero ───────────── */
 .ap-hero { position: relative; isolation: isolate; overflow: clip; min-height: max(620px, calc(100svh - var(--bar-h))); background: linear-gradient(180deg, var(--ap-sky-top), var(--ap-sky-low) 72%); --ap-phone-w: clamp(250px, min(23vw, 40svh), 350px); --ap-x: 74%; }
 .ap-hero__inner { position: relative; z-index: 5; display: grid; align-content: start; justify-items: start; gap: var(--space-lg); padding-top: clamp(56px, 11svh, 128px); }
+/* It spans the whole hero, phone included, so its empty parts let clicks through to the phone's pause button. */
+.ap-hero__inner { pointer-events: none; }
+.ap-hero__inner > * { pointer-events: auto; }
 .ap-hero h1 { max-width: 11ch; font-size: clamp(2.75rem, min(6.2vw, 11.5svh), 6rem); line-height: 0.98; }
 .ap-hero .lead { max-width: 30ch; color: var(--color-ink); }
 .ap-hero__sun { position: absolute; z-index: 0; left: var(--ap-x); top: 7%; width: clamp(300px, 38vw, 580px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, var(--ap-sun) 0 42%, transparent 70%); transform: translateX(-50%); }
@@ -72,12 +75,12 @@ a.ap-badge:focus-visible { outline: 2px solid var(--color-focus); outline-offset
 .ap-film { background: var(--color-emerald-night); padding-block: var(--section-gap-s) var(--section-gap); }
 .ap-film__grid { grid-template-rows: auto 1fr; row-gap: var(--space-xl); }
 .ap-film__text { grid-column: 1 / span 4; display: grid; gap: var(--space-md); align-content: start; }
-.ap-film h2 { font-size: clamp(3.5rem, 8vw, 7.5rem); line-height: 0.92; color: var(--color-night-ink); }
+.ap-film h2 { font-size: clamp(2.75rem, 4.4vw, 4.25rem); line-height: 1; color: var(--color-night-ink); }
 .ap-film .lead { color: var(--color-night-ink-2); }
 .ap-film__player { grid-column: 5 / span 4; grid-row: 1 / span 2; position: relative; align-self: start; overflow: hidden; border-radius: 22px; aspect-ratio: 9 / 16; background: var(--color-night); }
 .ap-film__player video { width: 100%; height: 100%; object-fit: cover; }
-/* The button sits above the cover's TAP IN letters, not on them. */
-.ap-film__play { position: absolute; inset: 0; display: grid; place-items: start center; width: 100%; padding: 42% 0 0; border: 0; background: transparent; cursor: pointer; }
+/* The button sits above the title on the video's cover, not on it. */
+.ap-film__play { position: absolute; inset: 0; display: grid; place-items: start center; width: 100%; padding: 32% 0 0; border: 0; background: transparent; cursor: pointer; }
 .ap-film__play span { display: grid; place-items: center; width: 92px; height: 92px; border-radius: var(--radius-pill); background: var(--color-night-ink); color: var(--color-emerald-night); transition: transform var(--dur-short) var(--ease-out); }
 .ap-film__play:hover span { transform: scale(1.06); }
 .ap-film__play:active span { transform: scale(0.98); }

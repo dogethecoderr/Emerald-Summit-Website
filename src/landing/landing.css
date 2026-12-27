@@ -77,23 +77,23 @@
 .lp-nav--overlay:not(.is-scrolled) .lp-nav__bar { background: transparent; border-color: transparent; }
 .lp-nav__inner { display: flex; align-items: center; justify-content: space-between; gap: var(--space-lg); height: var(--bar-h); }
 .lp-nav__links { display: flex; align-items: center; gap: var(--space-2xs); }
-.lp-nav__link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-md); border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--color-night-ink); font: 500 var(--text-md)/1 var(--font-body); text-decoration: none; cursor: pointer; transition: color var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out); }
+.lp-nav__link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-md); border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--color-night-ink); font: 500 var(--text-nav)/1 var(--font-body); text-decoration: none; cursor: pointer; transition: color var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out); }
 .lp-nav__link:hover { color: var(--color-night-ink); background: var(--color-night-2); }
 /* The page, or the section the reader is on (useCurrentSection in LandingNav), in emerald. */
 .lp-nav__link[aria-current="page"], .lp-nav__link[aria-current="location"], .lp-nav__sheet-label[aria-current="location"] { color: var(--color-night-accent); }
 .lp-nav__link:active { transform: translateY(1px); }
 .lp-nav__group { position: relative; }
-.lp-nav__caret { width: 14px; height: 14px; margin-left: 4px; transition: transform var(--dur-short) var(--ease-out); }
+.lp-nav__caret { width: 18px; height: 18px; margin-left: 4px; transition: transform var(--dur-short) var(--ease-out); }
 .lp-nav__group [aria-expanded="true"] .lp-nav__caret { transform: rotate(180deg); }
 /* padding-top bridges the gap under the button so the pointer can reach the panel without it closing. */
 .lp-nav__dropdown { position: absolute; top: 100%; left: 0; z-index: 10; padding-top: 6px; }
 .lp-nav__dropdown-panel { white-space: nowrap; display: grid; gap: 2px; min-width: 11rem; padding: var(--space-2xs); border: 1px solid var(--color-night-rule); border-radius: var(--radius-card); background: var(--color-night); box-shadow: 0 12px 32px rgb(0 0 0 / 0.35); }
 .lp-nav__dropdown .lp-nav__link { width: 100%; justify-content: flex-start; border-radius: calc(var(--radius-card) - 4px); }
 .lp-nav__actions { display: flex; align-items: center; gap: var(--space-sm); }
-.lp-nav__actions .lp-btn { min-height: 44px; }
+.lp-nav__actions .lp-btn { min-height: 50px; font-size: var(--text-nav); }
 .lp-nav__menu-btn { display: none; align-items: center; justify-content: center; width: 44px; height: 44px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--color-night-ink); cursor: pointer; transition: background-color var(--dur-short) var(--ease-out); }
 .lp-nav__menu-btn:hover { background: var(--color-night-2); }
-.lp-nav__menu-btn svg { width: 22px; height: 22px; }
+.lp-nav__menu-btn svg { width: 28px; height: 28px; }
 .lp-nav__sheet { pointer-events: auto; border-bottom: 1px solid var(--color-night-rule); background: var(--color-night); padding-block: var(--space-md) var(--space-lg); }
 .lp-nav__sheet-list { display: grid; gap: var(--space-2xs); }
 .lp-nav__sheet .lp-nav__link { justify-content: flex-start; border-radius: var(--radius-card); width: 100%; text-align: left; }
@@ -101,16 +101,15 @@
 .lp-nav__sheet-group { display: grid; gap: var(--space-2xs); }
 .lp-nav__sheet-label { display: block; border: 0; background: transparent; text-align: left; cursor: pointer; margin: var(--space-xs) 0 0; padding-inline: var(--space-md); color: var(--color-night-muted); font: 600 var(--text-sm)/1.4 var(--font-body); letter-spacing: 0.04em; text-transform: uppercase; }
 .lp-nav__sheet-group .lp-nav__link { padding-left: calc(var(--space-md) * 2); }
-/* Six items since Keynote, Experts, Team and Sponsors moved under one
-   "Summit '27" menu (Nov 24, 2026): the bar needs about 995px with tight
-   padding, so links tighten below 72rem and the phone menu takes over below
-   64rem (it was 82rem / 72rem with nine separate links). */
-@media (max-width: 72rem) {
+/* Bigger type since Dec 26, 2026 (--text-nav: 20px, easing to 17px on small
+   laptops), so the links tighten below 80rem. The phone menu takes over below
+   66.5rem, where the taller --bar-h in tokens.css ends too. */
+@media (max-width: 80rem) {
   .lp-nav__inner { gap: var(--space-sm); }
   .lp-nav__links { gap: 0; }
   .lp-nav__links .lp-nav__link { padding-inline: var(--space-sm); }
 }
-@media (max-width: 64rem) {
+@media (max-width: 66.5rem) {
   .lp-nav__links, .lp-nav__actions { display: none; }
   .lp-nav__menu-btn { display: inline-flex; }
 }
@@ -173,6 +172,8 @@
   .lp-hero__when span + span::before { display: none; }
 }
 
+/* Short phones: the buttons move up, so they stay on the first screen under the app bar. */
+@media (max-width: 40rem) and (max-height: 44rem) { .lp-hero__actions { margin-top: var(--space-lg); } }
 /* Short laptops: the countdown takes the room the button's gap had. */
 @media (min-width: 40.01rem) and (max-height: 46rem) { .lp-hero__actions { margin-top: var(--space-xl); } }
 

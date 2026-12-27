@@ -11,7 +11,7 @@ export const clipPoster = (name: string) => media(`${name}.jpg`);
 export const clipStill = (name: string) => media(`${name}-still.jpg`);
 
 /** The app's hype video, with sound (portrait, 9:16). */
-export const APP_FILM = { src: media('film.mp4'), poster: media('film.jpg'), seconds: 47 };
+export const APP_FILM = { src: media('film.mp4'), poster: media('film.jpg'), seconds: 60 };
 
 /** What opens when you tap a discipline in the app, beside a photo of the real thing at a past Summit. */
 export const APP_WORLDS = [
