@@ -42,13 +42,24 @@ export function suggestedSessions(
     .sort((a, b) => (minutes(a.start) ?? 0) - (minutes(b.start) ?? 0));
 }
 
-/** Minutes the sessions take, end minus start, as the app sums "booked". */
+/**
+ * Minutes the sessions take up on a day, as the app counts "booked". Tracks at
+ * the same time (a team at an exhibit can have both) count that time once.
+ */
 export function bookedMinutes(sessions: Session[]): number {
-  return sessions.reduce((sum, s) => {
-    const a = minutes(s.start);
-    const b = minutes(s.end);
-    return a == null || b == null ? sum : sum + Math.max(0, b - a);
-  }, 0);
+  const spans = sessions
+    .map((s) => [minutes(s.start), minutes(s.end)])
+    .filter((x): x is [number, number] => x[0] != null && x[1] != null)
+    .sort((x, y) => x[0] - y[0]);
+  let total = 0;
+  let until = 0;
+  for (const [start, end] of spans) {
+    const from = Math.max(start, until);
+    if (end <= from) continue;
+    total += end - from;
+    until = end;
+  }
+  return total;
 }
 
 /** The app's formatMinutes: "45 min", "2 hr", "1 hr 30 min". */

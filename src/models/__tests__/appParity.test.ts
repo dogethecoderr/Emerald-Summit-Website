@@ -83,6 +83,8 @@ describe("the schedule's day summary", () => {
   test('sums booked time', () => {
     const all = [s('a', '10:00', '11:00'), s('b', '10:30', '11:30'), s('c', '13:00', '14:30'), s('full', '15:00', '16:00', { enrolled: 10 })];
     expect(bookedMinutes([all[0]])).toBe(60);
+    // a and b share 10:30 to 11:00, which counts once.
+    expect(bookedMinutes(all.slice(0, 3))).toBe(180);
   });
 });
 
