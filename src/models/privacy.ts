@@ -11,7 +11,7 @@ export const PRIVACY_PATH = '/privacy';
  */
 export const PRIVACY_DRAFT = false;
 
-export const PRIVACY_UPDATED = 'December 26, 2026';
+export const PRIVACY_UPDATED = 'December 27, 2026';
 
 /**
  * Where an account keeps its agreement to this version (auth user_metadata):
@@ -28,14 +28,6 @@ export const PRIVACY_AGREEMENT_KEY = 'privacy_agreed_2026_12_23';
  * kFutureProgramsChoice in lib/models/people.dart; change them together.
  */
 export const FUTURE_PROGRAMS_CHOICE: boolean = true;
-
-/**
- * Whether expert cards, Team cards and team projects have a Report button, and
- * this policy says what a report keeps. Off until the live server has
- * submit_content_report and EAF approves the two lines below. Change
- * PRIVACY_UPDATED when it goes on.
- */
-export const CONTENT_REPORTS: boolean = false;
 /** The box in Delete account; the app has the same words (futureProgramsLabel). */
 export const FUTURE_PROGRAMS_LABEL =
   "I'm interested in future EAF programs. Keep my name and contact details so EAF can reach me.";
@@ -85,9 +77,7 @@ export const PRIVACY_SECTIONS: PrivacySection[] = [
       { lead: 'Agreements and permissions', text: 'Your agreement to the Code of Conduct or Guest Expert Policy, and your media release choice (permission to use photos, videos and recordings of you).' },
       { lead: 'Account activity', text: 'A record of actions such as signing up, joining a track or changing your profile.' },
       { lead: 'Bug reports and feedback', text: 'What you write, screenshots you add, your account and schedule, recent pages and errors, and your device and browser. We leave your phone number, school, grade and parent details out of the report details. Please hide anything personal in screenshots before you send them.' },
-      ...(CONTENT_REPORTS
-        ? [{ lead: 'Reports about a profile, project or person', text: 'If you report one, your name and email, your reason, what you write, and a copy of what you reported.' }]
-        : []),
+      { lead: 'Reports about a profile, project or person', text: 'If you report one, your name and email, your reason, what you write, and a copy of what you reported.' },
       { lead: 'Your phone', text: 'A notification address if you allow notifications. The app uses the camera only to scan check-in passes and opens only the photos you choose.' },
       { lead: 'Technical information', text: 'Our website and service providers receive basic connection details, such as your IP address and browser type, when you use the website or app.' },
       { text: 'We collect this information from you as you use the website and app, and from Apple, Google or LinkedIn if you choose to sign in with them.' },
@@ -149,7 +139,7 @@ export const PRIVACY_SECTIONS: PrivacySection[] = [
     points: [
       { lead: 'In the app or on the website', text: 'Sign in, open Profile and choose Delete account. It takes effect right away and cannot be undone. Your profile, check-in pass, track sign-ups, activity record, volunteer hours and expert headshot are deleted.' },
       { lead: 'By email', text: 'If you cannot sign in, write to support@ehsacademics.org from the address you signed up with and ask us to delete your account.' },
-      { text: `Bug reports you sent${CONTENT_REPORTS ? ', reports about you' : ''} and other pictures you uploaded can remain after your account is deleted. We delete them no later than 90 days after the Summit. Anything sent after that is deleted before the start of the next academic year. To have them deleted sooner, write to us.` },
+      { text: 'Bug reports you sent, reports about you and other pictures you uploaded can remain after your account is deleted. We delete them no later than 90 days after the Summit. Anything sent after that is deleted before the start of the next academic year. To have them deleted sooner, write to us.' },
     ],
   },
   {

@@ -118,6 +118,6 @@ describe('reporting a profile, project or person', () => {
 
   test('a refusal is thrown', async () => {
     sb.rpc.mockResolvedValueOnce({ data: null, error: new Error('own_content') });
-    await expect(submitContentReport({ target: { kind: 'expert', id: 'e1' }, reason: 'other', details: 'x' })).rejects.toThrow('own_content');
+    await expect(submitContentReport({ target: { kind: 'team_member', id: 'lee' }, reason: 'other', details: 'x' })).rejects.toThrow('own_content');
   });
 });

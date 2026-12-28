@@ -1,7 +1,7 @@
-// Report on expert cards, Team cards and a participant's own team project, the
-// same as the app's report_content_sheet.dart. The report goes to the Summit
-// team as a ticket (services/bugReports.ts). It needs an account, so signed-out
-// visitors don't see it, and nobody sees it on their own expert card.
+// Report on Team cards and a participant's own team project, the same as the
+// app's report_content_sheet.dart. The report goes to the Summit team as a
+// ticket (services/bugReports.ts). It needs an account, so signed-out visitors
+// don't see it.
 import { useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -9,7 +9,6 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Flag } from '@/components/icons';
 import { useAuth } from '../context/AuthContext';
-import { CONTENT_REPORTS } from '../models/privacy';
 import type { TeamMember } from '../models/registration';
 import {
   CONTENT_REPORT_REASONS, MAX_CONTENT_REPORT_DETAILS, reportErrorMessage, submitContentReport,
@@ -23,21 +22,15 @@ interface Props {
   label?: string;
   /** Whose card this is, for screen readers. */
   name?: string;
-  /** Whose profile it is, when that is an account's id. */
-  ownerId?: string;
   /** A team project: its name and everyone on it, to pick from. */
   project?: { name: string; members: TeamMember[] };
 }
 
-export default function ReportContent(props: Props) {
-  return CONTENT_REPORTS ? <ReportButton {...props} /> : null;
-}
-
-function ReportButton({ label = 'Report', name, ownerId, ...rest }: Props) {
+export default function ReportContent({ label = 'Report', name, ...rest }: Props) {
   const { session } = useAuth();
   const [open, setOpen] = useState(false);
   const me = session?.user.id;
-  if (!me || ownerId === me) return null;
+  if (!me) return null;
   return (
     <>
       <button

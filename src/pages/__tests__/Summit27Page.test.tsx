@@ -21,6 +21,7 @@ vi.mock('../../components/AppShell', async (importActual) => ({
   default: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 vi.mock('../../services/experts', () => ({ fetchPublicExperts: () => Promise.resolve([]) }));
+vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ session: null, profile: null }) }));
 vi.mock('../../hooks/useRequireProfile', () => ({ useRequireProfile: () => state.guard }));
 
 beforeEach(() => {

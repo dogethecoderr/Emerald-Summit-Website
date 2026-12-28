@@ -71,8 +71,8 @@ export const CONTENT_REPORT_REASONS = [
 export type ContentReportReason = (typeof CONTENT_REPORT_REASONS)[number]['code'];
 export const MAX_CONTENT_REPORT_DETAILS = 2000;
 
-/** An expert's profile id, a team_members id, or the track whose team project the reporter is on. */
-export interface ReportTarget { kind: 'expert' | 'team_member' | 'project'; id: string }
+/** A team_members id, or the track whose team project the reporter is on. */
+export interface ReportTarget { kind: 'team_member' | 'project'; id: string }
 
 /**
  * Reports a profile, a team project or, with `personId`, a teammate
