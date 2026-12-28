@@ -353,9 +353,9 @@ export function createBridgeScene(canvas: HTMLCanvasElement, reduced: boolean, s
     camera.position.y += Math.sin(t * 0.4) * 0.1 - pointer.cy * 0.25;
     camera.lookAt(target);
 
-    // The setback: light drains and the fog closes in, then both lift for the comeback.
-    const setback = Math.exp(-(((p - 0.77) / 0.065) ** 2));
-    const c = setback > 0.01 ? mixSky(live, SKIES.night, 0.8 * setback) : live;
+    // The crucible moment: light drains and the fog closes in, then both lift for the turnaround.
+    const crucible = Math.exp(-(((p - 0.77) / 0.065) ** 2));
+    const c = crucible > 0.01 ? mixSky(live, SKIES.night, 0.8 * crucible) : live;
     const el = THREE.MathUtils.degToRad(live.sun[0] + (live.sun[1] - live.sun[0]) * THREE.MathUtils.smoothstep(p, 0.05, 0.95));
     const az = THREE.MathUtils.degToRad(live.turn[0]);
     sky.uSun.value.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));
@@ -374,9 +374,9 @@ export function createBridgeScene(canvas: HTMLCanvasElement, reduced: boolean, s
     fill.intensity = c.fill[0];
     ambient.intensity = c.ambient[0];
     hillPaint.color.fromArray(c.hills);
-    fog.density = 0.0055 + 0.016 * setback;
+    fog.density = 0.0055 + 0.016 * crucible;
     fog.color.fromArray(c.fog);
-    fogMat.opacity = 0.2 + 0.35 * setback;
+    fogMat.opacity = 0.2 + 0.35 * crucible;
     fogMat.color.fromArray(c.bank);
     (lamps.material as THREE.PointsMaterial).opacity = c.lamps[0];
     (stars.material as THREE.PointsMaterial).opacity = c.stars[0];
