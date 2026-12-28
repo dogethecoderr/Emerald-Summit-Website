@@ -4,7 +4,7 @@
 // 8:30, sessions from 9:30, lunch at 12:00, closing at 3:00; all moved one hour
 // later on Dec 28, 2026 (scripts/shift_schedule_one_hour.sql). Change them here
 // when the day is final.
-import { toMinutes } from '../services/summitContent';
+import { displayTime, toMinutes } from '../services/summitContent';
 
 export interface DayBlock {
   title: string;
@@ -15,12 +15,37 @@ export interface DayBlock {
   isBreak?: boolean;
 }
 
+const KEYNOTE_BLOCK: DayBlock = { title: 'Welcome and keynote', start: '09:30', end: '10:15' };
+
 export const SUMMIT_DAY_BLOCKS: DayBlock[] = [
   { title: 'Check-in and Setup', start: '08:30', end: '09:30', isBreak: true },
-  { title: 'Welcome and keynote', start: '09:30', end: '10:15' },
+  KEYNOTE_BLOCK,
   { title: 'Lunch', start: '13:00', end: '13:45', isBreak: true },
   { title: 'Closing', start: '16:00', end: '16:30' },
 ];
+
+/**
+ * The keynote as it reads on a person's own day (My Schedule and Home). It is
+ * required: on everyone's day whatever their role, with no way to take it off.
+ * It is not a track, so it has no seat and doesn't count toward the most tracks
+ * a person can participate in.
+ */
+export function keynoteOnMyDay(): { title: string; time: string; duration: string; about: string; speaker: string } {
+  return {
+    title: KEYNOTE_BLOCK.title,
+    time: displayTime(KEYNOTE_BLOCK.start),
+    duration: `${toMinutes(KEYNOTE_BLOCK.end) - toMinutes(KEYNOTE_BLOCK.start)} min`,
+    about: 'The whole Summit together before the tracks begin. Everyone attends.',
+    speaker: 'Speaker to be announced',
+  };
+}
+
+/** Where the keynote goes in a day's track times, already in order: before the first one that isn't earlier. */
+export function keynoteIndex(times: string[]): number {
+  const start = toMinutes(KEYNOTE_BLOCK.start);
+  const at = times.findIndex((t) => !(toMinutes(t) < start));
+  return at === -1 ? times.length : at;
+}
 
 /** A track's start and end in minutes after midnight, or null without a time. */
 export function trackSpan(s: { start?: string; end?: string; time: string; duration: string }): { start: number; end: number } | null {

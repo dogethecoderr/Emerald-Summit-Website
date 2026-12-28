@@ -87,8 +87,9 @@ describe('personal schedule', () => {
     render(page());
     expect(screen.queryByText('Unregistered catalogue session')).not.toBeInTheDocument();
     const sessions = screen.getAllByRole('article');
-    expect(sessions[0]).toHaveTextContent('Morning registered session');
-    expect(sessions[1]).toHaveTextContent('Afternoon registered session');
+    expect(sessions[0]).toHaveTextContent('Welcome and keynote');
+    expect(sessions[1]).toHaveTextContent('Morning registered session');
+    expect(sessions[2]).toHaveTextContent('Afternoon registered session');
     expect(screen.getByRole('link', { name: /Add a track/ })).toHaveAttribute('href', '/disciplines');
   });
 
@@ -101,12 +102,34 @@ describe('personal schedule', () => {
       members: [{ name: 'Me', isMe: true, away: [[600, 660]] }, { name: 'Ben', isMe: false, away: [[660, 690]] }],
     }];
     render(page());
-    const [exhibit, talk] = screen.getAllByRole('article');
+    const [, exhibit, talk] = screen.getAllByRole('article');
     expect(exhibit).toHaveTextContent('You: 10:00 AM to 11:00 AM');
     expect(exhibit).toHaveTextContent('Ben: 11:00 AM to 11:30 AM');
     expect(exhibit).toHaveTextContent('Please make sure at least one of you is at your exhibit the whole time.');
     expect(talk).toHaveTextContent('This is during "Engineering Exhibits", where your team is exhibiting "Solar Car".');
     setSiteSwitchesForTests(null);
+  });
+
+  test.each(['participant', 'expert', 'volunteer', 'ambassador', 'attendee', 'admin'])('the keynote is required on an empty day for %s', (role) => {
+    setSiteSwitchesForTests({ registrationOpen: true, showTimes: true });
+    state.role = role;
+    render(page());
+    const keynote = screen.getByRole('article');
+    expect(keynote).toHaveTextContent('Welcome and keynote');
+    expect(keynote).toHaveTextContent('9:30 AM');
+    expect(keynote).toHaveTextContent('Required');
+    expect(keynote).toHaveTextContent('Speaker to be announced');
+    expect(screen.queryByRole('button', { name: /More options/ })).not.toBeInTheDocument();
+    expect(screen.getByText('0 tracks')).toBeInTheDocument();
+    setSiteSwitchesForTests(null);
+  });
+
+  test('the keynote has no menu to remove it, and does not count as a track', () => {
+    state.schedule.mySchedule = ['morning'];
+    render(page());
+    expect(screen.getAllByRole('article')).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: /More options/ })).toHaveLength(1);
+    expect(screen.getByText('1 track')).toBeInTheDocument();
   });
 
   test('admin-assigned volunteer sessions have no remove action', async () => {

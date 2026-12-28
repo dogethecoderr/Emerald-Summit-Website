@@ -7,6 +7,8 @@ const state = vi.hoisted(() => ({
   role: 'attendee',
   spectating: [] as string[],
   own: [] as string[],
+  date: null as string | null,
+  showTimes: false,
 }));
 
 vi.mock('../../lib/supabase', () => ({ supabase: null, isSupabaseConfigured: false }));
@@ -35,11 +37,11 @@ vi.mock('../../services/summitContent', async (importOriginal) => ({
 }));
 vi.mock('../../services/summitStatus', async (importOriginal) => ({
   ...await importOriginal<typeof import('../../services/summitStatus')>(),
-  useSummitStatus: () => ({ date: null }),
+  useSummitStatus: () => ({ date: state.date }),
 }));
 vi.mock('../../services/siteSwitches', async (importOriginal) => ({
   ...await importOriginal<typeof import('../../services/siteSwitches')>(),
-  useSiteSwitches: () => ({ registrationOpen: false, showTimes: false, loaded: true }),
+  useSiteSwitches: () => ({ registrationOpen: false, showTimes: state.showTimes, loaded: true }),
 }));
 vi.mock('../../components/AppShell', () => ({ default: ({ children }: { children: ReactNode }) => <div>{children}</div> }));
 vi.mock('../../components/AnnouncementsPanel', () => ({ default: () => null }));
@@ -74,6 +76,8 @@ beforeEach(() => {
   state.role = 'attendee';
   state.spectating = [];
   state.own = [];
+  state.date = null;
+  state.showTimes = false;
 });
 
 describe('Your day for spectators', () => {
@@ -95,17 +99,43 @@ describe('Your day for spectators', () => {
 });
 
 describe('Up next', () => {
-  test('sits in the greeting card and shows the first session', () => {
+  const upNext = () => within(screen.getByRole('region', { name: 'Up next' }));
+
+  test.each(['admin', 'volunteer', 'expert', 'participant', 'attendee'])('is the required keynote for %s, with or without tracks', (role) => {
+    state.role = role;
+    const { unmount } = renderHome();
+    expect(upNext().getByText('Welcome and keynote')).toBeInTheDocument();
+    expect(upNext().getByText('Up next · Required')).toBeInTheDocument();
+    unmount();
     state.spectating = ['c', 'b'];
     renderHome();
-    const card = screen.getByRole('region', { name: 'Up next' });
-    expect(within(card).getByText('Genetics Lab')).toBeInTheDocument();
+    expect(upNext().getByText('Welcome and keynote')).toBeInTheDocument();
   });
 
-  test.each(['admin', 'volunteer', 'expert', 'participant'])('shows for %s too', (role) => {
-    state.role = role;
+  test('is the first track once the keynote has started', () => {
+    vi.useFakeTimers({ now: new Date(2027, 0, 23, 9, 45), toFake: ['Date'] });
+    state.date = '2027-01-23';
+    state.showTimes = true;
+    state.spectating = ['c', 'b'];
+    renderHome();
+    expect(upNext().getByText('Genetics Lab')).toBeInTheDocument();
+    vi.useRealTimers();
+  });
+});
+
+describe('The keynote in Your day', () => {
+  test('is there before any track is added, and is not counted as one', () => {
+    renderHome();
+    expect(screen.getAllByText('Welcome and keynote')).toHaveLength(2);
+    expect(screen.getByText('No tracks yet')).toBeInTheDocument();
+    expect(screen.queryByText(/on your schedule\./)).not.toBeInTheDocument();
+  });
+
+  test('comes before the tracks', () => {
     state.spectating = ['b'];
     renderHome();
-    expect(within(screen.getByRole('region', { name: 'Up next' })).getByText('Genetics Lab')).toBeInTheDocument();
+    expect(screen.getByText('You have 1 track on your schedule.')).toBeInTheDocument();
+    const titles = screen.getAllByText(/^(Welcome and keynote|Genetics Lab)$/).map((el) => el.textContent);
+    expect(titles).toEqual(['Welcome and keynote', 'Welcome and keynote', 'Genetics Lab']);
   });
 });

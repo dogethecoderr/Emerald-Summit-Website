@@ -11,7 +11,8 @@ import {
   type LucideIcon,
 } from '@/components/icons';
 import { useAuth } from '../context/AuthContext';
-import { MOCK_SESSIONS, joinParts, sessionPlace, type Session } from '../models/sessions';
+import { MOCK_SESSIONS, joinParts, sessionPlace } from '../models/sessions';
+import { keynoteIndex, keynoteOnMyDay } from '../models/summitDay';
 import { needsProfileSetup } from '../services/auth';
 import { missingGateField } from '../models/profileFields';
 import { needsCodeOfConduct } from '../models/codeOfConduct';
@@ -97,10 +98,15 @@ const QUICK_ACTIONS: Record<string, QuickAction[]> = {
   ],
 };
 
-type AgendaKind = 'Participating' | 'Expert' | 'Volunteering' | 'Spectating';
+type AgendaKind = 'Participating' | 'Expert' | 'Volunteering' | 'Spectating' | 'Required';
 
+/** A track on the person's day, or the keynote, which is on everyone's. */
 interface AgendaItem {
-  session: Session;
+  id: string;
+  title: string;
+  time: string;
+  duration: string;
+  place: string;
   kind: AgendaKind;
 }
 
@@ -174,7 +180,7 @@ function StatTile({
 }
 
 function AgendaRow({ item, first }: { item: AgendaItem; first: boolean }) {
-  const { session: s, kind } = item;
+  const { kind, ...s } = item;
   const { showTimes } = useSiteSwitches();
   return (
     <div
@@ -199,7 +205,7 @@ function AgendaRow({ item, first }: { item: AgendaItem; first: boolean }) {
       <div className="min-w-0 flex-1">
         <div className="truncate text-[16px] font-semibold">{s.title}</div>
         <div className="mt-0.5 truncate text-[13px] text-muted-foreground">
-          {joinParts(sessionPlace(s), kind)}
+          {joinParts(s.place, kind)}
         </div>
       </div>
       <span
@@ -291,31 +297,33 @@ export default function HomePage() {
         : serving.includes(id) ? 'Expert'
           : competing.includes(id) ? 'Participating'
             : spectating.includes(id) ? 'Spectating' : null;
-  const agenda: AgendaItem[] = MOCK_SESSIONS.flatMap((s) => {
+  const tracks: AgendaItem[] = MOCK_SESSIONS.flatMap((s) => {
     const kind = kindOf(s.id);
-    return kind ? [{ session: s, kind }] : [];
+    return kind ? [{ id: s.id, title: s.title, time: s.time, duration: s.duration, place: sessionPlace(s), kind }] : [];
   })
-    .sort(
-      (a, b) =>
-        toMinutes(a.session.time) - toMinutes(b.session.time),
-    );
+    .sort((a, b) => toMinutes(a.time) - toMinutes(b.time));
+  // The keynote is on everyone's day. It isn't a track, so counts leave it out.
+  const { title, time, duration, speaker } = keynoteOnMyDay();
+  const keynote: AgendaItem = { id: 'keynote', title, time, duration, place: speaker, kind: 'Required' };
+  const agenda = [...tracks];
+  agenda.splice(keynoteIndex(tracks.map((t) => t.time)), 0, keynote);
   // The next session that hasn't started: on Summit day that goes by the clock;
   // before it (or while times are hidden) it's simply the first one of the day.
   const now = new Date();
   const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
   const upcoming = showTimes && summitDate === todayIso
-    ? agenda.filter((a) => toMinutes(a.session.time) >= nowMinutes)
+    ? agenda.filter((a) => toMinutes(a.time) >= nowMinutes)
     : agenda;
   const next = upcoming[0];
-  const daySlots = [...new Set(MOCK_SESSIONS.map((s) => s.time))].sort((a, b) => toMinutes(a) - toMinutes(b));
-  const slotIndex = next ? daySlots.indexOf(next.session.time) : -1;
+  const daySlots = [...new Set([keynote.time, ...MOCK_SESSIONS.map((s) => s.time)])].sort((a, b) => toMinutes(a) - toMinutes(b));
+  const slotIndex = next ? daySlots.indexOf(next.time) : -1;
 
   const actions = QUICK_ACTIONS[roleName] ?? [];
   const primaryAction = actions[0];
 
-  const heroSub = agenda.length
-    ? `You have ${agenda.length} track${agenda.length === 1 ? '' : 's'} on your schedule.`
+  const heroSub = tracks.length
+    ? `You have ${tracks.length} track${tracks.length === 1 ? '' : 's'} on your schedule.`
     : null;
 
   const stats = [
@@ -390,14 +398,14 @@ export default function HomePage() {
                       Up next · {next.kind}
                     </span>
                     <span className="rounded-full bg-emerald-300 px-3 py-1 text-[13px] font-bold text-[#0B2E22]">
-                      {showTimes ? next.session.time : `Time ${TBD}`}
+                      {showTimes ? next.time : `Time ${TBD}`}
                     </span>
                   </div>
                   <div className="mt-2.5 font-display text-[22px] font-bold leading-snug sm:text-[24px]">
-                    {next.session.title}
+                    {next.title}
                   </div>
                   <div className="mt-1 text-[13.5px] text-white/80">
-                    {joinParts(sessionPlace(next.session), showTimes ? next.session.duration : undefined)}
+                    {joinParts(next.place, showTimes ? next.duration : undefined)}
                   </div>
                   <div className="mt-4 flex gap-1" aria-hidden>
                     {daySlots.map((t, i) => (
@@ -420,10 +428,10 @@ export default function HomePage() {
                     Up next
                   </div>
                   <div className="mt-2.5 font-display text-[22px] font-bold leading-snug sm:text-[24px]">
-                    {agenda.length > 0 ? 'That was your last track' : ownKind === 'volunteering' ? 'No shifts yet' : 'Nothing on your day yet'}
+                    {tracks.length > 0 ? 'That was your last track' : ownKind === 'volunteering' ? 'No shifts yet' : 'Nothing on your day yet'}
                   </div>
                   <div className="mt-1 text-[13.5px] text-white/80">
-                    {agenda.length > 0
+                    {tracks.length > 0
                       ? 'Every track on your day has started. Thanks for coming to the Summit.'
                       : ownKind === 'volunteering' ? 'An organizer will assign your tracks.' : 'Browse the disciplines to add a track.'}
                   </div>
@@ -446,7 +454,7 @@ export default function HomePage() {
                 <div className="min-w-0 flex-1">
                   <h2 className="flex items-center gap-2.5 font-display text-2xl font-bold tracking-tight sm:text-[28px]">
                     Your day
-                    {canSchedule && <CountChip count={agenda.length} />}
+                    {canSchedule && <CountChip count={tracks.length} />}
                   </h2>
                 </div>
                 {canSchedule && (
@@ -459,26 +467,29 @@ export default function HomePage() {
                   </button>
                 )}
               </div>
-              {canSchedule && agenda.length === 0 ? (
-                <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border px-6 py-10 text-center">
-                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent text-emerald">
-                    <CalendarDays className="h-6 w-6" />
-                  </span>
-                  <div className="mt-3 text-[17px] font-semibold">
-                    {ownKind === 'volunteering' ? 'No volunteer shifts yet' : 'No tracks yet'}
+              {canSchedule && tracks.length === 0 ? (
+                <div className="space-y-3">
+                  <AgendaRow item={keynote} first={keynote === next} />
+                  <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border px-6 py-10 text-center">
+                    <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent text-emerald">
+                      <CalendarDays className="h-6 w-6" />
+                    </span>
+                    <div className="mt-3 text-[17px] font-semibold">
+                      {ownKind === 'volunteering' ? 'No volunteer shifts yet' : 'No tracks yet'}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => navigate(ownKind === 'volunteering' ? '/schedule' : '/disciplines')}
+                      className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-emerald px-4 py-2 text-[13px] font-semibold text-white hover:bg-emerald-deep"
+                    >
+                      {scheduleLabel} <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => navigate(ownKind === 'volunteering' ? '/schedule' : '/disciplines')}
-                    className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-emerald px-4 py-2 text-[13px] font-semibold text-white hover:bg-emerald-deep"
-                  >
-                    {scheduleLabel} <ArrowRight className="h-3.5 w-3.5" />
-                  </button>
                 </div>
               ) : (
                 <div className="space-y-1.5">
                   {agenda.map((item) => (
-                    <AgendaRow key={item.session.id} item={item} first={item === next} />
+                    <AgendaRow key={item.id} item={item} first={item === next} />
                   ))}
                   {canSchedule && ownKind !== 'volunteering' && (
                     <button

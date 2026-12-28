@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { axisLabel, layoutLanes, trackSpan } from '../summitDay';
+import { axisLabel, keynoteIndex, keynoteOnMyDay, layoutLanes, SUMMIT_DAY_BLOCKS, trackSpan } from '../summitDay';
 
 describe('trackSpan', () => {
   it('reads the database start and end', () => {
@@ -41,5 +41,20 @@ describe('axisLabel', () => {
     expect(axisLabel(540)).toBe('9 AM');
     expect(axisLabel(750)).toBe('12:30');
     expect(axisLabel(780)).toBe('1 PM');
+  });
+});
+
+describe('the keynote on a day', () => {
+  it('has the calendar band\'s time', () => {
+    const band = SUMMIT_DAY_BLOCKS.find((b) => b.title === keynoteOnMyDay().title);
+    expect(band).toMatchObject({ start: '09:30', end: '10:15' });
+    expect(keynoteOnMyDay()).toMatchObject({ time: '9:30 AM', duration: '45 min' });
+  });
+  it('sits in time order, before tracks with no time', () => {
+    expect(keynoteIndex([])).toBe(0);
+    expect(keynoteIndex(['10:30 AM', '1:45 PM'])).toBe(0);
+    expect(keynoteIndex(['8:30 AM', '10:30 AM'])).toBe(1);
+    expect(keynoteIndex(['8:30 AM'])).toBe(1);
+    expect(keynoteIndex([''])).toBe(0);
   });
 });

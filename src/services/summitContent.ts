@@ -130,7 +130,8 @@ function clockTime(minutes: number): string {
   return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 }
 
-function displayTime(time: string): string {
+/** "9:30 AM", or '' without a time. */
+export function displayTime(time: string): string {
   const minutes = toMinutes(time);
   // A track with no time yet shows as TBD (the lists' empty-time fallback), never "NaN:NaN AM".
   if (!Number.isFinite(minutes)) return '';
