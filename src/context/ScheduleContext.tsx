@@ -11,7 +11,9 @@ import {
 import { MOCK_SESSIONS } from '../models/sessions';
 import { useAuth } from './AuthContext';
 import { loadSummitContent, useSummitContent } from '../services/summitContent';
+import type { ExhibitTeam } from '../models/exhibitTeams';
 import {
+  fetchMyExhibitTeams,
   fetchMyReservations,
   fetchMyVolunteerAssignments,
   release,
@@ -51,6 +53,8 @@ interface ScheduleContextValue {
   volunteerSchedule: string[];
   spectating: string[];
   setSpectating: (ids: string[]) => void;
+  /** Their teams at TechVerse's exhibits, and who is away when. */
+  exhibitTeams: ExhibitTeam[];
   sessionCounts: SessionCounts;
   updateSessionCount: (
     sessionId: string,
@@ -97,6 +101,7 @@ export function ScheduleProvider({ children }: { children: ReactNode }) {
   const [expertSchedule, setExpertSchedule] = useState<string[]>([]);
   const [volunteerSchedule, setVolunteerSchedule] = useState<string[]>([]);
   const [spectating, setSpectating] = useState<string[]>([]);
+  const [exhibitTeams, setExhibitTeams] = useState<ExhibitTeam[]>([]);
   const [saved, setSaved] = useState(false);
   const [loading, setLoading] = useState(Boolean(userId));
   const [scheduleError, setScheduleError] = useState<string | null>(null);
@@ -105,6 +110,8 @@ export function ScheduleProvider({ children }: { children: ReactNode }) {
   const reloadRef = useRef<() => Promise<void>>(async () => {});
   const lists = useRef({ mySchedule, expertSchedule, volunteerSchedule, spectating });
   lists.current = { mySchedule, expertSchedule, volunteerSchedule, spectating };
+  const hasTeams = useRef(false);
+  hasTeams.current = exhibitTeams.length > 0;
 
   // A new account (or signing out) starts from that account's saved schedule.
   useEffect(() => {
@@ -113,16 +120,25 @@ export function ScheduleProvider({ children }: { children: ReactNode }) {
     setExpertSchedule([]);
     setVolunteerSchedule([]);
     setSpectating([]);
+    setExhibitTeams([]);
     setDeltas({});
     setSaved(false);
     setScheduleError(null);
     setLoading(Boolean(userId));
     if (!userId) return;
     const refresh = () =>
-      Promise.all([fetchMyReservations(), fetchMyVolunteerAssignments()]).then(([list, assignments]) => {
+      Promise.all([
+        // The teams come with the list, so an exhibit never looks solo for a moment.
+        fetchMyReservations().then(async (list) => ({
+          list,
+          teams: list?.some((r) => r.onTeam) ? await fetchMyExhibitTeams() : [],
+        })),
+        fetchMyVolunteerAssignments(),
+      ]).then(([{ list, teams }, assignments]) => {
         if (!live) return;
         if (list != null) {
           setSaved(true);
+          setExhibitTeams(teams);
           setMySchedule(list.filter((r) => r.kind === 'competing').map((r) => r.sessionId));
           setExpertSchedule(list.filter((r) => r.kind === 'judging').map((r) => r.sessionId));
           setSpectating(list.filter((r) => r.kind === 'spectating').map((r) => r.sessionId));
@@ -244,6 +260,8 @@ export function ScheduleProvider({ children }: { children: ReactNode }) {
       }
       try {
         await release(id);
+        // Taking a track off can change who is at their team's exhibit.
+        if (hasTeams.current) await reloadRef.current();
       } catch (error) {
         setKind(id, previous);
         throw error;
@@ -265,6 +283,7 @@ export function ScheduleProvider({ children }: { children: ReactNode }) {
         volunteerSchedule,
         spectating,
         setSpectating,
+        exhibitTeams,
         sessionCounts,
         updateSessionCount,
         reserveSession,

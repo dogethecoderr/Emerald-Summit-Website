@@ -49,6 +49,7 @@ import {
   updateMyRegistration,
   type SessionExpert,
 } from '../../services/sessionRegistration';
+import { fetchMyExhibitTeams } from '../../services/reservations';
 import SessionExperts from './SessionExperts';
 import ExpertTrackDialog from './ExpertTrackDialog';
 import { LINKEDIN_URL_KEY, LINKEDIN_VISIBLE_KEY, linkedInAnswers } from '../../models/expertLinkedIn';
@@ -62,12 +63,15 @@ import SessionMetrics from './SessionMetrics';
 import EighthGradeBadge from '../verse/EighthGradeBadge';
 import { SessionEditorDialog } from '../verse/ContentEditors';
 import { fetchSessionPhotos, splitHero, type SessionPhoto } from '../../services/sessionPhotos';
-import { suggestedSessions } from '../../models/suggested';
+import { overlaps, suggestedSessions } from '../../models/suggested';
 import SuggestedSessionCard from './SuggestedSessionCard';
 import SignUpToAddDialog from './SignUpToAddDialog';
 import { REGISTRATION_CLOSED_MESSAGE, TBD, useSiteSwitches } from '../../services/siteSwitches';
 import { awaitingBeamentorVerification } from '../../models/beamentor';
-import { SCHEDULE_CONFLICT_MESSAGE, useScheduleConflict } from '../../hooks/useScheduleConflict';
+import { SCHEDULE_CONFLICT_MESSAGE, useDayOverlap } from '../../hooks/useScheduleConflict';
+import { awayWarning, exhibitsMissedFor, joinExhibitWarning, soloBlockedReason, type AwayWarning } from '../../models/exhibitTeams';
+import ExhibitOverlapDialog from './ExhibitOverlapDialog';
+import { DuringYourExhibit, WhoIsAway } from './ExhibitTeamNotes';
 
 const MODE_TEXT: Record<AddMode, { title: string; blurb: string; icon: typeof Plus }> = {
   participate: { title: 'Participate', blurb: "Join in and take part. You'll tell us about your project first.", icon: User },
@@ -119,7 +123,7 @@ export default function SessionView({
   const schedule = useSchedule();
   const { theme } = useTheme();
   const switches = useSiteSwitches();
-  const clashes = useScheduleConflict();
+  const overlapOf = useDayOverlap();
   const session = MOCK_SESSIONS.find((s) => s.id === id);
 
   const role = profile?.role as string | undefined;
@@ -153,6 +157,10 @@ export default function SessionView({
   const [removing, setRemoving] = useState<TeamMember | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [photoSet, setPhotoSet] = useState<{ sessionId: string; photos: SessionPhoto[] } | null>(null);
+  // The warning before adding a track that overlaps their team's exhibit, and
+  // whether they've said yes to it for this add.
+  const [away, setAway] = useState<null | { warnings: AwayWarning[]; go: () => void }>(null);
+  const [awayConfirmed, setAwayConfirmed] = useState(false);
   // Signed out: "Add to my day" asks them to sign up first.
   const [askSignUp, setAskSignUp] = useState(false);
 
@@ -209,7 +217,7 @@ export default function SessionView({
       return;
     }
     if (signedIn && !registeredType && !managing && !waitingExpert) {
-      if (session && clashes(session) && switches.registrationOpen) toast(SCHEDULE_CONFLICT_MESSAGE);
+      if (overlapOf(session).kind === 'blocked' && switches.registrationOpen) toast(SCHEDULE_CONFLICT_MESSAGE);
       else void startAdd();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -243,7 +251,14 @@ export default function SessionView({
   const deadlineText = (d: Date) => (showTimes ? formatDeadline(d) : TBD);
   const left = Math.max(0, s.capacity - s.enrolled);
   // Its time overlaps something already on their day (while conflicts are on).
-  const conflict = clashes(s);
+  const overlap = overlapOf(s);
+  const conflict = overlap.kind === 'blocked';
+  // Their own tracks at the same time as this exhibit: only a team can have both.
+  const alongside = s.teamExhibit && switches.scheduleConflictsOn
+    ? MOCK_SESSIONS.filter((x) => x.id !== s.id && overlaps(x, s)
+      && [schedule.mySchedule, schedule.expertSchedule, schedule.spectating].some((ids) => ids.includes(x.id)))
+    : [];
+  const myExhibitTeam = schedule.exhibitTeams.find((t) => t.sessionId === s.id);
   // The buttons say "Add to my day"; the chooser's title names the track.
   const addLabel = 'Add to my day';
   const addTitle = `Add ${s.title} to my day`;
@@ -299,8 +314,10 @@ export default function SessionView({
     return picked ? { proceed: true, newOwnerId: picked } : { proceed: false };
   };
 
-  const register = async (type: ParticipationType, extra?: RegistrationFormResult) => {
-    const result = await guarded(() => toggleRegistration(s.id, { add: true, type, answers: extra?.answers, project: extra?.project }));
+  const register = async (type: ParticipationType, extra?: RegistrationFormResult, confirmOverlap = awayConfirmed) => {
+    const result = await guarded(() => toggleRegistration(s.id, {
+      add: true, type, answers: extra?.answers, project: extra?.project, ...(confirmOverlap ? { confirmOverlap } : {}),
+    }));
     if (!result) return;
     switch (result.outcome) {
       case 'added':
@@ -321,6 +338,18 @@ export default function SessionView({
         setBlocked({ title: 'Track full', body: `This track has reached its capacity of ${s.capacity}. You can still join the waitlist on the day.` });
         break;
       case 'conflict':
+        // Their day changed since this page loaded: warn now, as startAdd would have.
+        if (result.conflictKind === 'exhibit_team') {
+          void schedule.reload();
+          const other = MOCK_SESSIONS.find((x) => x.title === result.conflictingTitle && overlaps(x, s));
+          const team = other && (await fetchMyExhibitTeams()).find((t) => t.sessionId === other.id);
+          const warning = other && team ? awayWarning(s, team, other)
+            : other && s.teamExhibit ? joinExhibitWarning(s, [other], extra?.project?.action === 'joinTeam') : null;
+          if (warning) {
+            setAway({ warnings: [warning], go: () => void register(type, extra, true) });
+            break;
+          }
+        }
         setBlocked({ title: 'Time conflict', body: conflictMessage(result.conflictKind, result.conflictingTitle, role) });
         break;
       case 'participation_closed':
@@ -375,6 +404,15 @@ export default function SessionView({
     }
     if (role === 'attendee') {
       await register('spectator');
+      return;
+    }
+    setAwayConfirmed(false);
+    // On a team at an exhibit at this time: warn first, then ask how they're joining.
+    if (overlap.kind === 'exhibit' && overlap.during.length > 0) {
+      setAway({
+        warnings: overlap.during.map(({ team, exhibit }) => awayWarning(s, team, exhibit)),
+        go: () => { setAwayConfirmed(true); setChoosing(true); },
+      });
       return;
     }
     setChoosing(true);
@@ -449,6 +487,15 @@ export default function SessionView({
     const editing = form?.editing;
     setForm(null);
     if (!editing) {
+      // Joining an exhibit with a team over a track already on their day.
+      const kept = overlap.kind === 'exhibit' ? overlap.alongside : [];
+      if (kept.length > 0 && result.project.action !== 'solo') {
+        setAway({
+          warnings: [joinExhibitWarning(s, kept, result.project.action === 'joinTeam')],
+          go: () => void register('participant', result, true),
+        });
+        return;
+      }
       await register('participant', result);
       return;
     }
@@ -466,6 +513,7 @@ export default function SessionView({
     try {
       const updated = await updateMyRegistration(s.id, result.answers, result.project, newOwnerId);
       setProject(updated);
+      void schedule.reload();
       if (result.project.action === 'createTeam' && updated.teamCode) setNewTeamCode({ code: updated.teamCode, name: updated.projectName });
       else toast.success('Your registration was updated');
     } catch (e) {
@@ -484,6 +532,7 @@ export default function SessionView({
     } catch { /* keep none */ }
     try {
       setProject(await updateMyRegistration(s.id, answers, { action: 'solo', projectName: name }, handOff.newOwnerId));
+      void schedule.reload();
       toast.success("You left the team. You're now registered solo.");
     } catch (e) {
       if (e instanceof TeamCodeError) {
@@ -520,6 +569,7 @@ export default function SessionView({
     setRemoving(null);
     try {
       await removeTeamMember(s.id, member.id);
+      void schedule.reload();
       toast.success(`Removed ${member.name} from your team`);
     } catch (e) {
       if (e instanceof TeamCodeError) setBlocked({ title: "Couldn't remove them", body: e.message });
@@ -640,6 +690,8 @@ export default function SessionView({
         ) : registeredType ? (
           <>
             <p className="rounded-2xl bg-secondary px-4 py-3 text-sm">{STATUS_LABEL[registeredType]}</p>
+            {showTimes && exhibitsMissedFor(s, MOCK_SESSIONS, schedule.exhibitTeams).map((t) => <DuringYourExhibit key={t.sessionId} team={t} />)}
+            {showTimes && myExhibitTeam && <WhoIsAway team={myExhibitTeam} />}
             {registeredType === 'participant' && (
               <>
                 {projectLoaded && (project != null || s.askQuestions !== false) && (
@@ -761,7 +813,13 @@ export default function SessionView({
           <div className="space-y-2">
             {addModesForRole(role).filter((m) => !((spectateOnly || gradeBlock) && m === 'participate')).map((m) => {
               const Icon = MODE_TEXT[m].icon;
-              const disabled = m === 'participate' && closed;
+              // At an exhibit over a track they already have, only a team works.
+              const teamOnly = overlap.kind === 'exhibit' && overlap.alongside.length > 0;
+              const clashesHere = teamOnly && (m === 'spectate' || m === 'expert');
+              const disabled = (m === 'participate' && closed) || clashesHere;
+              const blurb = clashesHere ? 'You already have another track at this time.'
+                : teamOnly && m === 'participate' ? 'You already have another track at this time, so you can only join this exhibit with a team.'
+                  : MODE_TEXT[m].blurb;
               return (
                 <button
                   key={m}
@@ -774,11 +832,11 @@ export default function SessionView({
                   <span>
                     <span className="block font-semibold">{MODE_TEXT[m].title}</span>
                     <span className="block text-sm text-muted-foreground">
-                      {disabled && deadline
+                      {disabled && !clashesHere && deadline
                         ? showTimes ? `Registration to participate closed on ${formatDeadline(deadline)}.` : 'Registration to participate has closed.'
                         : m === 'participate' && deadline
-                          ? `${MODE_TEXT[m].blurb} Closes ${deadlineText(deadline)}.`
-                          : MODE_TEXT[m].blurb}
+                          ? `${blurb} Closes ${deadlineText(deadline)}.`
+                          : blurb}
                     </span>
                   </span>
                 </button>
@@ -807,6 +865,7 @@ export default function SessionView({
           editing={form.editing}
           initialProject={form.editing ? project : null}
           initialAnswers={form.answers}
+          soloBlocked={soloBlockedReason(alongside)}
           onCancel={() => setForm(null)}
           onSubmit={(r) => void submitForm(r)}
         />
@@ -823,6 +882,13 @@ export default function SessionView({
           <DialogFooter><Button onClick={() => setBlocked(null)}>Got it</Button></DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ExhibitOverlapDialog
+        warnings={away?.warnings ?? null}
+        busy={busy}
+        onCancel={() => setAway(null)}
+        onConfirm={() => { const go = away?.go; setAway(null); go?.(); }}
+      />
 
       <ReplaceScheduleDialog request={replacing} busy={busy} onConfirm={() => void manageInstead()} onCancel={() => setReplacing(null)} />
 

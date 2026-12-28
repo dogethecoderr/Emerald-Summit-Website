@@ -58,6 +58,8 @@ export async function toggleRegistration(
     answers?: Record<string, string>;
     project?: ProjectChoice;
     newOwnerId?: string;
+    /** They saw the warning that it overlaps their team's exhibit (models/exhibitTeams.ts). */
+    confirmOverlap?: boolean;
   },
 ): Promise<RegistrationResult> {
   const params: Record<string, unknown> = {
@@ -70,6 +72,7 @@ export async function toggleRegistration(
     p_intent: opts.add ? 'add' : 'remove',
   };
   if (opts.newOwnerId) params.p_new_owner_id = opts.newOwnerId;
+  if (opts.confirmOverlap) params.p_confirm_overlap = true;
   const { data, error } = await client().rpc('register_for_session', params);
   if (error) {
     if (isRemovedFromTeam(error.message)) {
@@ -141,6 +144,10 @@ export async function updateMyRegistration(
   const outcome = typeof row.outcome === 'string' ? row.outcome : null;
   const problem = projectProblemMessage(outcome);
   if (problem) throw new TeamCodeError(problem);
+  if (outcome === 'exhibit_overlap') {
+    const title = typeof row.conflicting_title === 'string' ? `"${row.conflicting_title}"` : 'the other track';
+    throw new TeamCodeError(`You have ${title} at the same time as this exhibit. Someone exhibiting solo has to be there the whole time, so take ${title} off your day first.`);
+  }
   if (outcome !== 'updated') throw new TeamCodeError("You're not registered as a participant here.");
   return (await fetchMyProject(sessionId)) ?? {
     isTeam: row.team_code != null,

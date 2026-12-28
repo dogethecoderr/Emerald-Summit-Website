@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { ReactNode } from 'react';
+import type { ExhibitTeam } from '../../models/exhibitTeams';
 
 const state = vi.hoisted(() => ({
   role: 'participant',
@@ -11,6 +12,7 @@ const state = vi.hoisted(() => ({
     expertSchedule: [] as string[],
     volunteerSchedule: [] as string[],
     spectating: [] as string[],
+    exhibitTeams: [] as ExhibitTeam[],
     sessionCounts: {},
     reserveSession: vi.fn().mockResolvedValue(undefined),
     releaseSession: vi.fn().mockResolvedValue(undefined),
@@ -53,11 +55,14 @@ vi.mock('../../models/sessions', () => {
   return { MOCK_SESSIONS: [
     { ...base, id: 'afternoon', title: 'Afternoon registered session', time: '14:15' },
     { ...base, id: 'morning', title: 'Morning registered session', time: '10:30' },
+    { ...base, id: 'exhibit', title: 'Engineering Exhibits', time: '9:30', duration: '150 min', start: '09:30', end: '12:00', teamExhibit: true },
+    { ...base, id: 'talk', title: 'Lightning talks', time: '10:00', start: '10:00', end: '11:00' },
     { ...base, id: 'unregistered', title: 'Unregistered catalogue session', time: '12:00' },
   ], sessionPlace: () => 'Room TBD' };
 });
 
 import SchedulePage from '../SchedulePage';
+import { setSiteSwitchesForTests } from '../../services/siteSwitches';
 
 function page() {
   return <MemoryRouter initialEntries={['/schedule']}><SchedulePage /></MemoryRouter>;
@@ -69,6 +74,7 @@ beforeEach(() => {
   state.schedule.expertSchedule = [];
   state.schedule.volunteerSchedule = [];
   state.schedule.spectating = [];
+  state.schedule.exhibitTeams = [];
   state.schedule.loading = false;
   state.schedule.scheduleError = null;
   vi.clearAllMocks();
@@ -84,6 +90,23 @@ describe('personal schedule', () => {
     expect(sessions[0]).toHaveTextContent('Morning registered session');
     expect(sessions[1]).toHaveTextContent('Afternoon registered session');
     expect(screen.getByRole('link', { name: /Add a track/ })).toHaveAttribute('href', '/disciplines');
+  });
+
+  test("a track during my team's exhibit shows on both cards", () => {
+    setSiteSwitchesForTests({ registrationOpen: true, showTimes: true });
+    state.schedule.mySchedule = ['exhibit'];
+    state.schedule.spectating = ['talk'];
+    state.schedule.exhibitTeams = [{
+      sessionId: 'exhibit', title: 'Engineering Exhibits', projectName: 'Solar Car', teamCode: 'TV4821', gaps: [],
+      members: [{ name: 'Me', isMe: true, away: [[600, 660]] }, { name: 'Ben', isMe: false, away: [[660, 690]] }],
+    }];
+    render(page());
+    const [exhibit, talk] = screen.getAllByRole('article');
+    expect(exhibit).toHaveTextContent('You: 10:00 AM to 11:00 AM');
+    expect(exhibit).toHaveTextContent('Ben: 11:00 AM to 11:30 AM');
+    expect(exhibit).toHaveTextContent('Please make sure at least one of you is at your exhibit the whole time.');
+    expect(talk).toHaveTextContent('This is during "Engineering Exhibits", where your team is exhibiting "Solar Car".');
+    setSiteSwitchesForTests(null);
   });
 
   test('admin-assigned volunteer sessions have no remove action', async () => {

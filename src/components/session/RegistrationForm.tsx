@@ -46,6 +46,7 @@ export default function RegistrationForm({
   initialProject = null,
   initialAnswers = {},
   progress,
+  soloBlocked = null,
   onSpectate,
   onCancel,
   onSubmit,
@@ -57,6 +58,8 @@ export default function RegistrationForm({
   initialAnswers?: Record<string, string>;
   /** "1 of 2", when sign-up asks several tracks in a row. */
   progress?: string;
+  /** Why Solo can't be picked: another track at the same time as an exhibit. */
+  soloBlocked?: string | null;
   /** Offers spectating instead, for someone with no project yet (sign-up). */
   onSpectate?: () => void;
   onCancel: () => void;
@@ -71,7 +74,7 @@ export default function RegistrationForm({
   const askName = session.askProjectName !== false;
   const questions = session.questions ?? [];
 
-  const [isTeam, setIsTeam] = useState<boolean | null>(initialProject ? initialProject.isTeam : soloOnly ? false : null);
+  const [isTeam, setIsTeam] = useState<boolean | null>(initialProject ? initialProject.isTeam : soloOnly ? false : soloBlocked ? true : null);
   const [teamAction, setTeamAction] = useState<TeamAction | null>(onTeamNow ? 'stayOnTeam' : null);
   const [soloName, setSoloName] = useState(initialProject && !initialProject.isTeam ? initialProject.projectName : '');
   const [newTeamName, setNewTeamName] = useState('');
@@ -177,13 +180,13 @@ export default function RegistrationForm({
             <div className="space-y-3">
               <p className="text-sm font-semibold">{DEFAULT_QUESTIONS.soloOrTeam}</p>
               <div role="radiogroup" aria-label="Solo or team" className="flex gap-1 rounded-xl border border-border p-1">
-                <button type="button" role="radio" aria-checked={isTeam === false} className={segment(isTeam === false)} onClick={() => setIsTeam(false)}>Solo</button>
+                <button type="button" role="radio" aria-checked={isTeam === false} disabled={soloBlocked != null} className={cn(segment(isTeam === false), 'disabled:cursor-not-allowed disabled:opacity-50')} onClick={() => setIsTeam(false)}>Solo</button>
                 <button type="button" role="radio" aria-checked={isTeam === true} className={segment(isTeam === true)} onClick={() => setIsTeam(true)}>Team</button>
               </div>
               <Note>
                 {soloOnly
                   ? "This track is now solo only. You can stay on your team or go solo, but teams can't be created or joined."
-                  : DEFAULT_QUESTIONS.unsureNote}
+                  : soloBlocked ?? DEFAULT_QUESTIONS.unsureNote}
               </Note>
             </div>
           )}

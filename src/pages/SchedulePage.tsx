@@ -14,7 +14,9 @@ import { projectProblemMessage } from '../models/registration';
 import { toMinutes, useSummitContent } from '../services/summitContent';
 import { TBD, useSiteSwitches } from '../services/siteSwitches';
 import { MOCK_SESSIONS, sessionPlace, type Session } from '../models/sessions';
+import { exhibitsMissedFor } from '../models/exhibitTeams';
 import { bookedMinutes, formatMinutes } from '../models/suggested';
+import { DuringYourExhibit, WhoIsAway } from '../components/session/ExhibitTeamNotes';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -31,7 +33,7 @@ export default function SchedulePage() {
   const { profile } = useAuth();
   const roleName = profile?.role ?? 'participant';
   const isVolunteer = roleName === 'volunteer' || roleName === 'ambassador';
-  const { mySchedule, expertSchedule, volunteerSchedule, spectating, releaseSession, loading, scheduleError } = useSchedule();
+  const { mySchedule, expertSchedule, volunteerSchedule, spectating, exhibitTeams, releaseSession, loading, scheduleError } = useSchedule();
   const committed = new Set([...mySchedule, ...expertSchedule, ...volunteerSchedule, ...spectating]);
   const { theme } = useTheme();
   const { showTimes, maxParticipating } = useSiteSwitches();
@@ -113,6 +115,7 @@ export default function SchedulePage() {
             // Each card wears its verse's own colors, the same as the verse page.
             const vibe = vibeFor(keynote ? null : s.track, theme);
             const accent = vibe.accent;
+            const myTeam = exhibitTeams.find((t) => t.sessionId === s.id);
             return (
               <article
                 key={s.id}
@@ -141,6 +144,9 @@ export default function SchedulePage() {
                     {s.speaker && <p className="mt-1 text-xs" style={{ color: vibe.textDim }}>{s.speaker}</p>}
                     <p className="mt-2 text-sm leading-relaxed" style={{ color: vibe.textDim }}>{s.description}</p>
                     {sessionPlace(s) && <p className="mt-2 inline-flex items-center gap-1 text-xs font-medium" style={{ color: accent }}><MapPin className="h-3 w-3" /> {sessionPlace(s)}</p>}
+                    {/* A track at the same time as their team's exhibit: on both cards. */}
+                    {showTimes && !managing && exhibitsMissedFor(s, MOCK_SESSIONS, exhibitTeams).map((t) => <DuringYourExhibit key={t.sessionId} team={t} />)}
+                    {showTimes && myTeam && <WhoIsAway team={myTeam} />}
                   </div>
                   {/* Remove sits behind ⋯, like the announcement menu, so it is
                       not one stray tap away. Tracks an organizer assigned

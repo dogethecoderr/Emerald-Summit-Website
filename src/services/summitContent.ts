@@ -76,6 +76,7 @@ interface SessionRow {
   ask_participant_questions?: boolean | null;
   ask_project_name?: boolean | null;
   spectate_only?: boolean | null;
+  team_exhibit?: boolean | null;
   page_blocks?: unknown;
   hero_image_url?: string | null;
 }
@@ -172,6 +173,7 @@ const sessionFromRow = (r: SessionRow): Session => ({
   askQuestions: r.ask_participant_questions !== false,
   askProjectName: r.ask_project_name !== false,
   spectateOnly: r.spectate_only === true,
+  teamExhibit: r.team_exhibit === true,
   pageBlocks: parsePageBlocks(r.page_blocks),
   heroImageUrl: r.hero_image_url?.trim() || null,
   roomId: r.room_id ?? null,

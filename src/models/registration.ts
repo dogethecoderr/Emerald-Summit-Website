@@ -212,11 +212,19 @@ export function projectProblemMessage(outcome: string | null | undefined): strin
   }
 }
 
-/** What a time conflict is with (the backend's `conflict_kind`). */
-export type ConflictKind = 'registered' | 'managing' | 'managing_this' | 'registered_this';
+/**
+ * What a time conflict is with (the backend's `conflict_kind`). The last three
+ * are about TechVerse's exhibits (models/exhibitTeams.ts): `exhibit_team` can
+ * be added once the person confirms the warning; the solo ones can't.
+ */
+const CONFLICT_KINDS = [
+  'registered', 'managing', 'managing_this', 'registered_this',
+  'exhibit_team', 'exhibiting_solo', 'exhibit_needs_team',
+] as const;
+export type ConflictKind = typeof CONFLICT_KINDS[number];
 
 export function conflictKindFrom(raw: unknown): ConflictKind {
-  return raw === 'managing' || raw === 'managing_this' || raw === 'registered_this' ? raw : 'registered';
+  return CONFLICT_KINDS.find((k) => k === raw) ?? 'registered';
 }
 
 /**
@@ -281,6 +289,15 @@ export function conflictMessage(
         ? ' Ask an organizer to take you off that one first.'
         : '';
     return `This overlaps with "${title}", which you're managing.${hint}`;
+  }
+  if (kind === 'exhibiting_solo') {
+    return `This overlaps with "${title}", where you're exhibiting solo, so you need to be there the whole time. Only people exhibiting with a team can add another track at the same time.`;
+  }
+  if (kind === 'exhibit_needs_team') {
+    return `This overlaps with "${title}", which is already on your schedule. You can keep both only if you exhibit with a team, so a teammate can be at your exhibit while you're away. To exhibit solo, remove "${title}" first.`;
+  }
+  if (kind === 'exhibit_team') {
+    return `This overlaps with "${title}". You can have both when you exhibit as a team: open this track's page and add it from there.`;
   }
   return `This overlaps with "${title}", which is already on your schedule. Remove that one first to add this.`;
 }

@@ -2,17 +2,21 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import type { ExhibitTeam } from '../../models/exhibitTeams';
 
 const state = vi.hoisted(() => ({
   role: 'participant',
   grade: '11',
   allowEighth: false,
   spectateOnly: false,
+  /** Which of the sample tracks are TechVerse exhibits. */
+  exhibits: [] as string[],
   schedule: {
     mySchedule: [] as string[],
     expertSchedule: [] as string[],
     volunteerSchedule: [] as string[],
     spectating: [] as string[],
+    exhibitTeams: [] as ExhibitTeam[],
     loading: false,
     scheduleError: null as string | null,
     reload: vi.fn().mockResolvedValue(undefined),
@@ -81,6 +85,7 @@ vi.mock('../../models/sessions', async (importOriginal) => {
       questions: [{ id: 'q1', prompt: 'What will you bring?' }],
       get allowEighthGraders() { return state.allowEighth; },
       get spectateOnly() { return state.spectateOnly; },
+      get teamExhibit() { return state.exhibits.includes('s1'); },
     }, {
       id: 's2', title: 'Drone Lab', track: 'techverse', trackName: 'Drones', speaker: '', time: '1:00 PM',
       start: '13:00', end: '14:00', location: 'Lab', room: 'Lab', duration: '60 min', description: 'Fly drones.',
@@ -92,6 +97,7 @@ vi.mock('../../models/sessions', async (importOriginal) => {
       start: '10:30', end: '11:30', location: 'Lab', room: 'Lab', duration: '60 min', description: 'Grow things.',
       capacity: 20, enrolled: 0, expertCapacity: 20, expertsEnrolled: 0, spectatorCap: 20, spectators: 0,
       volunteerCapacity: 0, volunteersEnrolled: 0, disciplineName: 'BioVerse', maxTeamSize: 4,
+      get teamExhibit() { return state.exhibits.includes('s3'); },
     }],
   };
 });
@@ -117,6 +123,8 @@ beforeEach(() => {
   state.schedule.expertSchedule = [];
   state.extra = {};
   state.schedule.spectating = [];
+  state.schedule.exhibitTeams = [];
+  state.exhibits = [];
   state.project.mockResolvedValue(null);
   state.photos.mockResolvedValue([]);
   state.toggle.mockResolvedValue({ outcome: 'added', teamCode: null });
@@ -181,6 +189,104 @@ describe('while time conflicts are on', () => {
     state.schedule.mySchedule = ['s2'];
     page();
     expect(screen.getByRole('button', { name: 'Add to my day' })).not.toHaveAttribute('aria-disabled');
+  });
+});
+
+describe('exhibiting as a team', () => {
+  // s1 is 10:00 to 11:00, s3 10:30 to 11:30.
+  const team = (over: Partial<ExhibitTeam> = {}): ExhibitTeam => ({
+    sessionId: 's3', title: 'Bio Lab', projectName: 'Solar Car', teamCode: 'TV4821', gaps: [],
+    members: [{ name: 'Me', isMe: true, away: [] }, { name: 'Ben', isMe: false, away: [] }],
+    ...over,
+  });
+  beforeEach(() => {
+    setSiteSwitchesForTests({ registrationOpen: true, showTimes: true, scheduleConflictsOn: true });
+    state.exhibits = ['s3'];
+    state.schedule.mySchedule = ['s3'];
+    state.schedule.exhibitTeams = [team()];
+  });
+
+  test('another track at the same time warns first, then adds it once confirmed', async () => {
+    const user = userEvent.setup();
+    page();
+    await user.click(screen.getByRole('button', { name: 'Add to my day' }));
+    const dialog = await screen.findByRole('dialog', { name: "You'll be away from your exhibit" });
+    expect(dialog).toHaveTextContent('"Robot Showcase" is from 10:00 AM to 11:00 AM, during "Bio Lab", where your team is exhibiting "Solar Car".');
+    expect(dialog).toHaveTextContent("please make sure you've agreed with Ben on who will be there while you're away");
+    expect(dialog).toHaveTextContent("If you add this, Ben will be notified that you'll be away, and when.");
+    expect(dialog).not.toHaveTextContent('nobody would be');
+    await user.click(within(dialog).getByRole('button', { name: 'Add it anyway' }));
+    await user.click(await screen.findByRole('button', { name: /Spectate/ }));
+    await waitFor(() => expect(state.toggle).toHaveBeenCalledWith('s1', expect.objectContaining({ add: true, type: 'spectator', confirmOverlap: true })));
+  });
+
+  test('going back adds nothing', async () => {
+    const user = userEvent.setup();
+    page();
+    await user.click(screen.getByRole('button', { name: 'Add to my day' }));
+    await user.click(await screen.findByRole('button', { name: 'Go back' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(state.toggle).not.toHaveBeenCalled();
+  });
+
+  test('says when nobody would be at the exhibit', async () => {
+    state.schedule.exhibitTeams = [team({ members: [{ name: 'Me', isMe: true, away: [] }, { name: 'Ben', isMe: false, away: [[645, 690]] }] })];
+    const user = userEvent.setup();
+    page();
+    await user.click(screen.getByRole('button', { name: 'Add to my day' }));
+    expect(await screen.findByText(/nobody would be at your exhibit from 10:45 AM to 11:00 AM/)).toBeInTheDocument();
+  });
+
+  test('exhibiting solo, the time conflict stays', () => {
+    state.schedule.exhibitTeams = [];
+    page();
+    expect(screen.getByRole('button', { name: 'Add to my day' })).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  test('a second track at the same time as another one of mine still conflicts', () => {
+    state.schedule.exhibitTeams = [];
+    state.schedule.mySchedule = [];
+    state.schedule.spectating = ['s3'];
+    page();
+    expect(screen.getByRole('button', { name: 'Add to my day' })).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  test('joining an exhibit over a track I already have only works with a team, and warns', async () => {
+    state.exhibits = ['s1'];
+    state.schedule.exhibitTeams = [];
+    const user = userEvent.setup();
+    page();
+    await user.click(screen.getByRole('button', { name: 'Add to my day' }));
+    expect(await screen.findByRole('button', { name: /Spectate/ })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: /Participate/ }));
+    expect(screen.getByRole('radio', { name: 'Solo' })).toBeDisabled();
+    expect(screen.getByText(/You have "Bio Lab" at the same time, so you can only be at this exhibit with a team/)).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'Create' }));
+    await user.type(screen.getByLabelText('What is your project name?'), 'Rover');
+    await user.type(screen.getByLabelText('What will you bring?'), 'A laptop');
+    await user.click(screen.getByRole('button', { name: 'Confirm and add' }));
+    expect(state.toggle).not.toHaveBeenCalled();
+    const dialog = await screen.findByRole('dialog', { name: "You'll be away from your exhibit" });
+    expect(dialog).toHaveTextContent('"Bio Lab" from 10:30 AM to 11:30 AM is already on your day, during "Robot Showcase".');
+    await user.click(within(dialog).getByRole('button', { name: 'Add it anyway' }));
+    await waitFor(() => expect(state.toggle).toHaveBeenCalledWith('s1', expect.objectContaining({
+      type: 'participant', project: { action: 'createTeam', projectName: 'Rover' }, confirmOverlap: true,
+    })));
+  });
+
+  test("the exhibit's page lists who is away and when nobody is there", async () => {
+    state.exhibits = ['s1'];
+    state.schedule.mySchedule = ['s1'];
+    state.schedule.spectating = ['s3'];
+    state.schedule.exhibitTeams = [team({
+      sessionId: 's1', title: 'Robot Showcase', gaps: [[630, 645]],
+      members: [{ name: 'Me', isMe: true, away: [[630, 660]] }, { name: 'Ben', isMe: false, away: [[600, 645]] }],
+    })];
+    page();
+    const note = await screen.findByRole('note', { name: 'Who is away from your exhibit' });
+    expect(note).toHaveTextContent('You: 10:30 AM to 11:00 AM');
+    expect(note).toHaveTextContent('Ben: 10:00 AM to 10:45 AM');
+    expect(note).toHaveTextContent('nobody on your team will be at your exhibit from 10:30 AM to 10:45 AM');
   });
 });
 

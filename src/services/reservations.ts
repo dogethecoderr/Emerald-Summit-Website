@@ -1,5 +1,6 @@
 // The website uses the same registrations and assignment RPCs as the mobile app.
 import { supabase } from '../lib/supabase';
+import { exhibitTeamsFrom, type ExhibitTeam } from '../models/exhibitTeams';
 import { GRADE_BLOCK_MESSAGE, gradeBlockFromError, isParticipationLimitReached, participationLimitMessage, projectProblemMessage } from '../models/registration';
 
 export type ReservationKind = 'competing' | 'spectating' | 'judging' | 'volunteering';
@@ -7,6 +8,8 @@ export type ReservationKind = 'competing' | 'spectating' | 'judging' | 'voluntee
 export interface Reservation {
   sessionId: string;
   kind: ReservationKind;
+  /** Registered with a team. */
+  onTeam?: boolean;
 }
 
 type ParticipationType = 'participant' | 'spectator' | 'expert';
@@ -26,11 +29,26 @@ export async function fetchMyReservations(): Promise<Reservation[] | null> {
   if (!(await canSaveSchedule())) return null;
   const { data: auth } = await supabase!.auth.getSession();
   const { data, error } = await supabase!.from('registrations')
-    .select('session_id, participation_type').eq('user_id', auth.session!.user.id);
+    .select('session_id, participation_type, team_id').eq('user_id', auth.session!.user.id);
   if (error) throw new Error(error.message);
-  return (data as { session_id: string; participation_type: ParticipationType }[])
+  return (data as { session_id: string; participation_type: ParticipationType; team_id?: string | null }[])
     .filter((r) => r.participation_type in kinds)
-    .map((r) => ({ sessionId: r.session_id, kind: kinds[r.participation_type] }));
+    .map((r) => ({ sessionId: r.session_id, kind: kinds[r.participation_type], ...(r.team_id ? { onTeam: true } : {}) }));
+}
+
+/**
+ * The person's teams at TechVerse's exhibits, with who is away when
+ * (team_exhibit_overlap.sql). Empty when it can't be read: an overlap then
+ * stays a plain time conflict.
+ */
+export async function fetchMyExhibitTeams(): Promise<ExhibitTeam[]> {
+  if (!(await canSaveSchedule())) return [];
+  const { data, error } = await supabase!.rpc('my_exhibit_teams');
+  if (error) {
+    console.warn('Could not load your exhibit teams.', error.message);
+    return [];
+  }
+  return exhibitTeamsFrom(data);
 }
 
 /** Volunteers see sessions assigned by an admin, never self-selected shifts. */

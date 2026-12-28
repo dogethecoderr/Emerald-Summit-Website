@@ -45,6 +45,8 @@ export interface Session {
   participantDeadline?: string | null;
   /** Spectate only (fireside chats, panels): nobody can register to participate. */
   spectateOnly?: boolean;
+  /** TechVerse's two exhibits: a team there can add another track at the same time (models/exhibitTeams.ts). */
+  teamExhibit?: boolean;
   /** Whether 8th graders may participate (anyone may spectate). Off unless the leads tick it. */
   allowEighthGraders?: boolean;
   /** Whether participants answer anything when registering. On unless the editors switch it off. */
