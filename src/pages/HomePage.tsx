@@ -111,7 +111,8 @@ interface AgendaItem {
 }
 
 /**
- * Counts down to summit day's first session, like the app's Home header.
+ * Counts down to the keynote, which opens everyone's day (or to a track, if one
+ * ever starts earlier).
  * Only shown once the summit date is set, and gone once the summit starts.
  */
 function SummitCountdown({ date }: { date: string }) {
@@ -120,7 +121,7 @@ function SummitCountdown({ date }: { date: string }) {
     const timer = window.setInterval(() => setNow(new Date()), 1000);
     return () => window.clearInterval(timer);
   }, []);
-  const start = summitStart(date, MOCK_SESSIONS.map((s) => toMinutes(s.time)));
+  const start = summitStart(date, [keynoteOnMyDay().time, ...MOCK_SESSIONS.map((s) => s.time)].map(toMinutes));
   const left = countdownParts(start, now);
   if (!left) return null;
   const two = (n: number) => String(n).padStart(2, '0');
@@ -233,7 +234,7 @@ function CountChip({ count }: { count: number }) {
 export default function HomePage() {
   useSummitContent();
   const { date: summitDate } = useSummitStatus();
-  // While session times are hidden there's no countdown (it counts to the first session).
+  // While session times are hidden there's no countdown (it counts to the keynote).
   const { showTimes } = useSiteSwitches();
   const { session, profile, loadingProfile } = useAuth();
   const navigate = useNavigate();

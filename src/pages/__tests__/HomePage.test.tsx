@@ -123,6 +123,15 @@ describe('Up next', () => {
   });
 });
 
+test('the countdown runs to the 9:30 keynote, not the first track', () => {
+  vi.useFakeTimers({ now: new Date(2027, 0, 23, 8, 0), toFake: ['Date'] });
+  state.date = '2027-01-23';
+  state.showTimes = true;
+  renderHome();
+  expect(screen.getByRole('timer')).toHaveAccessibleName('0 days, 1 hours, 30 minutes until the Summit');
+  vi.useRealTimers();
+});
+
 describe('The keynote in Your day', () => {
   test('is there before any track is added, and is not counted as one', () => {
     renderHome();
