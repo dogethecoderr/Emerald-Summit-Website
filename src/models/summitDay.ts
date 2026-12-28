@@ -1,7 +1,8 @@
 // The parts of the Summit day every student shares (check-in, the keynote,
 // lunch, closing), shown as bands across the Disciplines calendar view.
 // From the draft schedule of Dec 6, 2026 (based on '25 and '26 data): keynote
-// 8:30, sessions from 9:30, lunch at 12:00, closing at 3:00. Change them here
+// 8:30, sessions from 9:30, lunch at 12:00, closing at 3:00; all moved one hour
+// later on Dec 28, 2026 (scripts/shift_schedule_one_hour.sql). Change them here
 // when the day is final.
 import { toMinutes } from '../services/summitContent';
 
@@ -15,10 +16,10 @@ export interface DayBlock {
 }
 
 export const SUMMIT_DAY_BLOCKS: DayBlock[] = [
-  { title: 'Check-in and Setup', start: '07:30', end: '08:30', isBreak: true },
-  { title: 'Welcome and keynote', start: '08:30', end: '09:15' },
-  { title: 'Lunch', start: '12:00', end: '12:45', isBreak: true },
-  { title: 'Closing', start: '15:00', end: '15:30' },
+  { title: 'Check-in and Setup', start: '08:30', end: '09:30', isBreak: true },
+  { title: 'Welcome and keynote', start: '09:30', end: '10:15' },
+  { title: 'Lunch', start: '13:00', end: '13:45', isBreak: true },
+  { title: 'Closing', start: '16:00', end: '16:30' },
 ];
 
 /** A track's start and end in minutes after midnight, or null without a time. */

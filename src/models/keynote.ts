@@ -10,7 +10,7 @@ export const KEYNOTE_PATH = '/keynote-l3tcqcceuydy';
 export const KEYNOTE = {
   name: 'Festus Ezeli',
   roles: ['NBA Champion', 'Philanthropist', 'Mentor'],
-  time: '8:30\u00a0AM',
+  time: '9:30\u00a0AM',
   message: 'Resilience. Perseverance. Reinvention.',
   short:
     'A 2015 NBA champion with the Golden State Warriors. When knee injuries ended his playing career, he started over, and built a life of purpose.',

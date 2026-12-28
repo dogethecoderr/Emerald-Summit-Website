@@ -92,7 +92,7 @@ export default function TrackCalendar({ mine }: { mine: Set<string> }) {
   }, [dayStart, dayEnd]);
   const firstTrack = Math.min(...columns.flatMap((c) => c.placed.map((p) => p.start)));
 
-  // Opens on the hour before the first track (the keynote), not the 7:30 check-in.
+  // Opens on the hour before the first track (the keynote), not the 8:30 check-in.
   useLayoutEffect(() => {
     const el = scroller.current;
     if (!el || !Number.isFinite(firstTrack)) return;
