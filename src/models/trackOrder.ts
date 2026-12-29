@@ -21,8 +21,16 @@ const GROUPS: Record<string, string[][]> = {
   civicverse: [['mock trial'], ['civic', 'government', 'policy', 'legislat'], ['law', 'rights']],
 };
 
-function groupOf(discipline: string, title: string): number {
-  const groups = GROUPS[discipline.toLowerCase()] ?? [];
+/** The Summit Schedule's side-by-side groups; a discipline not listed is one group. */
+const SCHEDULE_GROUPS: Record<string, string[][]> = {
+  techverse: [
+    ['computer science', 'cyber', 'software', 'coding', 'ai '],
+    ['engineering', 'product design', 'cad', 'robot'],
+  ],
+};
+
+function groupOf(discipline: string, title: string, table = GROUPS): number {
+  const groups = table[discipline.toLowerCase()] ?? [];
   // Punctuation counts as a space, so "Drama + Improv" and "Genetics, CRISPR" split into words.
   const t = ` ${title.toLowerCase().replace(/[^a-z0-9]+/g, ' ')} `;
   let best = groups.length;
@@ -33,6 +41,13 @@ function groupOf(discipline: string, title: string): number {
     }
   });
   return best;
+}
+
+/** A discipline's tracks split into its Summit Schedule groups. A title that matches none joins the last. */
+export function scheduleGroups<T extends { title: string }>(discipline: string, tracks: T[]): T[][] {
+  const count = SCHEDULE_GROUPS[discipline.toLowerCase()]?.length ?? 1;
+  return Array.from({ length: count }, (_, i) =>
+    tracks.filter((t) => Math.min(groupOf(discipline, t.title, SCHEDULE_GROUPS), count - 1) === i));
 }
 
 /** Unknown times ("TBD") sort after known ones. */

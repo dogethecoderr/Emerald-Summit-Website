@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { dayBlockFromRow, replaceDayBlocks, SUMMIT_DAY_BLOCKS } from '../dayBlocks';
-import { axisLabel, keynoteTime, layoutLanes, requiredParts, summitHours, trackSpan, withRequired } from '../summitDay';
+import { scheduleGroups } from '../trackOrder';
+import { axisLabel, keynoteTime, layoutGroups, layoutLanes, requiredParts, summitHours, trackSpan, withRequired } from '../summitDay';
 
 describe('trackSpan', () => {
   it('reads the database start and end', () => {
@@ -34,6 +35,51 @@ describe('layoutLanes', () => {
     ]);
     expect(out.every((p) => p.lanes === 2)).toBe(true);
     expect(out.find((p) => p.item === 'second')?.lane).toBe(out.find((p) => p.item === 'first')?.lane);
+  });
+});
+
+describe('layoutGroups', () => {
+  // TechVerse's real day, sorted by start then title as the calendar gets it.
+  const tracks = ([
+    ['Computer Science Exhibits', 630, 780],
+    ['Computer Science Presentations (Part 1)', 630, 690],
+    ['Engineering Exhibits', 630, 780],
+    ['Engineering Presentations (Part 1)', 630, 690],
+    ['Product Design (Part 1)', 630, 690],
+    ['Computer Science Fireside Chat', 690, 720],
+    ['Engineering Fireside Chat', 690, 720],
+    ['Computer Science Presentations (Part 2)', 720, 780],
+    ['Engineering Presentations (Part 2)', 720, 780],
+    ['Product Design (Part 2)', 720, 780],
+    ['AI Playground', 825, 915],
+    ['CADathon Workshop', 825, 915],
+  ] as const).map(([title, start, end]) => ({ title, start, end }));
+  const out = layoutGroups(scheduleGroups('techverse', tracks).map((g) => g.map((t) => ({ item: t.title, start: t.start, end: t.end }))));
+  const at = (title: string) => {
+    const p = out.find((x) => x.item === title);
+    return p && [p.lane, p.span, p.lanes];
+  };
+
+  it('keeps computer science together, then engineering with product design', () => {
+    expect(at('Computer Science Exhibits')).toEqual([0, 1, 5]);
+    expect(at('Engineering Exhibits')).toEqual([2, 1, 5]);
+    for (const part of ['(Part 1)', '(Part 2)']) {
+      expect(at(`Computer Science Presentations ${part}`)).toEqual([1, 1, 5]);
+      expect(at(`Engineering Presentations ${part}`)).toEqual([3, 1, 5]);
+      expect(at(`Product Design ${part}`)).toEqual([4, 1, 5]);
+    }
+  });
+  it('spreads a fireside chat over its group, beside the exhibits', () => {
+    expect(at('Computer Science Fireside Chat')).toEqual([1, 1, 5]);
+    expect(at('Engineering Fireside Chat')).toEqual([3, 2, 5]);
+  });
+  it('fills the group when only one track is on', () => {
+    expect(at('AI Playground')).toEqual([0, 2, 5]);
+    expect(at('CADathon Workshop')).toEqual([2, 3, 5]);
+  });
+  it('drops nothing: an unknown title joins the last group', () => {
+    expect(scheduleGroups('techverse', [{ title: 'Something new' }])).toEqual([[], [{ title: 'Something new' }]]);
+    expect(scheduleGroups('biosphere', [{ title: 'Genetics' }])).toEqual([[{ title: 'Genetics' }]]);
   });
 });
 

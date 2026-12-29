@@ -10,10 +10,11 @@ import type { Session } from '../../models/sessions';
 import {
   axisLabel,
   clockLabel,
-  layoutLanes,
+  layoutGroups,
   trackSpan,
   type Placed,
 } from '../../models/summitDay';
+import { scheduleGroups } from '../../models/trackOrder';
 import { SUMMIT_DAY_BLOCKS } from '../../models/dayBlocks';
 import { rgba, vibeFor, type VerseVibe } from '../../models/verseVibes';
 import { toMinutes, useSummitContent } from '../../services/summitContent';
@@ -64,11 +65,10 @@ export default function TrackCalendar({ mine }: { mine: Set<string> }) {
   const body = useRef<HTMLDivElement>(null);
 
   const columns: Column[] = USER_DISCIPLINES.map((d) => {
-    const items = sessionsFor(d.name).flatMap((s) => {
+    const placed = layoutGroups(scheduleGroups(d.name, sessionsFor(d.name)).map((group) => group.flatMap((s) => {
       const span = trackSpan(s);
       return span ? [{ item: s, ...span }] : [];
-    });
-    const placed = layoutLanes(items);
+    })));
     const lanes = Math.max(1, ...placed.map((p) => p.lanes));
     return { id: d.name, label: d.label, vibe: vibeFor(d.name, theme), placed, lanes };
   });
@@ -143,7 +143,7 @@ export default function TrackCalendar({ mine }: { mine: Set<string> }) {
   // parallel presentations; the rest share what is left.
   const colMin = (c: Column) => Math.max(COL_MIN_PX, c.lanes * LANE_MIN_PX);
   const gridColumns = phone
-    ? `${PHONE_TIME_COL_PX}px minmax(0, 1fr)`
+    ? `${PHONE_TIME_COL_PX}px minmax(${pickedColumn && pickedColumn.lanes > 2 ? colMin(pickedColumn) : 0}px, 1fr)`
     : `${TIME_COL_PX}px ${columns.map((c) => `minmax(${colMin(c)}px, ${Math.max(1, c.lanes * 0.8)}fr)`).join(' ')}`;
   const minWidth = phone ? undefined : TIME_COL_PX + columns.reduce((sum, c) => sum + colMin(c), 0);
 
@@ -258,7 +258,7 @@ export default function TrackCalendar({ mine }: { mine: Set<string> }) {
                 }}
               />
               {c.placed.map((p, pi) => (
-                <TrackBlock key={p.item.id} p={p} px={PX} wrap={phone && p.lanes > 2} dayStart={dayStart} vibe={c.vibe} mine={mine.has(p.item.id)} order={ci * 70 + pi * 45} />
+                <TrackBlock key={p.item.id} p={p} px={PX} dayStart={dayStart} vibe={c.vibe} mine={mine.has(p.item.id)} order={ci * 70 + pi * 45} />
               ))}
             </div>
           ))}
@@ -274,6 +274,8 @@ export default function TrackCalendar({ mine }: { mine: Set<string> }) {
                   b.isBreak
                     ? 'border border-dashed border-muted-foreground/40 bg-muted/90 text-foreground'
                     : 'text-white shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)] ring-1 ring-white/15',
+                  // A column wider than the phone scrolls: start the name where it shows.
+                  phone && (pickedColumn?.lanes ?? 1) > 2 && 'justify-start',
                 )}
                 style={{
                   top: (b.from - dayStart) * PX + 3,
@@ -312,7 +314,6 @@ export default function TrackCalendar({ mine }: { mine: Set<string> }) {
 function TrackBlock({
   p,
   px: PX,
-  wrap,
   dayStart,
   vibe,
   mine,
@@ -321,12 +322,6 @@ function TrackBlock({
   p: Placed<Session>;
   /** Pixels per minute. */
   px: number;
-  /**
-   * Phones, three or more tracks at once: two to a row inside their time
-   * slot (a lone last one spans the row), since four across is too narrow
-   * for a whole word.
-   */
-  wrap: boolean;
   dayStart: number;
   vibe: VerseVibe;
   mine: boolean;
@@ -334,13 +329,8 @@ function TrackBlock({
   order: number;
 }) {
   const s = p.item;
-  const cols = wrap ? 2 : p.lanes;
-  const rows = wrap ? Math.ceil(p.lanes / 2) : 1;
-  const row = wrap ? Math.floor(p.lane / 2) : 0;
-  const col = wrap ? p.lane % 2 : p.lane;
-  const span = wrap && row === rows - 1 && p.lanes % 2 === 1 ? 2 : 1;
-  const slotH = ((p.end - p.start) * PX) / rows;
-  const h = slotH - 4;
+  const cols = p.lanes;
+  const h = (p.end - p.start) * PX - 4;
   const roomy = h >= 74;
   // 15 minutes: one line. 30 minutes: start time and a one-line name.
   const tiny = h < 34;
@@ -352,10 +342,10 @@ function TrackBlock({
       aria-label={`${s.title}, starts ${clockLabel(p.start)}${mine ? ', on your day' : ''}`}
       className="group absolute z-10 flex flex-col overflow-hidden rounded-[11px] outline-none transition-[transform,box-shadow] duration-200 ease-brand-out hover:z-[12] hover:-translate-y-0.5 focus-visible:z-[12] focus-visible:ring-2 motion-reduce:transition-none"
       style={{
-        top: (p.start - dayStart) * PX + row * slotH + 2,
+        top: (p.start - dayStart) * PX + 2,
         height: h,
-        left: `calc(${(col / cols) * 100}% + ${cols > 1 ? 3 : 5}px)`,
-        width: `calc(${(span * 100) / cols}% - ${cols > 1 ? 6 : 10}px)`,
+        left: `calc(${(p.lane / cols) * 100}% + ${cols > 1 ? 3 : 5}px)`,
+        width: `calc(${(p.span * 100) / cols}% - ${cols > 1 ? 6 : 10}px)`,
         // Three or more side by side: less padding, so names keep their size.
         padding: tiny ? '0 9px' : short ? '2px 9px' : cols > 2 ? '7px 5px 7px 7px' : '8px 10px',
         justifyContent: short ? 'center' : 'flex-start',

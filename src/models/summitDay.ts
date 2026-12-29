@@ -111,11 +111,14 @@ export interface Placed<T> {
   /** Side-by-side lane, and how many lanes its overlapping group needs. */
   lane: number;
   lanes: number;
+  /** Lanes it covers: its own, and any to its right that are free the whole time. */
+  span: number;
 }
 
 /**
  * Lays one column's tracks out like a calendar day: overlapping tracks sit
- * side by side, each group as wide as it needs to be.
+ * side by side, each group as wide as it needs to be. One with free lanes to
+ * its right covers them too, like a fireside chat between presentations.
  */
 export function layoutLanes<T>(items: { item: T; start: number; end: number }[]): Placed<T>[] {
   const sorted = [...items].sort((a, b) => a.start - b.start || b.end - a.end);
@@ -124,7 +127,11 @@ export function layoutLanes<T>(items: { item: T; start: number; end: number }[])
   let laneEnds: number[] = [];
   let groupEnd = -Infinity;
   const flush = () => {
-    for (const p of group) p.lanes = laneEnds.length;
+    for (const p of group) {
+      p.lanes = laneEnds.length;
+      const taken = group.filter((o) => o.lane > p.lane && o.start < p.end && p.start < o.end).map((o) => o.lane);
+      p.span = Math.min(p.lanes, ...taken) - p.lane;
+    }
     out.push(...group);
     group = [];
     laneEnds = [];
@@ -139,8 +146,26 @@ export function layoutLanes<T>(items: { item: T; start: number; end: number }[])
       lane = laneEnds.length;
       laneEnds.push(it.end);
     } else laneEnds[lane] = it.end;
-    group.push({ ...it, lane, lanes: 1 });
+    group.push({ ...it, lane, lanes: 1, span: 1 });
   }
   flush();
   return out;
+}
+
+/**
+ * Lays out a column whose tracks come in groups (TechVerse's computer science
+ * and engineering): each group keeps its own lanes, side by side, all day.
+ */
+export function layoutGroups<T>(groups: { item: T; start: number; end: number }[][]): Placed<T>[] {
+  const placed = groups.map(layoutLanes);
+  const widths = placed.map((g) => Math.max(0, ...g.map((p) => p.lanes)));
+  const lanes = widths.reduce((sum, w) => sum + w, 0);
+  return placed.flatMap((g, i) => {
+    const before = widths.slice(0, i).reduce((sum, w) => sum + w, 0);
+    // A part of the day with fewer tracks at once still fills its group's width.
+    return g.map((p) => {
+      const scale = widths[i] / p.lanes;
+      return { ...p, lane: before + p.lane * scale, span: p.span * scale, lanes };
+    });
+  });
 }
