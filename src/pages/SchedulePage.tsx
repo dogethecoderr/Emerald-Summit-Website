@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { CalendarDays, Check, Clock, MapPin, Minus, MoreHorizontal, ArrowRight, Plus } from '@/components/icons';
@@ -16,7 +16,7 @@ import { TBD, useSiteSwitches } from '../services/siteSwitches';
 import { MOCK_SESSIONS, sessionPlace, type Session } from '../models/sessions';
 import { exhibitsMissedFor } from '../models/exhibitTeams';
 import { bookedMinutes, formatMinutes } from '../models/suggested';
-import { keynoteIndex, keynoteOnMyDay } from '../models/summitDay';
+import { requiredParts, withRequired, type DayPart } from '../models/summitDay';
 import { DuringYourExhibit, WhoIsAway } from '../components/session/ExhibitTeamNotes';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -28,12 +28,11 @@ function startMinutes(session: Session): number {
   return toMinutes(session.time);
 }
 
-/** The keynote, on everyone's day. Required, so it has no ⋯ menu to remove it with. */
-function KeynoteCard({ showTimes }: { showTimes: boolean }) {
+/** A part of the day everyone has (the keynote). Required, so it has no ⋯ menu to remove it with. */
+function RequiredCard({ part, showTimes }: { part: DayPart; showTimes: boolean }) {
   const { theme } = useTheme();
   const vibe = vibeFor(null, theme);
   const accent = vibe.accent;
-  const keynote = keynoteOnMyDay();
   return (
     <article
       className="rounded-2xl p-4 sm:p-5"
@@ -45,13 +44,15 @@ function KeynoteCard({ showTimes }: { showTimes: boolean }) {
       }}
     >
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <span className="text-sm font-bold" style={{ color: accent }}>{showTimes ? keynote.time : `Time ${TBD}`}</span>
+        <span className="text-sm font-bold" style={{ color: accent }}>{showTimes ? part.time : `Time ${TBD}`}</span>
         <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: rgba(accent, 0.18), color: accent }}>Required</span>
       </div>
-      <span className="mb-2 inline-flex items-center gap-1 text-xs" style={{ color: vibe.textDim }}><Clock className="h-3 w-3" /> {showTimes ? keynote.duration : TBD}</span>
-      <h2 className="text-base font-semibold"><Link to="/summit-27/keynote" className="text-left hover:underline">{keynote.title}</Link></h2>
-      <p className="mt-1 text-xs" style={{ color: vibe.textDim }}>{keynote.speaker}</p>
-      <p className="mt-2 text-sm leading-relaxed" style={{ color: vibe.textDim }}>{keynote.about}</p>
+      <span className="mb-2 inline-flex items-center gap-1 text-xs" style={{ color: vibe.textDim }}><Clock className="h-3 w-3" /> {showTimes ? part.duration : TBD}</span>
+      <h2 className="text-base font-semibold">
+        {part.id === 'keynote' ? <Link to="/summit-27/keynote" className="text-left hover:underline">{part.title}</Link> : part.title}
+      </h2>
+      {part.speaker && <p className="mt-1 text-xs" style={{ color: vibe.textDim }}>{part.speaker}</p>}
+      {part.about && <p className="mt-2 text-sm leading-relaxed" style={{ color: vibe.textDim }}>{part.about}</p>}
     </article>
   );
 }
@@ -89,7 +90,7 @@ export default function SchedulePage() {
   // how many more they can participate in (participation_cap.sql).
   const booked = bookedMinutes(added.filter((s) => !volunteerSchedule.includes(s.id)));
   const participating = mySchedule.length;
-  const keynoteAt = keynoteIndex(added.map((s) => s.time));
+  const day = withRequired(added, requiredParts());
 
   const remove = async (s: Session) => {
     setRemoving(true);
@@ -130,7 +131,7 @@ export default function SchedulePage() {
       </div>
       {added.length === 0 && !scheduleError ? (
         <div className="space-y-4">
-          <KeynoteCard showTimes={showTimes} />
+          {requiredParts().map((p) => <RequiredCard key={p.id} part={p} showTimes={showTimes} />)}
           <div className="glass flex flex-col items-center gap-3 rounded-2xl px-6 py-16 text-center">
             <CalendarDays className="h-9 w-9 text-muted-foreground/60" />
             <h2 className="text-lg font-semibold">No tracks on your schedule yet.</h2>
@@ -140,7 +141,8 @@ export default function SchedulePage() {
         </div>
       ) : (
         <div className="space-y-4">
-          {added.map((s, i) => {
+          {day.map((s) => {
+            if (!('track' in s)) return <RequiredCard key={s.id} part={s} showTimes={showTimes} />;
             const managing = volunteerSchedule.includes(s.id);
             const isSpec = !managing && spectating.includes(s.id);
             const label = managing ? 'Managing' : isSpec ? 'Spectating' : expertSchedule.includes(s.id) ? 'Expert' : 'Participating';
@@ -150,66 +152,63 @@ export default function SchedulePage() {
             const accent = vibe.accent;
             const myTeam = exhibitTeams.find((t) => t.sessionId === s.id);
             return (
-              <Fragment key={s.id}>
-                {i === keynoteAt && <KeynoteCard showTimes={showTimes} />}
-                <article
-                  id={`my-schedule-${s.id}`}
-                  className={cn('rounded-2xl p-4 sm:p-5', justAdded === s.id && 'ring-2 ring-emerald ring-offset-2 ring-offset-background')}
-                  style={{
-                    // The verse's own canvas colour, as on its Explore card and verse page.
-                    background: `radial-gradient(120% 140% at 0% 0%, ${rgba(vibe.flowColors[0], 0.22)}, transparent 60%), ${vibe.background}`,
-                    color: vibe.text,
-                    border: `1px solid ${rgba(accent, 0.4)}`,
-                    borderLeft: `4px solid ${accent}`,
-                  }}
-                >
-                  <div className="flex items-start gap-4">
-                    <div className="min-w-0 flex-1">
-                      <div className="mb-2 flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-bold" style={{ color: accent }}>{showTimes ? s.time : `Time ${TBD}`}</span>
-                        <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: rgba(accent, 0.18), color: accent }}>{label}</span>
-                        {justAdded === s.id && <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald"><Check className="h-3 w-3" /> Added</span>}
-                      </div>
-                      <div className="mb-2 flex flex-wrap items-center gap-2">
-                        {keynote && <TrackPill track={s.track} />}
-                        <span className="inline-flex items-center gap-1 text-xs" style={{ color: vibe.textDim }}><Clock className="h-3 w-3" /> {showTimes ? s.duration : TBD}</span>
-                      </div>
-                      <h2 className="text-base font-semibold"><Link to={`/sessions/${s.id}`} className="text-left hover:underline">{s.title}</Link></h2>
-                      {s.speaker && <p className="mt-1 text-xs" style={{ color: vibe.textDim }}>{s.speaker}</p>}
-                      <p className="mt-2 text-sm leading-relaxed" style={{ color: vibe.textDim }}>{s.description}</p>
-                      {sessionPlace(s) && <p className="mt-2 inline-flex items-center gap-1 text-xs font-medium" style={{ color: accent }}><MapPin className="h-3 w-3" /> {sessionPlace(s)}</p>}
-                      {/* A track at the same time as their team's exhibit: on both cards. */}
-                      {showTimes && !managing && exhibitsMissedFor(s, MOCK_SESSIONS, exhibitTeams).map((t) => <DuringYourExhibit key={t.sessionId} team={t} />)}
-                      {showTimes && myTeam && <WhoIsAway team={myTeam} />}
+              <article
+                key={s.id}
+                id={`my-schedule-${s.id}`}
+                className={cn('rounded-2xl p-4 sm:p-5', justAdded === s.id && 'ring-2 ring-emerald ring-offset-2 ring-offset-background')}
+                style={{
+                  // The verse's own canvas colour, as on its Explore card and verse page.
+                  background: `radial-gradient(120% 140% at 0% 0%, ${rgba(vibe.flowColors[0], 0.22)}, transparent 60%), ${vibe.background}`,
+                  color: vibe.text,
+                  border: `1px solid ${rgba(accent, 0.4)}`,
+                  borderLeft: `4px solid ${accent}`,
+                }}
+              >
+                <div className="flex items-start gap-4">
+                  <div className="min-w-0 flex-1">
+                    <div className="mb-2 flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-bold" style={{ color: accent }}>{showTimes ? s.time : `Time ${TBD}`}</span>
+                      <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: rgba(accent, 0.18), color: accent }}>{label}</span>
+                      {justAdded === s.id && <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald"><Check className="h-3 w-3" /> Added</span>}
                     </div>
-                    {/* Remove sits behind ⋯, like the announcement menu, so it is
-                        not one stray tap away. Tracks an organizer assigned
-                        (Managing) only get Open track. */}
-                    <DropdownMenu>
-                      <DropdownMenuTrigger
-                        aria-label={`More options for ${s.title}`}
-                        className="-mr-1 -mt-1 shrink-0 rounded-full p-2 transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald"
-                        style={{ color: accent, background: rgba(accent, 0.14), border: `1px solid ${rgba(accent, 0.35)}` }}
-                      >
-                        <MoreHorizontal className="h-5 w-5" weight="bold" />
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onSelect={() => navigate(`/sessions/${s.id}`)}>
-                          <ArrowRight className="h-4 w-4" /> Open track
-                        </DropdownMenuItem>
-                        {!managing && (
-                          <DropdownMenuItem onSelect={() => setConfirmRemove(s)} className="text-destructive focus:text-destructive">
-                            <Minus className="h-4 w-4" /> Remove from my day
-                          </DropdownMenuItem>
-                        )}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                    <div className="mb-2 flex flex-wrap items-center gap-2">
+                      {keynote && <TrackPill track={s.track} />}
+                      <span className="inline-flex items-center gap-1 text-xs" style={{ color: vibe.textDim }}><Clock className="h-3 w-3" /> {showTimes ? s.duration : TBD}</span>
+                    </div>
+                    <h2 className="text-base font-semibold"><Link to={`/sessions/${s.id}`} className="text-left hover:underline">{s.title}</Link></h2>
+                    {s.speaker && <p className="mt-1 text-xs" style={{ color: vibe.textDim }}>{s.speaker}</p>}
+                    <p className="mt-2 text-sm leading-relaxed" style={{ color: vibe.textDim }}>{s.description}</p>
+                    {sessionPlace(s) && <p className="mt-2 inline-flex items-center gap-1 text-xs font-medium" style={{ color: accent }}><MapPin className="h-3 w-3" /> {sessionPlace(s)}</p>}
+                    {/* A track at the same time as their team's exhibit: on both cards. */}
+                    {showTimes && !managing && exhibitsMissedFor(s, MOCK_SESSIONS, exhibitTeams).map((t) => <DuringYourExhibit key={t.sessionId} team={t} />)}
+                    {showTimes && myTeam && <WhoIsAway team={myTeam} />}
                   </div>
-                </article>
-              </Fragment>
+                  {/* Remove sits behind ⋯, like the announcement menu, so it is
+                      not one stray tap away. Tracks an organizer assigned
+                      (Managing) only get Open track. */}
+                  <DropdownMenu>
+                    <DropdownMenuTrigger
+                      aria-label={`More options for ${s.title}`}
+                      className="-mr-1 -mt-1 shrink-0 rounded-full p-2 transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald"
+                      style={{ color: accent, background: rgba(accent, 0.14), border: `1px solid ${rgba(accent, 0.35)}` }}
+                    >
+                      <MoreHorizontal className="h-5 w-5" weight="bold" />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onSelect={() => navigate(`/sessions/${s.id}`)}>
+                        <ArrowRight className="h-4 w-4" /> Open track
+                      </DropdownMenuItem>
+                      {!managing && (
+                        <DropdownMenuItem onSelect={() => setConfirmRemove(s)} className="text-destructive focus:text-destructive">
+                          <Minus className="h-4 w-4" /> Remove from my day
+                        </DropdownMenuItem>
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              </article>
             );
           })}
-          {keynoteAt === added.length && <KeynoteCard showTimes={showTimes} />}
           <Link
             to="/disciplines"
             className="flex items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-emerald/40 px-4 py-4 text-[15px] font-semibold text-emerald transition-colors hover:border-emerald hover:bg-emerald/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald"

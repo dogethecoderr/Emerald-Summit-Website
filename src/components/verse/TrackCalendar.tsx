@@ -8,13 +8,13 @@ import { useTheme } from '../../context/ThemeContext';
 import { USER_DISCIPLINES } from '../../models/disciplines';
 import type { Session } from '../../models/sessions';
 import {
-  SUMMIT_DAY_BLOCKS,
   axisLabel,
   clockLabel,
   layoutLanes,
   trackSpan,
   type Placed,
 } from '../../models/summitDay';
+import { SUMMIT_DAY_BLOCKS } from '../../models/dayBlocks';
 import { rgba, vibeFor, type VerseVibe } from '../../models/verseVibes';
 import { toMinutes, useSummitContent } from '../../services/summitContent';
 import { useSiteSwitches } from '../../services/siteSwitches';
@@ -92,14 +92,17 @@ export default function TrackCalendar({ mine }: { mine: Set<string> }) {
   }, [dayStart, dayEnd]);
   const firstTrack = Math.min(...columns.flatMap((c) => c.placed.map((p) => p.start)));
 
-  // Opens on the hour before the first track (the keynote), not the 8:30 check-in.
+  // False until the tracks and the day's shared parts have loaded.
+  const ready = allSpans.length > 0;
+
+  // Opens on the hour before the first track (the keynote), not the check-in.
   useLayoutEffect(() => {
     const el = scroller.current;
     if (!el || !Number.isFinite(firstTrack)) return;
     el.scrollTop = Math.max(0, (firstTrack - 60 - dayStart) * PX - 6);
     // Only once the calendar first shows (times load after the page).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showTimes, phone ? pickedColumn?.id : null]);
+  }, [showTimes, ready, phone ? pickedColumn?.id : null]);
 
   // Columns, bands and blocks settle in one after another, left to right.
   useLayoutEffect(() => {
@@ -117,10 +120,10 @@ export default function TrackCalendar({ mine }: { mine: Set<string> }) {
     });
     // Only on first show.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showTimes, phone ? pickedColumn?.id : null]);
+  }, [showTimes, ready, phone ? pickedColumn?.id : null]);
 
   // Times stay hidden until the backend says to show them.
-  if (!loaded) return <div className="animate-pulse rounded-[22px] bg-muted" style={{ height: VIEW_H }} />;
+  if (!loaded || (showTimes && !ready)) return <div className="animate-pulse rounded-[22px] bg-muted" style={{ height: VIEW_H }} />;
   if (!showTimes) {
     return (
       <div

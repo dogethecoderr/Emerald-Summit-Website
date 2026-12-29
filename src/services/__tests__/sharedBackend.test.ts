@@ -70,6 +70,7 @@ const content = await import('../summitContent');
 const announcements = await import('../announcements');
 const reservations = await import('../reservations');
 const { MOCK_SESSIONS } = await import('../../models/sessions');
+const { SUMMIT_DAY_BLOCKS } = await import('../../models/dayBlocks');
 const { TRACKS } = await import('../../models/tracks');
 
 const session = {
@@ -109,8 +110,22 @@ describe('shared mobile catalog contract', () => {
       expertCapacity: 24, expertsEnrolled: 7, spectatorCap: 24, spectators: 7,
     });
     expect(TRACKS[0]).toMatchObject({ name: 'Robotics workshop', about: 'Build a robot.' });
-    expect(backend.queries.map((q) => q.table)).toEqual(['disciplines', 'sessions_with_counts']);
+    expect(backend.queries.map((q) => q.table)).toEqual(['disciplines', 'sessions_with_counts', 'summit_day_blocks']);
     expect(backend.queries[1].orders).toEqual([['start_time', { ascending: true }]]);
+  });
+
+  test("reads the day's shared parts from the database, and a failed read keeps them", async () => {
+    backend.rows.summit_day_blocks = [
+      { id: 'keynote', title: 'Welcome and keynote', start_time: '09:45', end_time: '10:15', is_break: false, required: true, speaker: '', about: '' },
+    ];
+    await content.loadSummitContent();
+    expect(SUMMIT_DAY_BLOCKS).toMatchObject([{ id: 'keynote', start: '09:45', end: '10:15', required: true }]);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    backend.errors.summit_day_blocks = { message: 'Offline' };
+    await content.loadSummitContent();
+    expect(SUMMIT_DAY_BLOCKS).toHaveLength(1);
+    expect(MOCK_SESSIONS).toHaveLength(1);
+    warn.mockRestore();
   });
 
   test('writes session columns used by mobile, preserving locked rooms and unsupported quotas', async () => {

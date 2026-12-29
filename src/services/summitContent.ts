@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react';
 import { supabase } from '../lib/supabase';
 import { disciplineByName, replaceDisciplines, USER_DISCIPLINES, type DisciplineRow } from '../models/disciplines';
 import { MOCK_SESSIONS, type Session } from '../models/sessions';
+import { dayBlockFromRow, replaceDayBlocks, type DayBlockRow } from '../models/dayBlocks';
 import {
   TRACKS,
   UNIVERSE_TRACKS,
@@ -189,14 +190,23 @@ export async function loadSummitContent(): Promise<void> {
   if (source === 'bundle') {
     replaceTracks([]);
     replaceSessions([]);
+    replaceDayBlocks([]);
     source = 'database';
     changed();
   }
-  const [disciplines, sessions] = await Promise.all([
+  const [disciplines, sessions, dayBlocks] = await Promise.all([
     supabase.from('disciplines').select('*').order('sort_order', { ascending: true }),
     supabase.from('sessions_with_counts').select('*').order('start_time', { ascending: true }),
+    supabase.from('summit_day_blocks').select('*').order('start_time', { ascending: true }),
   ]);
   if (seq !== loadSeq) return; // a newer load started; its answer wins
+  // On its own: the day's shared parts and the tracks never hold each other up.
+  // A failed read keeps the parts already loaded.
+  if (dayBlocks.error) console.warn('Could not load the Summit day.', dayBlocks.error);
+  else {
+    replaceDayBlocks(((dayBlocks.data ?? []) as DayBlockRow[]).map(dayBlockFromRow));
+    changed();
+  }
   if (disciplines.error || sessions.error) {
     console.warn('Could not load Summit tracks.', disciplines.error ?? sessions.error);
     // A failed reload keeps the tracks already loaded from the database: wiping

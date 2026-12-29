@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { axisLabel, keynoteIndex, keynoteOnMyDay, layoutLanes, SUMMIT_DAY_BLOCKS, trackSpan } from '../summitDay';
+import { afterEach, describe, expect, it } from 'vitest';
+import { dayBlockFromRow, replaceDayBlocks, SUMMIT_DAY_BLOCKS } from '../dayBlocks';
+import { axisLabel, keynoteTime, layoutLanes, requiredParts, trackSpan, withRequired } from '../summitDay';
 
 describe('trackSpan', () => {
   it('reads the database start and end', () => {
@@ -44,17 +45,31 @@ describe('axisLabel', () => {
   });
 });
 
-describe('the keynote on a day', () => {
-  it('has the calendar band\'s time', () => {
-    const band = SUMMIT_DAY_BLOCKS.find((b) => b.title === keynoteOnMyDay().title);
-    expect(band).toMatchObject({ start: '09:30', end: '10:15' });
-    expect(keynoteOnMyDay()).toMatchObject({ time: '9:30 AM', duration: '45 min' });
+describe('the shared parts of the day', () => {
+  const sample = [...SUMMIT_DAY_BLOCKS];
+  afterEach(() => replaceDayBlocks(sample));
+
+  it('follow the database rows, not the code', () => {
+    replaceDayBlocks([
+      { id: 'lunch', title: 'Lunch', start_time: '12:15', end_time: '13:00', is_break: true, required: false },
+      { id: 'keynote', title: 'Opening', start_time: '11:00', end_time: '11:30', required: true, speaker: ' Someone ', about: null },
+    ].map(dayBlockFromRow));
+    expect(keynoteTime()).toBe('11:00 AM');
+    expect(requiredParts()).toEqual([
+      { id: 'keynote', title: 'Opening', time: '11:00 AM', duration: '30 min', speaker: 'Someone', about: '' },
+    ]);
   });
-  it('sits in time order, before tracks with no time', () => {
-    expect(keynoteIndex([])).toBe(0);
-    expect(keynoteIndex(['10:30 AM', '1:45 PM'])).toBe(0);
-    expect(keynoteIndex(['8:30 AM', '10:30 AM'])).toBe(1);
-    expect(keynoteIndex(['8:30 AM'])).toBe(1);
-    expect(keynoteIndex([''])).toBe(0);
+  it('are empty until the database answers', () => {
+    replaceDayBlocks([]);
+    expect(keynoteTime()).toBe('');
+    expect(requiredParts()).toEqual([]);
+  });
+  it('sit in time order among the tracks, before ones with no time', () => {
+    const at = (...times: string[]) => withRequired(times.map((time) => ({ time })), [{ time: '9:30 AM' }]).map((x) => x.time);
+    expect(at()).toEqual(['9:30 AM']);
+    expect(at('10:30 AM', '1:45 PM')).toEqual(['9:30 AM', '10:30 AM', '1:45 PM']);
+    expect(at('8:30 AM', '10:30 AM')).toEqual(['8:30 AM', '9:30 AM', '10:30 AM']);
+    expect(at('8:30 AM')).toEqual(['8:30 AM', '9:30 AM']);
+    expect(at('')).toEqual(['9:30 AM', '']);
   });
 });

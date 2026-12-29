@@ -12,7 +12,7 @@ import {
 } from '@/components/icons';
 import { useAuth } from '../context/AuthContext';
 import { MOCK_SESSIONS, joinParts, sessionPlace } from '../models/sessions';
-import { keynoteIndex, keynoteOnMyDay } from '../models/summitDay';
+import { requiredParts, withRequired } from '../models/summitDay';
 import { needsProfileSetup } from '../services/auth';
 import { missingGateField } from '../models/profileFields';
 import { needsCodeOfConduct } from '../models/codeOfConduct';
@@ -121,7 +121,7 @@ function SummitCountdown({ date }: { date: string }) {
     const timer = window.setInterval(() => setNow(new Date()), 1000);
     return () => window.clearInterval(timer);
   }, []);
-  const start = summitStart(date, [keynoteOnMyDay().time, ...MOCK_SESSIONS.map((s) => s.time)].map(toMinutes));
+  const start = summitStart(date, [...requiredParts(), ...MOCK_SESSIONS].map((s) => toMinutes(s.time)));
   const left = countdownParts(start, now);
   if (!left) return null;
   const two = (n: number) => String(n).padStart(2, '0');
@@ -304,10 +304,10 @@ export default function HomePage() {
   })
     .sort((a, b) => toMinutes(a.time) - toMinutes(b.time));
   // The keynote is on everyone's day. It isn't a track, so counts leave it out.
-  const { title, time, duration, speaker } = keynoteOnMyDay();
-  const keynote: AgendaItem = { id: 'keynote', title, time, duration, place: speaker, kind: 'Required' };
-  const agenda = [...tracks];
-  agenda.splice(keynoteIndex(tracks.map((t) => t.time)), 0, keynote);
+  const required = requiredParts().map((p): AgendaItem => ({
+    id: p.id, title: p.title, time: p.time, duration: p.duration, place: p.speaker, kind: 'Required',
+  }));
+  const agenda = withRequired(tracks, required);
   // The next session that hasn't started: on Summit day that goes by the clock;
   // before it (or while times are hidden) it's simply the first one of the day.
   const now = new Date();
@@ -317,7 +317,7 @@ export default function HomePage() {
     ? agenda.filter((a) => toMinutes(a.time) >= nowMinutes)
     : agenda;
   const next = upcoming[0];
-  const daySlots = [...new Set([keynote.time, ...MOCK_SESSIONS.map((s) => s.time)])].sort((a, b) => toMinutes(a) - toMinutes(b));
+  const daySlots = [...new Set([...required, ...MOCK_SESSIONS].map((s) => s.time))].sort((a, b) => toMinutes(a) - toMinutes(b));
   const slotIndex = next ? daySlots.indexOf(next.time) : -1;
 
   const actions = QUICK_ACTIONS[roleName] ?? [];
@@ -470,7 +470,7 @@ export default function HomePage() {
               </div>
               {canSchedule && tracks.length === 0 ? (
                 <div className="space-y-3">
-                  <AgendaRow item={keynote} first={keynote === next} />
+                  {required.map((item) => <AgendaRow key={item.id} item={item} first={item === next} />)}
                   <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border px-6 py-10 text-center">
                     <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent text-emerald">
                       <CalendarDays className="h-6 w-6" />

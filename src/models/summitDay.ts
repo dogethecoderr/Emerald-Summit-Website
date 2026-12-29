@@ -1,50 +1,56 @@
-// The parts of the Summit day every student shares (check-in, the keynote,
-// lunch, closing), shown as bands across the Disciplines calendar view.
-// From the draft schedule of Dec 6, 2026 (based on '25 and '26 data): keynote
-// 8:30, sessions from 9:30, lunch at 12:00, closing at 3:00; all moved one hour
-// later on Dec 28, 2026 (scripts/shift_schedule_one_hour.sql). Change them here
-// when the day is final.
+// The Summit day on screen: the shared parts of the day (dayBlocks.ts, from the
+// database) as people see them, and the calendar's layout.
 import { displayTime, toMinutes } from '../services/summitContent';
+import { SUMMIT_DAY_BLOCKS } from './dayBlocks';
 
-export interface DayBlock {
+/** A shared part of the day as it reads on a person's own day. */
+export interface DayPart {
+  id: string;
   title: string;
-  /** 24-hour "HH:mm". */
-  start: string;
-  end: string;
-  /** Not an event (check-in, lunch): a neutral band, so it doesn't read as one. */
-  isBreak?: boolean;
+  /** "9:30 AM". */
+  time: string;
+  duration: string;
+  speaker: string;
+  about: string;
 }
-
-const KEYNOTE_BLOCK: DayBlock = { title: 'Welcome and keynote', start: '09:30', end: '10:15' };
-
-export const SUMMIT_DAY_BLOCKS: DayBlock[] = [
-  { title: 'Check-in and Setup', start: '08:30', end: '09:30', isBreak: true },
-  KEYNOTE_BLOCK,
-  { title: 'Lunch', start: '13:00', end: '13:45', isBreak: true },
-  { title: 'Closing', start: '16:00', end: '16:30' },
-];
 
 /**
- * The keynote as it reads on a person's own day (My Schedule and Home). It is
- * required: on everyone's day whatever their role, with no way to take it off.
- * It is not a track, so it has no seat and doesn't count toward the most tracks
- * a person can participate in.
+ * The parts of the day that are required (the keynote), in time order: on
+ * everyone's day whatever their role, with no way to take them off. They are
+ * not tracks, so they have no seat and don't count toward the most tracks a
+ * person can participate in. Empty until the database answers.
  */
-export function keynoteOnMyDay(): { title: string; time: string; duration: string; about: string; speaker: string } {
-  return {
-    title: KEYNOTE_BLOCK.title,
-    time: displayTime(KEYNOTE_BLOCK.start),
-    duration: `${toMinutes(KEYNOTE_BLOCK.end) - toMinutes(KEYNOTE_BLOCK.start)} min`,
-    about: 'The whole Summit together before the tracks begin. Everyone attends.',
-    speaker: 'Speaker to be announced',
-  };
+export function requiredParts(): DayPart[] {
+  return SUMMIT_DAY_BLOCKS
+    .filter((b) => b.required)
+    .sort((a, b) => toMinutes(a.start) - toMinutes(b.start))
+    .map((b) => ({
+      id: b.id,
+      title: b.title,
+      time: displayTime(b.start),
+      duration: `${toMinutes(b.end) - toMinutes(b.start)} min`,
+      speaker: b.speaker,
+      about: b.about,
+    }));
 }
 
-/** Where the keynote goes in a day's track times, already in order: before the first one that isn't earlier. */
-export function keynoteIndex(times: string[]): number {
-  const start = toMinutes(KEYNOTE_BLOCK.start);
-  const at = times.findIndex((t) => !(toMinutes(t) < start));
-  return at === -1 ? times.length : at;
+/** The keynote's start, "9:30 AM", or '' until the database answers. */
+export function keynoteTime(): string {
+  return displayTime(SUMMIT_DAY_BLOCKS.find((b) => b.id === 'keynote')?.start ?? '');
+}
+
+/**
+ * Tracks and required parts together, in time order. `tracks` is already in
+ * order; a part goes before a track at the same time, and before tracks with
+ * no time yet.
+ */
+export function withRequired<T extends { time: string }, P extends { time: string }>(tracks: T[], parts: P[]): (T | P)[] {
+  const out: (T | P)[] = [...tracks];
+  for (const part of parts) {
+    const at = out.findIndex((x) => !(toMinutes(x.time) < toMinutes(part.time)));
+    out.splice(at === -1 ? out.length : at, 0, part);
+  }
+  return out;
 }
 
 /** A track's start and end in minutes after midnight, or null without a time. */

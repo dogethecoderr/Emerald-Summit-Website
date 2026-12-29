@@ -10,6 +10,8 @@ import LandingFooter from '../components/LandingFooter';
 import { ArrowRight } from '@/components/icons';
 import { KEYNOTE, KEYNOTE_PATH, KEYNOTE_STORY, KEYNOTE_WORK } from '../models/keynote';
 import { SUMMIT_DATE_LABEL, VENUE } from '../models/summitFacts';
+import { keynoteTime } from '../models/summitDay';
+import { useSummitContent } from '../services/summitContent';
 import { usePageMeta } from '../lib/pageMeta';
 import { reducedMotion } from '../components/verse/useCircleReveal';
 import type { BridgeScene } from '../landing/bridgeScene';
@@ -66,6 +68,9 @@ function BridgeBackdrop() {
 }
 
 export default function KeynotePage() {
+  useSummitContent();
+  const time = keynoteTime().replace(' ', '\u00a0');
+  const when = time ? `${SUMMIT_DATE_LABEL}, ${time}` : SUMMIT_DATE_LABEL;
   usePageMeta({
     title: `${KEYNOTE.name}, Keynote Speaker — Emerald Summit 2027`,
     description: `${KEYNOTE.name}, 2015 NBA champion, philanthropist and mentor, opens Emerald Summit on ${SUMMIT_DATE_LABEL} at ${VENUE}. Free to attend.`,
@@ -100,7 +105,7 @@ export default function KeynotePage() {
                 ))}
               </ul>
               <p className="kn-hero__when">
-                {SUMMIT_DATE_LABEL}, {KEYNOTE.time}
+                {when}
                 <br />
                 {VENUE}
               </p>
@@ -164,7 +169,7 @@ export default function KeynotePage() {
                 <div>
                   <dt>When</dt>
                   <dd>
-                    {SUMMIT_DATE_LABEL}, {KEYNOTE.time}
+                    {when}
                   </dd>
                 </div>
                 <div>
