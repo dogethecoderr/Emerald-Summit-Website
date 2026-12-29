@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { dayBlockFromRow, replaceDayBlocks, SUMMIT_DAY_BLOCKS } from '../dayBlocks';
-import { axisLabel, keynoteTime, layoutLanes, requiredParts, trackSpan, withRequired } from '../summitDay';
+import { axisLabel, keynoteTime, layoutLanes, requiredParts, summitHours, trackSpan, withRequired } from '../summitDay';
 
 describe('trackSpan', () => {
   it('reads the database start and end', () => {
@@ -63,6 +63,15 @@ describe('the shared parts of the day', () => {
     replaceDayBlocks([]);
     expect(keynoteTime()).toBe('');
     expect(requiredParts()).toEqual([]);
+    expect(summitHours()).toBeNull();
+  });
+  it('set the hours: the start of check-in to the end of the last part', () => {
+    expect(summitHours()).toEqual({
+      start: '8:30 AM', end: '4:30 PM', label: '8:30 AM to 4:30 PM',
+      startsAt: '2027-01-23T08:30:00-08:00', endsAt: '2027-01-23T16:30:00-08:00',
+    });
+    replaceDayBlocks(sample.map((b) => (b.id === 'closing' ? { ...b, end: '17:00' } : b)));
+    expect(summitHours()?.label).toBe('8:30 AM to 5:00 PM');
   });
   it('sit in time order among the tracks, before ones with no time', () => {
     const at = (...times: string[]) => withRequired(times.map((time) => ({ time })), [{ time: '9:30 AM' }]).map((x) => x.time);

@@ -15,13 +15,16 @@ import PastSummitsPreview from '../landing/PastSummitsPreview';
 import HairlineFigure from '../landing/HairlineFigure';
 import { APP_PATH } from '../models/app';
 import { SIGN_IN_ROLES } from '../models/roles';
-import { DAY_PARTS, type DayPart } from '../landing/dayParts';
+import { dayParts, type DayPart } from '../landing/dayParts';
 import SunArc from '../landing/SunArc';
 import { Mail } from '@/components/icons';
 import { useIsTouchScreen } from '../lib/device';
 import '../landing/landing.css';
 import { PAST_SUMMITS_PATH } from '../models/pastSummits';
-import { SUMMIT_ABOUT, SUMMIT_DATE_LABEL, SUMMIT_HOURS, VENUE } from '../models/summitFacts';
+import { SUMMIT_ABOUT, SUMMIT_DATE_LABEL, VENUE } from '../models/summitFacts';
+import { summitHours } from '../models/summitDay';
+import { useSummitContent } from '../services/summitContent';
+import { SUMMIT_DATE } from '../services/summitStatus';
 import LineupPreview from '../landing/LineupPreview';
 import { jumpToSection, type JumpState } from '../landing/shortLinks';
 import LandingDisciplines from '../landing/LandingDisciplines';
@@ -95,9 +98,14 @@ export default function WelcomePage() {
   const reduceMotion = useReducedMotion();
   const touch = useIsTouchScreen();
 
+  // The hours come with the tracks, a moment after the page.
+  useSummitContent();
+  const hours = summitHours();
+  const parts = dayParts();
+
   usePageMeta({
     title: 'Emerald Summit 2027 | Emerald High School, Dublin CA',
-    description: `${SUMMIT_ABOUT} ${SUMMIT_DATE_LABEL}, ${SUMMIT_HOURS}, ${VENUE}. Free to attend.`,
+    description: `${SUMMIT_ABOUT} ${[SUMMIT_DATE_LABEL, hours?.label, VENUE].filter(Boolean).join(', ')}. Free to attend.`,
     path: '/',
   });
   useJsonLd([
@@ -108,8 +116,8 @@ export default function WelcomePage() {
       description: SUMMIT_ABOUT,
       url: 'https://emerald-summit.vercel.app/',
       image: SHARE_IMAGE,
-      startDate: '2027-01-23T09:00:00-08:00',
-      endDate: '2027-01-23T17:00:00-08:00',
+      startDate: hours?.startsAt ?? SUMMIT_DATE,
+      endDate: hours?.endsAt ?? SUMMIT_DATE,
       eventStatus: 'https://schema.org/EventScheduled',
       eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
       location: {
@@ -413,7 +421,7 @@ export default function WelcomePage() {
             <motion.div className="lp-hero__aside" variants={rise}>
               <p className="lp-hero__when">
                 <span>{SUMMIT_DATE_LABEL}</span>
-                <span>{SUMMIT_HOURS}</span>
+                {hours && <span>{hours.label}</span>}
                 <span>{VENUE}</span>
               </p>
               <div className="lp-hero__actions">
@@ -480,21 +488,21 @@ export default function WelcomePage() {
                 label="The Summit day as a stepped mountain of six terraces, check-in at the peak down to the landing at the base, with Emerald High's flag on top"
                 className="lp-hairline lp-hairline--summit"
                 onPick={setPart}
-                steps={DAY_PARTS.length}
+                steps={parts.length}
               />
               <figcaption className="lp-day__hint">
                 {touch ? 'Tap' : 'Hover over'} a terrace to see that part of the day.
               </figcaption>
             </figure>
-            <DayPanel part={DAY_PARTS[part]} index={part} />
+            <DayPanel part={parts[part]} index={part} total={parts.length} />
           </div>
           {/* All six parts of the day, for crawlers and pre-rendering: the
               panel above only ever shows the one the figure has out. */}
           <div className="sr-only">
-            {DAY_PARTS.map((p, i) => (
+            {parts.map((p, i) => (
               <div key={p.name}>
                 <h3>
-                  {i + 1} of {DAY_PARTS.length}: {p.name}
+                  {i + 1} of {parts.length}: {p.name}
                 </h3>
                 <ul>
                   {p.points.map((pt) => (
@@ -577,7 +585,7 @@ export default function WelcomePage() {
 }
 
 /** The part of the day the Summit figure has out: its photograph, name and the facts about it. */
-function DayPanel({ part, index }: { part: DayPart; index: number }) {
+function DayPanel({ part, index, total }: { part: DayPart; index: number; total: number }) {
   return (
     <div className="lp-day__panel" aria-live="polite">
       {part.photo ? (
@@ -594,7 +602,7 @@ function DayPanel({ part, index }: { part: DayPart; index: number }) {
         </figure>
       ) : null}
       <p className="lp-day__step num">
-        {index + 1} of {DAY_PARTS.length}
+        {index + 1} of {total}
       </p>
       <h3 className="lp-day__name">{part.name}</h3>
       <ul className="lp-day__points">

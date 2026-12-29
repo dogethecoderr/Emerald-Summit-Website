@@ -16,7 +16,7 @@ export const LOADING_FACTS: readonly string[] = [
   'VentureVerse has an Entrepreneurship Shark Tank track.',
   'The Summit is an initiative of the Emerald Academic Foundation (EAF)',
   'The Summit’s app was 100% built by Emerald High School students.',
-  'The Summit runs from 9 AM to 5 PM, all on one campus: Emerald High.',
+  'The whole Summit happens on one campus: Emerald High.',
 ];
 
 /** A random starting fact, so a reload does not always open on the same one. */

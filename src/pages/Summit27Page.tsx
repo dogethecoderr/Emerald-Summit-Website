@@ -13,7 +13,9 @@ import SponsorTiers from '../components/SponsorTiers';
 import ExpertsDirectory, { EXPERTS_INTRO } from '../components/ExpertsDirectory';
 import TeamDirectory from '../components/TeamDirectory';
 import { useRequireProfile } from '../hooks/useRequireProfile';
-import { SUMMIT_DATE_LABEL, SUMMIT_HOURS, VENUE } from '../models/summitFacts';
+import { SUMMIT_DATE_LABEL, VENUE } from '../models/summitFacts';
+import { summitHours } from '../models/summitDay';
+import { useSummitContent } from '../services/summitContent';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 
@@ -33,6 +35,7 @@ const HEADING = "Summit '27";
  * in (`ROLL_ATTR`, Summit27Intro.tsx); otherwise it's plain text.
  */
 function Summit27Heading() {
+  useSummitContent();
   return (
     <header className="mb-6">
       <h1 aria-label={HEADING} className="font-display text-4xl font-bold text-foreground md:text-5xl">
@@ -45,7 +48,7 @@ function Summit27Heading() {
         </span>
       </h1>
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground md:text-[15px]">
-        {SUMMIT_DATE_LABEL} · {SUMMIT_HOURS} · {VENUE}
+        {[SUMMIT_DATE_LABEL, summitHours()?.label, VENUE].filter(Boolean).join(' · ')}
       </p>
     </header>
   );

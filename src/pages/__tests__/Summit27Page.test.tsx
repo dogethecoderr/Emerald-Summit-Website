@@ -116,7 +116,7 @@ describe("Summit '27 page", () => {
   test('subtabs (keynote, sponsors, experts, team) switch, with Donate on each', async () => {
     renderAt('/summit-27/keynote');
     expect(screen.getByText(/keynote speaker will be announced soon/)).toBeInTheDocument();
-    expect(screen.getByText('Saturday, January 23, 2027 · 9 AM to 5 PM · Emerald High School, Dublin, CA')).toBeInTheDocument();
+    expect(screen.getByText('Saturday, January 23, 2027 · 8:30 AM to 4:30 PM · Emerald High School, Dublin, CA')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Donate/ })).toBeInTheDocument();
 
     const tabs = screen.getByRole('navigation', { name: "Summit '27" });

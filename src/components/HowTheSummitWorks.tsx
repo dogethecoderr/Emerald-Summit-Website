@@ -15,6 +15,8 @@ import { useTheme } from '../context/ThemeContext';
 import { USER_DISCIPLINES } from '../models/disciplines';
 import { HOW_IT_WORKS_TITLE, howExample, howSteps, type HowAudience, type HowExample } from '../models/howItWorks';
 import { MOCK_SESSIONS } from '../models/sessions';
+import { summitHours } from '../models/summitDay';
+import { useSummitContent } from '../services/summitContent';
 import { rgba, vibeFor } from '../models/verseVibes';
 
 export default function HowTheSummitWorks({
@@ -159,17 +161,19 @@ function TracksPicture({ example, joins }: { example: HowExample; joins: boolean
   );
 }
 
-/** The day from 9 to 5, with the ticked tracks and one from another discipline on it. */
+/** The day from its first hour to its last, with the ticked tracks and one from another discipline on it. */
 function SchedulePicture({ example }: { example: HowExample }) {
   const { theme } = useTheme();
+  useSummitContent();
+  const hours = summitHours();
   const blocks = example.day.length > 0
     ? example.day.map((s) => ({ key: s.id, title: s.title, track: s.track }))
     : USER_DISCIPLINES.slice(0, 3).map((d) => ({ key: d.name, title: undefined, track: d.name }));
   return (
     <div className="flex h-full gap-2 lg:gap-3">
       <div className="hidden shrink-0 flex-col justify-between text-[11px] font-semibold text-muted-foreground lg:flex">
-        <span>9 AM</span>
-        <span>5 PM</span>
+        <span>{hours?.start}</span>
+        <span>{hours?.end}</span>
       </div>
       <div className="w-0.5 shrink-0 rounded-full bg-border" />
       <div className="flex min-w-0 flex-1 flex-col justify-between gap-1.5 lg:gap-2">

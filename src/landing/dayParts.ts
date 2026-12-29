@@ -1,3 +1,4 @@
+import { summitHours } from '../models/summitDay';
 import { FORMAT_NOTES } from '../models/tracks';
 
 /**
@@ -14,55 +15,59 @@ export interface DayPart {
   photo?: { n: number; alt: string };
 }
 
-export const DAY_PARTS: DayPart[] = [
-  {
-    name: 'Check-in',
-    points: [
-      'One tap at the front desk',
-      'Your pass lives in the Emerald Summit app',
-      'The day runs 9 AM to 5 PM',
-    ],
-    photo: { n: 1, alt: 'The lit EHS letters at the Emerald High entrance' },
-  },
-  {
-    name: 'Opening keynote',
-    points: [
-      'The whole Summit together before the tracks begin',
-      'Last year’s keynote speaker was Dr. Bernard Kress',
-    ],
-    pending: 'This year’s speaker to be announced',
-    photo: { n: 8, alt: 'A speaker addresses the Summit from the gym floor' },
-  },
-  {
-    name: 'Workshops',
-    points: [
-      FORMAT_NOTES.Workshop,
-      'Come on your own or with a team',
-      'No technical background needed',
-    ],
-    photo: { n: 10, alt: 'Students gather around a robot they built' },
-  },
-  {
-    name: 'Presentations and exhibits',
-    points: [
-      FORMAT_NOTES.Presentation,
-      FORMAT_NOTES.Exhibit,
-      '30+ visiting experts give feedback',
-    ],
-    photo: { n: 19, alt: 'Two students show their project to a visiting expert' },
-  },
-  {
-    name: 'Lunch',
-    points: [],
-    pending: 'Time and menu to be announced',
-  },
-  {
-    name: 'Landing',
-    points: [
-      'Everyone back together in the gym',
-      'Take home the feedback from your tracks',
-      'The day wraps by 5 PM',
-    ],
-    photo: { n: 26, alt: 'Students and families fill the gym bleachers' },
-  },
-];
+/** Built when it's shown, because the hours come from the database; a line about them waits until they load. */
+export function dayParts(): DayPart[] {
+  const hours = summitHours();
+  return [
+    {
+      name: 'Check-in',
+      points: [
+        'One tap at the front desk',
+        'Your pass lives in the Emerald Summit app',
+        ...(hours ? [`The day runs ${hours.label}`] : []),
+      ],
+      photo: { n: 1, alt: 'The lit EHS letters at the Emerald High entrance' },
+    },
+    {
+      name: 'Opening keynote',
+      points: [
+        'The whole Summit together before the tracks begin',
+        'Last year’s keynote speaker was Dr. Bernard Kress',
+      ],
+      pending: 'This year’s speaker to be announced',
+      photo: { n: 8, alt: 'A speaker addresses the Summit from the gym floor' },
+    },
+    {
+      name: 'Workshops',
+      points: [
+        FORMAT_NOTES.Workshop,
+        'Come on your own or with a team',
+        'No technical background needed',
+      ],
+      photo: { n: 10, alt: 'Students gather around a robot they built' },
+    },
+    {
+      name: 'Presentations and exhibits',
+      points: [
+        FORMAT_NOTES.Presentation,
+        FORMAT_NOTES.Exhibit,
+        '30+ visiting experts give feedback',
+      ],
+      photo: { n: 19, alt: 'Two students show their project to a visiting expert' },
+    },
+    {
+      name: 'Lunch',
+      points: [],
+      pending: 'Time and menu to be announced',
+    },
+    {
+      name: 'Landing',
+      points: [
+        'Everyone back together in the gym',
+        'Take home the feedback from your tracks',
+        ...(hours ? [`The day wraps by ${hours.end}`] : []),
+      ],
+      photo: { n: 26, alt: 'Students and families fill the gym bleachers' },
+    },
+  ];
+}

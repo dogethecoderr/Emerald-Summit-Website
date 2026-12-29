@@ -1,6 +1,7 @@
 // The Summit day on screen: the shared parts of the day (dayBlocks.ts, from the
 // database) as people see them, and the calendar's layout.
 import { displayTime, toMinutes } from '../services/summitContent';
+import { SUMMIT_DATE } from '../services/summitStatus';
 import { SUMMIT_DAY_BLOCKS } from './dayBlocks';
 
 /** A shared part of the day as it reads on a person's own day. */
@@ -37,6 +38,31 @@ export function requiredParts(): DayPart[] {
 /** The keynote's start, "9:30 AM", or '' until the database answers. */
 export function keynoteTime(): string {
   return displayTime(SUMMIT_DAY_BLOCKS.find((b) => b.id === 'keynote')?.start ?? '');
+}
+
+export interface SummitHours {
+  /** "8:30 AM", when the first part of the day (check-in) starts. */
+  start: string;
+  /** "4:30 PM", when the last part of the day (closing) ends. */
+  end: string;
+  /** "8:30 AM to 4:30 PM". */
+  label: string;
+  /** The same two as moments in Dublin's time, with the offset, wherever the visitor is. */
+  startsAt: string;
+  endsAt: string;
+}
+
+/** The Summit's hours, wherever the site states them. Null until the database answers, so nothing states a wrong one. */
+export function summitHours(): SummitHours | null {
+  // "HH:mm" sorts as text.
+  const from = SUMMIT_DAY_BLOCKS.map((b) => b.start).sort()[0];
+  const to = SUMMIT_DAY_BLOCKS.map((b) => b.end).sort().pop();
+  if (!from || !to) return null;
+  const start = displayTime(from);
+  const end = displayTime(to);
+  // January, so Pacific Standard Time.
+  const moment = (time: string) => `${SUMMIT_DATE}T${time}:00-08:00`;
+  return { start, end, label: `${start} to ${end}`, startsAt: moment(from), endsAt: moment(to) };
 }
 
 /**
