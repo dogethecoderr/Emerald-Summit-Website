@@ -1,5 +1,7 @@
 // This year's keynote speaker, for the private keynote page only. Every fact here
-// is from the Summit's own flyer (public/keynote/flyer.jpg).
+// is from the Summit's own flyer (public/keynote/flyer.jpg). He was 15 when he first
+// touched a basketball: his TEDx talk says so, and it fits the dates (born October 1989,
+// first team by summer 2005). His own website says 16.
 //
 // The speaker is not announced yet, so the page is not linked from anywhere: the
 // landing page, the Lineup page and the portal's Keynote tab still say the speaker
@@ -19,12 +21,12 @@ export const KEYNOTE = {
 
 /** His story in order, one stop per stretch of the bridge. */
 export const KEYNOTE_STORY: { mark: string; title: string; text: string; photos?: { src: string; alt: string }[] }[] = [
-  { mark: 'Age 16', title: 'A first basketball', text: 'Festus picked up a basketball for the first time at 16.' },
+  { mark: 'Age 15', title: 'A first basketball', text: 'Festus picked up a basketball for the first time at 15.' },
   { mark: 'Vanderbilt', title: 'Nigeria to the NBA', text: 'The game took him from Nigeria to Vanderbilt, and from Vanderbilt to the NBA.', photos: [{ src: '/keynote/dunk.jpg', alt: 'Festus Ezeli hanging from the rim after a dunk' }] },
   {
     mark: '2015',
     title: 'NBA champion',
-    text: 'Nine years after that first basketball, he won a championship with the Golden State Warriors.',
+    text: 'Ten years after that first basketball, he won a championship with the Golden State Warriors.',
     photos: [
       { src: '/keynote/champions.jpg', alt: 'The Warriors celebrating with the 2015 championship trophy' },
       { src: '/keynote/bench.jpg', alt: 'Festus Ezeli and Steph Curry laughing on the bench' },
