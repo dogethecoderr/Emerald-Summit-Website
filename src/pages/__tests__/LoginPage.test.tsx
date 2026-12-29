@@ -72,6 +72,14 @@ test.each(['/login', '/login/expert', '/login/admin'])('%s asks only how to sign
   expect(screen.queryByAltText('Archie')).toBeNull();
 });
 
+test('the logos open the Summit front page and the EAF website', async () => {
+  const user = userEvent.setup();
+  open();
+  expect(screen.getByRole('link', { name: /Emerald Academic Foundation/ })).toHaveAttribute('href', 'https://www.ehsacademics.org/home');
+  await user.click(screen.getByRole('link', { name: /Emerald Summit/ }));
+  expect(screen.getByText('Landing page')).toBeInTheDocument();
+});
+
 test('an emailed code signs in and goes on to Home, new account or not', async () => {
   const user = userEvent.setup();
   open();

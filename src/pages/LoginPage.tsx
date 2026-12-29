@@ -15,7 +15,7 @@ import { AUTH_BUTTON_GO } from '../components/authButton';
 import BackButton from '../components/BackButton';
 import BrandMark from '../components/BrandMark';
 import ChangeRolePanel from '../components/ChangeRolePanel';
-import EafLogo from '../components/EafLogo';
+import EafLogo, { EAF_HOME_URL } from '../components/EafLogo';
 import GoogleSignInButton from '../components/GoogleSignInButton';
 import SummitLogo from '../components/SummitLogo';
 import ThemeToggle from '../components/ThemeToggle';
@@ -39,15 +39,20 @@ import {
 /** `password` is for test accounts, which type a shared password instead of a code. */
 type Step = 'choose' | 'code' | 'password';
 
+const LOGO_LINK = 'rounded-full outline-none transition-transform duration-200 hover:scale-105 focus-visible:ring-2 focus-visible:ring-emerald focus-visible:ring-offset-4 focus-visible:ring-offset-background motion-reduce:transition-none';
 const INPUT = 'h-14 rounded-[16px] border-2 bg-card text-lg';
 const QUIET = 'mx-auto block py-1.5 text-sm font-semibold text-muted-foreground underline-offset-4 hover:text-foreground hover:underline disabled:opacity-60';
 
-/** The Summit's logo and the foundation's, side by side. */
+/** The Summit's logo and the foundation's, side by side, each opening its own homepage (not /home: signed out, that is this page). */
 function LoginLogos({ className = '' }: { className?: string }) {
   return (
     <div className={`flex items-center justify-center gap-5 ${className}`}>
-      <SummitLogo className="h-24 w-24 sm:h-28 sm:w-28" />
-      <span className="h-24 w-24 overflow-hidden rounded-full bg-white p-1 sm:h-28 sm:w-28"><EafLogo alt="Emerald Academic Foundation" /></span>
+      <Link to="/" aria-label="Emerald Summit, back to home" className={LOGO_LINK}>
+        <SummitLogo className="h-24 w-24 sm:h-28 sm:w-28" />
+      </Link>
+      <a href={EAF_HOME_URL} target="_blank" rel="noopener noreferrer" aria-label="Emerald Academic Foundation (opens in a new tab)" className={LOGO_LINK}>
+        <span className="block h-24 w-24 overflow-hidden rounded-full bg-white p-1 sm:h-28 sm:w-28"><EafLogo alt="Emerald Academic Foundation" /></span>
+      </a>
     </div>
   );
 }
