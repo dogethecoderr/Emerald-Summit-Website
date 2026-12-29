@@ -5,3 +5,6 @@ export const VENUE = 'Emerald High School, Dublin, CA';
 export const SUMMIT_DATE_LABEL = 'Saturday, January 23, 2027';
 export const SUMMIT_ABOUT =
   'A day at Emerald High where students share project ideas, work on them together, and get feedback from visiting experts across six disciplines.';
+export const INSTAGRAM_URL = 'https://www.instagram.com/emeraldsummit27';
+/** The "Emerald Summit '27" playlist on EAF's channel. */
+export const YOUTUBE_URL = 'https://www.youtube.com/playlist?list=PLdU-Z1AIvpgc';

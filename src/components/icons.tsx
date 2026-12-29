@@ -116,6 +116,7 @@ import {
   Calculator,
   TrendUp,
   InstagramLogo,
+  YoutubeLogo,
   Quotes as PhQuotes,
   ChatText,
   type Icon,
@@ -248,6 +249,7 @@ export const X = plain(PhX, 'X');
 export const XCircle = duotone(PhXCircle, 'XCircle');
 export const Globe = duotone(PhGlobe, 'Globe');
 export const Instagram = duotone(InstagramLogo, 'Instagram');
+export const Youtube = duotone(YoutubeLogo, 'Youtube');
 export const Quotes = duotone(PhQuotes, 'Quotes');
 export const MessageSquare = duotone(ChatText, 'MessageSquare');
 

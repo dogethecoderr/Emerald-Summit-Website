@@ -146,10 +146,19 @@
 .lp-hero__eaf:hover .lp-hero__eaf-name { text-decoration: underline; text-underline-offset: 0.25em; }
 .lp-hero__eaf:focus-visible { outline: 2px solid var(--color-night-accent); outline-offset: 4px; border-radius: var(--radius-pill); }
 .lp-hero__seal { flex: none; width: 36px; height: 36px; padding: 1px; overflow: hidden; border-radius: 50%; background: #fff; }
+/* The socials: a small line over two links, across from EAF. */
+.lp-hero__socials { display: grid; justify-items: center; font-family: var(--font-display); }
+.lp-hero__socials p { max-width: none; font-size: var(--text-sm); color: var(--color-night-ink-2); }
+.lp-hero__socials ul { display: flex; gap: var(--space-lg); margin: 0; padding: 0; list-style: none; }
+.lp-hero__socials a { display: inline-flex; align-items: center; gap: var(--space-2xs); min-height: 44px; font-size: 1.0625rem; font-weight: 500; color: var(--color-night-ink); text-decoration: none; }
+.lp-hero__socials a:hover > span { text-decoration: underline; text-underline-offset: 0.25em; }
+.lp-hero__socials a:focus-visible { outline: 2px solid var(--color-night-accent); outline-offset: 4px; border-radius: var(--radius-pill); }
+.lp-hero__socials svg { width: 24px; height: 24px; flex: none; }
 /* Wide computers: the hero's bottom right corner, in line with the nav's edge; narrower, three buttons would run into it, so it stays under them. The inner box is static so the corner is the hero's (a flex item keeps its z-index). */
 @media (min-width: 80rem) {
   .lp-hero__inner { position: static; }
   .lp-hero__eaf { position: absolute; right: calc(max(0px, (100% - var(--container)) / 2) + var(--gutter)); bottom: var(--space-lg); }
+  .lp-hero__socials { position: absolute; left: calc(max(0px, (100% - var(--container)) / 2) + var(--gutter)); bottom: var(--space-lg); justify-items: start; }
 }
 /* Bigger once there is room for it beside the buttons. */
 @media (min-width: 75rem) {

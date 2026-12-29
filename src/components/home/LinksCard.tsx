@@ -1,10 +1,11 @@
 // Home's Links card, the app's _LinksCard: the Summit website, Instagram and
 // the contact email, each opening outside the site.
 import { ArrowRight, Globe, Instagram, Mail, type AppIcon } from '@/components/icons';
+import { INSTAGRAM_URL } from '../../models/summitFacts';
 
 export const SUMMIT_LINKS: { label: string; url: string; icon: AppIcon }[] = [
   { label: 'Summit website', url: 'https://emeraldsummit.ehsacademics.org', icon: Globe },
-  { label: 'Instagram', url: 'https://www.instagram.com/emeraldsummit27?stkn=MzRlODBiNWFlZA==', icon: Instagram },
+  { label: 'Instagram', url: INSTAGRAM_URL, icon: Instagram },
   { label: 'Contact', url: 'mailto:president@ehsacademics.org', icon: Mail },
 ];
 

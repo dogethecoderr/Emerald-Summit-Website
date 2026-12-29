@@ -17,11 +17,11 @@ import { APP_PATH } from '../models/app';
 import { SIGN_IN_ROLES } from '../models/roles';
 import { dayParts, type DayPart } from '../landing/dayParts';
 import SunArc from '../landing/SunArc';
-import { Mail } from '@/components/icons';
+import { Instagram, Mail, Youtube } from '@/components/icons';
 import { useIsTouchScreen } from '../lib/device';
 import '../landing/landing.css';
 import { PAST_SUMMITS_PATH } from '../models/pastSummits';
-import { SUMMIT_ABOUT, SUMMIT_DATE_LABEL, VENUE } from '../models/summitFacts';
+import { INSTAGRAM_URL, SUMMIT_ABOUT, SUMMIT_DATE_LABEL, VENUE, YOUTUBE_URL } from '../models/summitFacts';
 import { summitHours } from '../models/summitDay';
 import { useSummitContent } from '../services/summitContent';
 import { SUMMIT_DATE } from '../services/summitStatus';
@@ -37,6 +37,11 @@ const ABOUT_STATS = [
   { value: '6', label: 'Disciplines', note: 'TechVerse to CivicVerse' },
   { value: '20+', label: 'Tracks', note: 'From Robothon to Mock Trial' },
   { value: '30+', label: 'Visiting experts', note: 'Giving feedback and leading the talks' },
+];
+
+const SOCIALS = [
+  { label: 'Instagram', url: INSTAGRAM_URL, icon: Instagram },
+  { label: 'YouTube', url: YOUTUBE_URL, icon: Youtube },
 ];
 
 /** The five roles anyone can sign in as, in the order the badges hang. */
@@ -443,6 +448,21 @@ export default function WelcomePage() {
               <span className="lp-hero__eaf-name">Emerald Academic Foundation</span>
               <span className="sr-only"> (opens in a new tab)</span>
             </motion.a>
+
+            {/* Across from EAF, bottom left on computers; under it on smaller screens. */}
+            <motion.div className="lp-hero__socials" variants={rise}>
+              <p id="hero-socials">Check out our socials</p>
+              <ul aria-labelledby="hero-socials">
+                {SOCIALS.map(({ label, url, icon: Icon }) => (
+                  <li key={label}>
+                    <a href={url} target="_blank" rel="noopener noreferrer">
+                      <Icon aria-hidden /> <span>{label}</span>
+                      <span className="sr-only"> (opens in a new tab)</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </motion.div>
           </motion.div>
         </section>
 
