@@ -13,7 +13,7 @@ import { lazyPage } from './lib/staleBuild';
 // for pages most visitors never open.
 import WelcomePage from './pages/WelcomePage';
 import { APP_PATH } from './models/app';
-import { KEYNOTE_PATH } from './models/keynote';
+import { KEYNOTE_OLD_PATH, KEYNOTE_PATH } from './models/keynote';
 import { LINEUP_PATHS } from './models/lineup';
 import { PAST_SUMMITS_PATH } from './models/pastSummits';
 import { PRIVACY_PATH } from './models/privacy';
@@ -66,11 +66,10 @@ export default function App() {
       <PageRouteBoundary>
         <Routes>
           <Route path="/" element={<WelcomePage />} />
-          <Route path={LINEUP_PATHS.keynote} element={<LineupPage page="keynote" />} />
           <Route path={LINEUP_PATHS.sponsors} element={<LineupPage page="sponsors" />} />
           <Route path={LINEUP_PATHS.team} element={<LineupPage page="team" />} />
-          {/* Unlisted until the speaker is announced: nothing links here (src/models/keynote.ts). */}
           <Route path={KEYNOTE_PATH} element={<KeynotePage />} />
+          <Route path={KEYNOTE_OLD_PATH} element={<Navigate to={KEYNOTE_PATH} replace />} />
           <Route path={PAST_SUMMITS_PATH} element={<PastSummitsPage />} />
           <Route path={APP_PATH} element={<AppPage />} />
           {/* A draft until EAF approves it (src/models/privacy.ts). */}

@@ -1,5 +1,4 @@
-// The private keynote page (KEYNOTE_PATH, unlisted until the speaker is announced;
-// see src/models/keynote.ts): this year's speaker over a 3D Golden Gate
+// The keynote page (public since Dec 30, 2026): this year's speaker over a 3D Golden Gate
 // Bridge (src/landing/bridgeScene.ts) that the page's scroll crosses.
 // Words and facts are in src/models/keynote.ts. The sky follows the theme button
 // and the clock (src/landing/skyTime.ts); the page's own panels stay navy.
@@ -76,14 +75,6 @@ export default function KeynotePage() {
     description: `${KEYNOTE.name}, 2015 NBA champion, philanthropist and mentor, opens Emerald Summit on ${SUMMIT_DATE_LABEL} at ${VENUE}. Free to attend.`,
     path: KEYNOTE_PATH,
   });
-  // Unlisted: ask search engines not to index or follow it, and take the tag away on leaving.
-  useEffect(() => {
-    const tag = document.createElement('meta');
-    tag.name = 'robots';
-    tag.content = 'noindex, nofollow';
-    document.head.appendChild(tag);
-    return () => tag.remove();
-  }, []);
 
   return (
     <div className="lp lp-page lp-night kn">

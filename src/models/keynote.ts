@@ -1,13 +1,10 @@
-// This year's keynote speaker, for the private keynote page only. Every fact here
+// This year's keynote speaker, for the keynote page and the speaker card. Every fact here
 // is from the Summit's own flyer (public/keynote/flyer.jpg). He was 15 when he first
 // touched a basketball: his TEDx talk says so, and it fits the dates (born October 1989,
 // first team by summer 2005). His own website says 16.
-//
-// The speaker is not announced yet, so the page is not linked from anywhere: the
-// landing page, the Lineup page and the portal's Keynote tab still say the speaker
-// will be announced soon. Only people sent this address can open it. It is not
-// prerendered, not in the sitemap and asks search engines not to index it.
-export const KEYNOTE_PATH = '/keynote-l3tcqcceuydy';
+export const KEYNOTE_PATH = '/keynote';
+/** Where the page was until it went public on Dec 30, 2026; people were sent this address, so it still opens it. */
+export const KEYNOTE_OLD_PATH = '/keynote-l3tcqcceuydy';
 
 export const KEYNOTE = {
   name: 'Festus Ezeli',

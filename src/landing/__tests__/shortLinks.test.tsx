@@ -18,9 +18,11 @@ function Where({ page }: { page: string }) {
   return <p>{JSON.stringify({ page, search, state })}</p>;
 }
 vi.mock('../../pages/WelcomePage', () => ({ default: () => <Where page="landing" /> }));
+vi.mock('../../pages/KeynotePage', () => ({ default: () => <Where page="keynote" /> }));
 vi.mock('../../pages/LineupPage', () => ({ default: ({ page }: { page: string }) => <Where page={page} /> }));
 
 import App from '../../App';
+import { KEYNOTE_OLD_PATH } from '../../models/keynote';
 import { jumpToSection } from '../shortLinks';
 
 // The first page's code loads during its test, which can pass the default second when the whole suite runs.
@@ -31,7 +33,7 @@ const at = (page: string, search: string, state: object) => screen.findByText(JS
 
 beforeEach(() => { auth.session = null; });
 
-test.each(['/keynote', '/lineup/keynote', '/keynote-and-team'])('%s opens the Keynote page', async (path) => {
+test.each(['/keynote', '/lineup/keynote', '/keynote-and-team', KEYNOTE_OLD_PATH])('%s opens the Keynote page', async (path) => {
   open(path);
   await screen.findByText(JSON.stringify({ page: 'keynote', search: '', state: null }));
 });

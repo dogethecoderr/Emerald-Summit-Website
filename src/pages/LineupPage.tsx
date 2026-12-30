@@ -1,5 +1,5 @@
-// The public Lineup pages (addresses in src/models/lineup.ts): Keynote, Sponsors
-// & Experts, and Team, reached from the landing nav's Summit '27 menu and the
+// The public Lineup pages (addresses in src/models/lineup.ts): Sponsors
+// & Experts, and Team (Keynote has its own, KeynotePage), reached from the landing nav's Summit '27 menu and the
 // landing page's previews, which scroll to their own section. Team shares its profiles with the portal, while Experts fills
 // in by itself (ExpertsDirectory). /experts lands on Experts.
 //
@@ -20,10 +20,6 @@ import '../landing/landing.css';
 import { usePageMeta, useJsonLd } from '../lib/pageMeta';
 
 const META = {
-  keynote: {
-    title: 'Keynote | Emerald Summit 2027',
-    description: 'The keynote at Emerald Summit, Jan 23, 2027 at Emerald High School, Dublin, CA. Speaker to be announced.',
-  },
   sponsors: {
     title: 'Sponsors & Experts | Emerald Summit 2027',
     description: 'The sponsors and visiting industry experts who make Emerald Summit happen, Jan 23, 2027 at Emerald High School, Dublin, CA.',
