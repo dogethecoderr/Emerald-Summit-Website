@@ -13,6 +13,8 @@ export const KEYNOTE = {
   short:
     'A 2015 NBA champion with the Golden State Warriors. When knee injuries ended his playing career, he started over, and built a life of purpose.',
   portrait: '/keynote/portrait.jpg',
+  /** His face from the portrait, for the landing hero's small circle. */
+  face: '/keynote/face.jpg',
   flyer: '/keynote/flyer.jpg',
 };
 
