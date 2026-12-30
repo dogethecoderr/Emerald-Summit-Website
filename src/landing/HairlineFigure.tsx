@@ -93,6 +93,7 @@ export default function HairlineFigure({
   onPick,
   intensity = 0.5,
   steps = 0,
+  shown,
   className,
 }: {
   name: string;
@@ -110,6 +111,8 @@ export default function HairlineFigure({
    * pointer and the one-lap tour.
    */
   steps?: number;
+  /** The part to have out, picked by the page (a hovered row). With it there is no one-lap tour. */
+  shown?: number;
   className?: string;
 }) {
   const stageRef = useRef<HTMLDivElement>(null);
@@ -117,6 +120,9 @@ export default function HairlineFigure({
   onReadRef.current = onRead;
   const onPickRef = useRef(onPick);
   onPickRef.current = onPick;
+  const shownRef = useRef(shown);
+  shownRef.current = shown;
+  const showRef = useRef<((i: number) => void) | null>(null);
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -167,6 +173,12 @@ export default function HairlineFigure({
           return;
         }
 
+        if (shownRef.current !== undefined && handle.show) {
+          showRef.current = handle.show;
+          handle.show(shownRef.current);
+          return;
+        }
+
         // One lap of the figure's own tour the first time it comes into view,
         // so the story plays once; a real pointer takes over at any moment.
         const stops = figure.tour ?? HLk.LAP;
@@ -195,10 +207,15 @@ export default function HairlineFigure({
       }
       io?.disconnect();
       playing?.stop();
+      showRef.current = null;
       handle?.destroy();
       stage.replaceChildren();
     };
   }, [name, intensity, steps]);
+
+  useEffect(() => {
+    if (shown !== undefined) showRef.current?.(shown);
+  }, [shown]);
 
   return <div ref={stageRef} className={className} role="img" aria-label={label} />;
 }
