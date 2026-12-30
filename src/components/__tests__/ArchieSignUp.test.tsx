@@ -129,12 +129,83 @@ test('a role they are not on the list for says why and stays on the question', a
   expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
 });
 
-test('a link that names a role has it ticked; Organizer shows only to someone on the list', async () => {
-  state.hint = 'expert';
+test('Organizer shows only to someone on the list', async () => {
   state.organizer = true;
   renderPage();
-  expect(screen.getByRole('radio', { name: 'Expert' })).toBeChecked();
   expect(await screen.findByRole('radio', { name: 'Organizer' })).toBeInTheDocument();
+});
+
+test('a button that names a role gives it that role and skips the role question', async () => {
+  state.hint = 'expert';
+  renderPage();
+  await waitFor(() => expect(state.changeRole).toHaveBeenCalledWith('expert'));
+  expect(await screen.findByRole('textbox', { name: 'Full name' })).toHaveValue('Maya Chen');
+  expect(screen.queryByRole('radio')).toBeNull();
+  expect(screen.getByText('Signing up as an expert')).toBeInTheDocument();
+  expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1');
+  // Used once: coming back later does not force it again.
+  expect(state.hint).toBeNull();
+});
+
+test('a participant button counts too, though every new account starts as a participant', async () => {
+  state.hint = 'participant';
+  renderPage();
+  expect(await screen.findByText('Signing up as a participant')).toBeInTheDocument();
+  expect(screen.queryByRole('radio')).toBeNull();
+});
+
+test('Switch role opens the role question with theirs ticked; the new role gets its own questions', async () => {
+  state.hint = 'expert';
+  const user = userEvent.setup();
+  renderPage();
+  await user.click(await screen.findByRole('button', { name: 'Switch role' }));
+  archieSays('How are you joining the Summit?');
+  expect(screen.getByRole('radio', { name: 'Expert' })).toBeChecked();
+  expect(screen.queryByRole('button', { name: 'Switch role' })).toBeNull();
+  await pick(user, 'participant');
+  await next(user);
+  expect(state.changeRole).toHaveBeenLastCalledWith('participant');
+  expect(screen.getByText('Signing up as a participant')).toBeInTheDocument();
+  await next(user);
+  archieSays('Hi Maya! Which school do you go to?');
+});
+
+test('Switch role, then keeping the same one, goes back to the question they were on', async () => {
+  state.hint = 'expert';
+  const user = userEvent.setup();
+  renderPage();
+  await screen.findByRole('textbox', { name: 'Full name' });
+  await next(user);
+  await user.type(screen.getByLabelText('Job title'), 'Producer');
+  await next(user);
+  await user.click(screen.getByRole('button', { name: 'Switch role' }));
+  await next(user);
+  archieSays('Where do you work?');
+});
+
+test('a button for a role they are not on the list for shows the role question and why', async () => {
+  state.hint = 'volunteer';
+  state.changeRole.mockRejectedValueOnce(new Error('Your email is not on the list of people allowed to be a volunteer.'));
+  const user = userEvent.setup();
+  renderPage();
+  expect(await screen.findByRole('alert')).toHaveTextContent('Your email is not on the list');
+  archieSays('How are you joining the Summit?');
+  expect(screen.getByRole('radio', { name: 'Volunteer' })).toBeChecked();
+  await pick(user, 'attendee');
+  await next(user);
+  expect(screen.getByText('Signing up as a spectator')).toBeInTheDocument();
+});
+
+test('halfway through sign-up, a button for another role switches to it and keeps their answers', async () => {
+  const { user, unmount } = await openAs('participant');
+  await user.clear(screen.getByRole('textbox', { name: 'Full name' }));
+  await user.type(screen.getByRole('textbox', { name: 'Full name' }), 'Jordan Lee');
+  await next(user);
+  unmount();
+  state.hint = 'expert';
+  renderPage();
+  expect(await screen.findByRole('textbox', { name: 'Full name' })).toHaveValue('Jordan Lee');
+  expect(screen.getByText('Signing up as an expert')).toBeInTheDocument();
 });
 
 test('Archie asks for the full name, filled in from Google, then greets them by first name', async () => {

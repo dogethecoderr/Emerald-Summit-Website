@@ -223,6 +223,19 @@
 @media (prefers-reduced-motion: reduce) { .lp-hero__ground { transition: none; } }
 .lp-skip { position: fixed; bottom: var(--space-xl); left: 50%; z-index: var(--z-toast); transform: translateX(-50%); }
 
+/* ───────────── Sign up for the Summit: one button per role, side by side at every width ───────────── */
+.lp-join { padding-block: var(--space-2xl); border-bottom: 1px solid var(--color-rule); text-align: center; }
+.lp-join h2 { max-width: none; margin-bottom: var(--space-lg); font-size: var(--text-title); }
+.lp-join__list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-md); max-width: 64rem; margin: 0 auto; padding: 0; list-style: none; }
+.lp-join .lp-btn { width: 100%; min-height: 64px; padding-inline: var(--space-sm); font-size: 1.125rem; }
+.lp-join .lp-btn svg { width: 24px; height: 24px; }
+/* Four across on a phone too: the icon goes above the word. */
+@media (max-width: 48rem) {
+  .lp-join { padding-block: var(--space-xl); }
+  .lp-join__list { gap: var(--space-xs); }
+  .lp-join .lp-btn { flex-direction: column; gap: 6px; min-height: 76px; padding-inline: 2px; border-radius: var(--radius-card); font-size: clamp(0.75rem, 3.5vw, 1rem); }
+}
+
 /* ───────────── What is Emerald Summit? Split, then the given figures ───────────── */
 .lp-about__text { grid-column: 1 / span 5; align-self: center; display: grid; gap: var(--space-lg); }
 .lp-about__text p { color: var(--color-ink-2); font-size: var(--text-lead); line-height: 1.5; }

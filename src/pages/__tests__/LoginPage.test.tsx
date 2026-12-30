@@ -58,13 +58,15 @@ async function typeEmail(user: ReturnType<typeof userEvent.setup>, email: string
   await user.click(screen.getByRole('button', { name: 'Continue with email' }));
 }
 
-test.each(['/login', '/login/expert', '/login/admin'])('%s asks only how to sign in: no role, no sign in or sign up, no LinkedIn', async (path) => {
+test.each(['/login', '/login/expert', '/login/admin'])('%s asks only how to sign in: no role to pick, no sign in or sign up, no LinkedIn', async (path) => {
   apple.id = 'web.id';
   open(path);
   expect(await screen.findByRole('button', { name: 'Continue with Google' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Continue with Apple' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Continue with email' })).toBeInTheDocument();
-  expect(screen.queryByText(/LinkedIn|Sign up|Participant|Expert|Organizer/)).toBeNull();
+  expect(screen.queryByText(/LinkedIn|Participant|Expert|Organizer/)).toBeNull();
+  expect(screen.queryByRole('radio')).toBeNull();
+  if (path === '/login') expect(screen.getByRole('heading', { level: 1, name: 'Welcome to the Summit' })).toBeInTheDocument();
   // The email box is right here, not on a step of its own.
   expect(screen.getByLabelText('Email')).toBeInTheDocument();
   expect(screen.getByAltText('Emerald Summit')).toBeInTheDocument();
@@ -172,6 +174,23 @@ test('a link that names a role is remembered for the first sign-up question; the
   unmount();
   open('/login');
   expect(auth.hint).toHaveBeenLastCalledWith(null);
+});
+
+test.each([
+  ['participant', 'Sign up as a participant'],
+  ['expert', 'Sign up as an expert'],
+  ['volunteer', 'Sign up as a volunteer'],
+  ['attendee', 'Sign up as a spectator'],
+])('from the %s button, the page is headed: %s', (role, heading) => {
+  open(`/login/${role}`);
+  expect(screen.getByRole('heading', { level: 1, name: heading })).toBeInTheDocument();
+});
+
+test('signed in with sign-up unfinished, a role button remembers the new role', () => {
+  auth.state = { session: {}, profile: { role: 'participant', profile_setup_complete: false }, signInError: null };
+  open('/login/volunteer');
+  expect(auth.hint).toHaveBeenLastCalledWith('volunteer');
+  expect(screen.getByText('Home page')).toBeInTheDocument();
 });
 
 test('signed in: the same role goes Home, another role offers Change role', () => {

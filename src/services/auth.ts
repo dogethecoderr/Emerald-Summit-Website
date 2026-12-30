@@ -141,8 +141,8 @@ export class SignInRefusedError extends Error {
 
 /**
  * The role behind the link someone followed to sign in (/login/expert, say).
- * Only a hint: a new account still picks its role after signing in, with this
- * one already ticked. Kept in localStorage because the redirect sign-in leaves
+ * A new account gets it without being asked (ArchieSignUp); a finished account
+ * keeps the role it has. Kept in localStorage because the redirect sign-in leaves
  * the site and comes back.
  */
 export function setRoleHint(roleName: string | null): void {

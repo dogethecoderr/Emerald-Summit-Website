@@ -14,7 +14,7 @@ import HeroCountdown from '../landing/HeroCountdown';
 import PastSummitsPreview from '../landing/PastSummitsPreview';
 import HairlineFigure from '../landing/HairlineFigure';
 import { APP_PATH } from '../models/app';
-import { SIGN_IN_ROLES } from '../models/roles';
+import { roleByName, roleWithArticle, SIGN_IN_ROLES } from '../models/roles';
 import { dayParts, type DayPart } from '../landing/dayParts';
 import SunArc from '../landing/SunArc';
 import { Instagram, Mail, Youtube } from '@/components/icons';
@@ -47,7 +47,10 @@ const SOCIALS = [
 /** The five roles anyone can sign in as, in the order the badges hang. */
 const BADGE_ROLES = SIGN_IN_ROLES;
 
-/** Where a role row leads: the sign-in page, which then has that role ticked for a new account. */
+/** The buttons right under the hero, in this order. */
+const JOIN_ROLES = ['participant', 'expert', 'volunteer', 'attendee'].map((name) => roleByName(name)!);
+
+/** Where a role leads: the sign-in page for it. A new account then has that role already and is not asked for it. */
 const signUpPath = (role: string) => `/login/${role}`;
 
 const photo = (n: number) => `/gallery/photo-${String(n).padStart(2, '0')}.jpg`;
@@ -464,6 +467,22 @@ export default function WelcomePage() {
               </ul>
             </motion.div>
           </motion.div>
+        </section>
+
+        {/* Right under the first screen: sign up as one of the four roles open to everyone. */}
+        <section id="join" className="lp-join" aria-labelledby="join-title">
+          <div className="container">
+            <h2 id="join-title">Sign up for the Summit</h2>
+            <ul className="lp-join__list">
+              {JOIN_ROLES.map(({ name, label, icon: Icon }) => (
+                <li key={name}>
+                  <Link to={signUpPath(name)} className="lp-btn" aria-label={`Sign up as ${roleWithArticle(name)}`}>
+                    <Icon aria-hidden /> {label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
         </section>
 
         {/* What is it? The answer, the owner's photograph, the four figures. */}

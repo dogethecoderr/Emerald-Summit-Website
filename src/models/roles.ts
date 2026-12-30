@@ -90,6 +90,12 @@ export function roleByName(name: string | undefined): RoleInfo | undefined {
   return USER_ROLES.find((r) => r.name === name);
 }
 
+/** A role in a sentence: "a participant", "an expert". */
+export function roleWithArticle(roleName: string): string {
+  const label = (roleByName(roleName)?.label ?? roleName).toLowerCase();
+  return `${/^[aeiou]/.test(label) ? 'an' : 'a'} ${label}`;
+}
+
 export const SUPPORT_EMAIL = 'support@ehsacademics.org';
 
 /** When the allowlist could not be read (offline, server error): not a refusal. */
@@ -98,9 +104,7 @@ export const ALLOWLIST_CHECK_FAILED_MESSAGE =
 
 /** The message for a role the sheets or the database refused: what to do next. */
 export function notEligibleMessage(roleName: string): string {
-  const label = (roleByName(roleName)?.label ?? roleName).toLowerCase();
-  const article = /^[aeiou]/.test(label) ? 'an' : 'a';
-  return `Your email is not on the list of people allowed to be ${article} ${label}. Please email ${SUPPORT_EMAIL}.`;
+  return `Your email is not on the list of people allowed to be ${roleWithArticle(roleName)}. Please email ${SUPPORT_EMAIL}.`;
 }
 
 /** Whether this is an address Apple made to hide the person's real one. */

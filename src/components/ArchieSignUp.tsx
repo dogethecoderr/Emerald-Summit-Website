@@ -3,7 +3,10 @@
 // with a back arrow, Archie hopping in with the question typing itself out in
 // a speech bubble, one answer, and a big Continue. Optional questions can be
 // skipped. The first question is how they are joining (their role, saved on
-// Continue, since it decides the rest). Then the full name, filled in from
+// Continue, since it decides the rest). Someone who came from a button or link
+// that names a role gets that role and starts on the next question instead.
+// Every later question says the role, with Switch role beside it, which goes
+// back to the first one. Then the full name, filled in from
 // Google or Apple; the next one greets them by first name. An expert ends with
 // a headshot, their own photo or the one from LinkedIn.
 //
@@ -13,6 +16,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ChevronLeft, Info } from '@/components/icons';
 import { Input } from '@/components/ui/input';
+import { roleByName, roleWithArticle } from '../models/roles';
 import { cn } from '@/lib/utils';
 import ArchieSays from './ArchieSays';
 import { AUTH_BUTTON_GO } from './authButton';
@@ -81,6 +85,7 @@ export default function ArchieSignUp({
   fields: roleFields,
   askPhoto,
   initialRole,
+  presetRole,
   showOrganizer,
   onPickRole,
   initialName,
@@ -94,6 +99,8 @@ export default function ArchieSignUp({
   askPhoto: boolean;
   /** The role already ticked in the first question, or null for none. */
   initialRole: string | null;
+  /** The role named by the button or link they came from: saved for them, without asking. */
+  presetRole: string | null;
   /** Their email is on the organizer list, so Organizer is a choice too. */
   showOrganizer: boolean;
   /** Saves the role; throws with the reason when they can't have it. */
@@ -107,7 +114,7 @@ export default function ArchieSignUp({
   const [saved] = useState(() => readSaved(userId));
   // A blank name kept from an earlier visit (say, after an emailed code) must
   // not hide the one Google or LinkedIn gives now.
-  const [picked, setPicked] = useState<string | null>(saved?.picked ?? initialRole);
+  const [picked, setPicked] = useState<string | null>(presetRole ?? saved?.picked ?? initialRole);
   const [name, setName] = useState(() => (saved?.name ?? '').trim() || initialName);
   const [answers, setAnswers] = useState<Record<string, string>>(saved?.answers ?? initialAnswers);
   // An 8th grader is also asked for a parent's details, right after the grade.
@@ -118,6 +125,10 @@ export default function ArchieSignUp({
   const [busy, setBusy] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [presetting, setPresetting] = useState(presetRole != null);
+  const presetStarted = useRef(false);
+  /** Where Switch role was pressed: keeping the same role goes back there. */
+  const [resumeAt, setResumeAt] = useState<number | null>(null);
   const answerRef = useRef<HTMLDivElement>(null);
 
   const step = steps[index];
@@ -156,6 +167,22 @@ export default function ArchieSignUp({
     setIndex(to);
   };
 
+  // Save the role they came with and skip its question. One they can't have
+  // leaves them on the question, with the reason.
+  useEffect(() => {
+    if (!presetRole || presetStarted.current) return;
+    presetStarted.current = true;
+    onPickRole(presetRole)
+      .then(
+        () => setIndex((i) => (saved?.picked === presetRole ? Math.max(i, 1) : 1)),
+        (e: unknown) => {
+          setIndex(0);
+          setError(e instanceof Error ? e.message : 'Could not save that. Please try again.');
+        },
+      )
+      .finally(() => setPresetting(false));
+  }, [presetRole, onPickRole, saved]);
+
   const next = async (skip = false) => {
     if (busy || photoBusy) return;
     if (skip) {
@@ -175,6 +202,9 @@ export default function ArchieSignUp({
       } finally {
         setBusy(false);
       }
+      const resume = picked === role ? resumeAt : null;
+      setResumeAt(null);
+      return go(resume ?? index + 1);
     }
     if (!last) return go(index + 1);
     setBusy(true);
@@ -200,6 +230,16 @@ export default function ArchieSignUp({
     void next();
   };
 
+  if (presetting) {
+    return (
+      <div role="status" aria-label="One moment" className="flex justify-center py-24">
+        <span className="h-8 w-8 animate-spin rounded-full border-2 border-border border-t-primary" />
+      </div>
+    );
+  }
+
+  const joining = step.kind === 'role' ? undefined : roleByName(role);
+
   return (
     <div className="mx-auto w-full max-w-[560px]">
       <style>{STEP_CSS}</style>
@@ -215,6 +255,22 @@ export default function ArchieSignUp({
         </button>
         <SignUpProgress role={role} subtype={subtype} stage="questions" question={index} grade={answers.grade} className="flex-1" />
       </div>
+      {joining && (
+        <p className="mt-2 flex flex-wrap items-center justify-center gap-x-2 text-sm text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5">
+            <joining.icon aria-hidden className="h-4 w-4" />
+            Signing up as {roleWithArticle(joining.name)}
+          </span>
+          <button
+            type="button"
+            onClick={() => { setResumeAt(index); go(0); }}
+            disabled={busy || photoBusy}
+            className="rounded-md px-1.5 py-2 font-semibold text-primary underline underline-offset-4 hover:text-foreground disabled:opacity-60"
+          >
+            Switch role
+          </button>
+        </p>
+      )}
 
       <form onSubmit={submit} noValidate className="mt-4 sm:mt-6">
         <div key={index} className={cn('archie-step', forward ? 'archie-step-in' : 'archie-step-back')}>

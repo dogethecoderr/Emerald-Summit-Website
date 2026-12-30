@@ -1,6 +1,7 @@
 // Sign-up details, matching the app's onboarding and auth gate:
 // - a new account picks its role, then gives its name and that role's
-//   questions (models/profileFields.ts). Sign-in itself never asks the role;
+//   questions (models/profileFields.ts). Sign-in itself never asks the role,
+//   but a button or link that names one (/login/expert) gives it that role;
 // - a signed-in volunteer or admin with no number, or a student volunteer or
 //   EAF ambassador with no grade, is asked for just that before going on;
 // - after Change role, the new role's questions are asked again, prefilled,
@@ -82,9 +83,8 @@ export default function ProfileSetupPage() {
   const [photoConsent, setPhotoConsent] = useState<boolean | null>(null);
   const [agreed, setAgreed] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
-  // The role question: which card is ticked, and whether to offer Organizer.
+  // The role from the button or link they came from, and whether to offer Organizer.
   const [hint] = useState(roleHint);
-  const [rolePicked, setRolePicked] = useState(false);
   const [showOrganizer, setShowOrganizer] = useState(false);
   // This visit is the account's sign-up, so it ends on Pick your tracks.
   const [signingUp, setSigningUp] = useState(false);
@@ -168,12 +168,10 @@ export default function ProfileSetupPage() {
       await refreshProfile();
     }
     setRoleHint(null);
-    setRolePicked(true);
   };
-  // What is ticked to begin with: the link they came from, or a role this
-  // account already picked. Every new account starts out as a participant in
+  // What is ticked to begin with: a role this account already picked. Every new account starts out as a participant in
   // the database, so that one doesn't count.
-  const tickedRole = hint ?? (roleName && roleName !== 'participant' ? roleName : null);
+  const tickedRole = roleName && roleName !== 'participant' ? roleName : null;
 
   const save = async () => {
     setError(null);
@@ -253,7 +251,8 @@ export default function ProfileSetupPage() {
       <AuthLayout
         fullScreen
         compact
-        hideTag={!rolePicked && roleName === 'participant'}
+        // Archie's questions say the role themselves, with Switch role beside it.
+        hideTag
         accent={role.color}
         icon={role.icon}
         eyebrow="Set up your profile"
@@ -269,6 +268,7 @@ export default function ProfileSetupPage() {
             fields={formFields(roleName, subtype)}
             askPhoto={askPhoto}
             initialRole={tickedRole}
+            presetRole={hint}
             showOrganizer={showOrganizer}
             onPickRole={pickRole}
             initialName={name}

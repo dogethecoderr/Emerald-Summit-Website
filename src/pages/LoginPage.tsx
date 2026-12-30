@@ -3,8 +3,9 @@
 // the first sign-up question (ProfileSetupPage); a finished one goes Home.
 //
 // /login/:role is the same page from a link that names a role ("sign up as an
-// expert"); a new account then finds that role already ticked. Signed in as
-// something else, it offers Change role.
+// expert"). Its heading names the role, and a new account gets that role without
+// being asked (it can switch during sign-up). Signed in as something else, it
+// offers Change role.
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -26,7 +27,7 @@ import { usePageMeta } from '../lib/pageMeta';
 import { pendingPage, pendingReturn } from '../lib/returnAfterSignUp';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { AGREEMENT_EMAILS, PRIVACY_DRAFT, PRIVACY_PATH } from '../models/privacy';
-import { SIGN_IN_ROLES } from '../models/roles';
+import { roleWithArticle, SIGN_IN_ROLES } from '../models/roles';
 import {
   isTestAccount,
   needsProfileSetup,
@@ -77,8 +78,9 @@ export default function LoginPage() {
   });
 
   const signedIn = session != null;
+  // Also for someone signed in who left sign-up unfinished and now picked another role.
   useEffect(() => {
-    if (!signedIn) setRoleHint(role?.name ?? null);
+    if (role || !signedIn) setRoleHint(role?.name ?? null);
   }, [role?.name, signedIn]);
 
   useEffect(() => {
@@ -175,7 +177,7 @@ export default function LoginPage() {
           <>
             <LoginLogos className="auth-pop" />
             <h1 className="auth-pop mt-5 text-center font-display text-[32px] font-bold leading-tight tracking-tight sm:text-4xl" style={{ animationDelay: '80ms' }}>
-              Welcome to the Summit
+              {role ? `Sign up as ${roleWithArticle(role.name)}` : 'Welcome to the Summit'}
             </h1>
             <p className="auth-pop mt-2 text-center text-[15px] text-muted-foreground" style={{ animationDelay: '130ms' }}>
               New or coming back? Pick one and you’re in.
