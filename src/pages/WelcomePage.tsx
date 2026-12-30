@@ -14,10 +14,11 @@ import HeroCountdown from '../landing/HeroCountdown';
 import PastSummitsPreview from '../landing/PastSummitsPreview';
 import HairlineFigure from '../landing/HairlineFigure';
 import { APP_PATH } from '../models/app';
+import { KEYNOTE, KEYNOTE_PATH } from '../models/keynote';
 import { SIGN_IN_ROLES } from '../models/roles';
 import { dayParts, type DayPart } from '../landing/dayParts';
 import SunArc from '../landing/SunArc';
-import { Handshake, HeartHandshake, Instagram, Mail, Youtube } from '@/components/icons';
+import { ArrowRight, Handshake, HeartHandshake, Instagram, Mail, Youtube } from '@/components/icons';
 import { EAF_VOLUNTEER_URL } from '../components/home/AboutSections';
 import { LINEUP_PATHS } from '../models/lineup';
 import { useIsTouchScreen } from '../lib/device';
@@ -440,6 +441,18 @@ export default function WelcomePage() {
                   Experience EAF
                 </Link>
               </div>
+            </motion.div>
+
+            {/* This year's keynote speaker: above EAF on computers, under the buttons on smaller screens. */}
+            <motion.div className="lp-hero__keynote-wrap" variants={rise}>
+              <Link to={KEYNOTE_PATH} className="lp-hero__keynote">
+                <img src={KEYNOTE.face} alt="" width={144} height={144} />
+                <span>
+                  <span className="lp-hero__keynote-tag">Keynote speaker</span>
+                  <strong>{KEYNOTE.name}</strong>, {KEYNOTE.roles[0]}
+                </span>
+                <ArrowRight aria-hidden />
+              </Link>
             </motion.div>
 
             {/* In the hero's bottom right corner on computers, under the buttons on smaller screens. */}

@@ -164,6 +164,8 @@
 @media (min-width: 80rem) {
   .lp-hero__inner { position: static; }
   .lp-hero__eaf { position: absolute; right: calc(max(0px, (100% - var(--container)) / 2) + var(--gutter)); bottom: var(--space-lg); }
+  /* Just above the EAF seal (44px tall). */
+  .lp-hero__keynote-wrap { position: absolute; right: calc(max(0px, (100% - var(--container)) / 2) + var(--gutter)); bottom: calc(var(--space-lg) + 44px + var(--space-sm)); }
   .lp-hero__socials { position: absolute; left: calc(max(0px, (100% - var(--container)) / 2) + var(--gutter)); bottom: var(--space-lg); align-items: flex-end; }
   .lp-hero__socials .lp-hero__playlist { width: 104px; }
 }
@@ -172,6 +174,13 @@
   .lp-hero__eaf { font-size: 1.1875rem; }
   .lp-hero__seal { width: 42px; height: 42px; }
 }
+/* This year's keynote speaker: a small pill to the keynote page. */
+.lp-hero__keynote { display: inline-flex; align-items: center; gap: var(--space-sm); max-width: 100%; padding: 6px 18px 6px 6px; border: 1px solid oklch(84% 0.145 82 / 0.5); border-radius: var(--radius-pill); background: rgb(2 12 9 / 0.55); color: var(--color-night-ink); font: 400 1rem/1.3 var(--font-display); text-align: left; text-decoration: none; transition: background-color var(--dur-short) var(--ease-out); }
+.lp-hero__keynote:hover { background: rgb(2 12 9 / 0.85); }
+.lp-hero__keynote:focus-visible { outline: 2px solid var(--color-night-accent); outline-offset: 4px; }
+.lp-hero__keynote img { width: 48px; height: 48px; flex: none; border-radius: 50%; }
+.lp-hero__keynote svg { width: 18px; height: 18px; flex: none; }
+.lp-hero__keynote-tag { display: block; color: oklch(84% 0.145 82); font-size: var(--text-sm); }
 .lp-hero__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-md); margin-top: 85px; }
 .lp-hero__actions .lp-btn { min-height: 50px; padding-inline: 30px; font-size: 1.0625rem; }
 @media (min-width: 80rem) { .lp-hero__actions { gap: var(--space-sm); } .lp-hero__actions .lp-btn { padding-inline: 22px; } }
