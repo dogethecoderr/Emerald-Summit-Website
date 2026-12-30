@@ -17,8 +17,8 @@ export function WhoIsAway({ team }: { team: ExhibitTeam }) {
         {away.map((m, i) => <li key={`${m.name}-${i}`}>{m.isMe ? 'You' : m.name}: {spansLabel(m.away)}</li>)}
       </ul>
       {team.gaps.length > 0
-        ? <GapNote>As of now, nobody on your team will be at your exhibit from {spansLabel(team.gaps)}. Decide together who can stay.</GapNote>
-        : <p>Please make sure at least one of you is at your exhibit the whole time.</p>}
+        ? <GapNote>As of now, nobody on your team will be at your exhibit from {spansLabel(team.gaps)}. Decide together who can stay: an exhibit left completely unattended will be taken down.</GapNote>
+        : <p>Please make sure at least one of you is at your exhibit the whole time. If it's left completely unattended, it will be taken down.</p>}
     </div>
   );
 }
@@ -27,7 +27,7 @@ export function WhoIsAway({ team }: { team: ExhibitTeam }) {
 export function DuringYourExhibit({ team }: { team: ExhibitTeam }) {
   return (
     <p role="note" className={BOX}>
-      This is during "{team.title}", where your team is exhibiting "{team.projectName}". Please make sure a teammate is there while you're away.
+      This is during "{team.title}", where your team is exhibiting "{team.projectName}". Please make sure a teammate is there while you're away. If your exhibit is left completely unattended, it will be taken down.
     </p>
   );
 }

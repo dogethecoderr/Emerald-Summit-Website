@@ -7,6 +7,12 @@ import type { Session } from './sessions';
 import { overlaps } from './suggested';
 import { trackSpan } from './summitDay';
 
+/** The rule every exhibit warning states. */
+const UNATTENDED = "can't be left completely unattended, or it will be taken down";
+
+/** The Summit Schedule's hover note on an exhibit, and on a fireside chat lying over one. */
+export const EXHIBIT_NOTE = `If you're exhibiting with a team, you can step away from your exhibit, but it ${UNATTENDED}.`;
+
 /** A stretch of time in minutes of the day: [570, 630] is 9:30 to 10:30 AM. */
 export type Span = [number, number];
 
@@ -154,8 +160,8 @@ export function awayWarning(adding: Session, team: ExhibitTeam, exhibit: Session
   return {
     overlap: `"${adding.title}" is${spanText(adding)}, during "${exhibit.title}", where your team is exhibiting "${team.projectName}".`,
     ask: mates.length > 0
-      ? `Someone has to be at your exhibit the whole time. Before you add this, please make sure you've agreed with ${listOf(mates)} on who will be there while you're away.`
-      : 'Someone has to be at your exhibit the whole time, so a teammate needs to be there while you\'re away.',
+      ? `Your exhibit ${UNATTENDED}. Before you add this, please make sure you've agreed with ${listOf(mates)} on who will be there while you're away.`
+      : `Your exhibit ${UNATTENDED}. A teammate needs to be there while you're away.`,
     gap: gaps.length === 0 ? null
       : mates.length > 0
         ? `As of now, nobody would be at your exhibit from ${when}. The rest of your team has other tracks then too.`
@@ -168,7 +174,7 @@ export function awayWarning(adding: Session, team: ExhibitTeam, exhibit: Session
 export function joinExhibitWarning(exhibit: Session, alongside: Session[], joining: boolean): AwayWarning {
   return {
     overlap: `${listOf(alongside.map((s) => `"${s.title}"${spanText(s)}`))} ${alongside.length === 1 ? 'is' : 'are'} already on your day, during "${exhibit.title}".`,
-    ask: 'You can keep both because you\'re exhibiting as a team, but someone has to be at your exhibit the whole time. Please make sure a teammate will be there while you\'re away.',
+    ask: `You can keep both because you're exhibiting as a team, but your exhibit ${UNATTENDED}. Please make sure a teammate will be there while you're away.`,
     gap: null,
     told: joining
       ? "If you add this, your teammates will be notified that you'll be away, and when."

@@ -14,11 +14,13 @@ import {
   trackSpan,
   type Placed,
 } from '../../models/summitDay';
+import { EXHIBIT_NOTE } from '../../models/exhibitTeams';
 import { scheduleGroups } from '../../models/trackOrder';
 import { SUMMIT_DAY_BLOCKS } from '../../models/dayBlocks';
 import { rgba, vibeFor, type VerseVibe } from '../../models/verseVibes';
 import { toMinutes, useSummitContent } from '../../services/summitContent';
 import { useSiteSwitches } from '../../services/siteSwitches';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { EASE_OUT } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 
@@ -67,7 +69,7 @@ export default function TrackCalendar({ mine }: { mine: Set<string> }) {
   const columns: Column[] = USER_DISCIPLINES.map((d) => {
     const placed = layoutGroups(scheduleGroups(d.name, sessionsFor(d.name)).map((group) => group.flatMap((s) => {
       const span = trackSpan(s);
-      return span ? [{ item: s, ...span }] : [];
+      return span ? [{ item: s, ...span, over: s.spectateOnly, under: s.teamExhibit }] : [];
     })));
     const lanes = Math.max(1, ...placed.map((p) => p.lanes));
     return { id: d.name, label: d.label, vibe: vibeFor(d.name, theme), placed, lanes };
@@ -335,21 +337,26 @@ function TrackBlock({
   // 15 minutes: one line. 30 minutes: start time and a one-line name.
   const tiny = h < 34;
   const short = h < 60;
-  return (
+  // Lying over an exhibit: solid, and in from the edges so the exhibit shows running on behind it.
+  const inset = p.onTop ? 12 : cols > 1 ? 3 : 5;
+  const block = (
     <Link
       to={`/sessions/${s.id}`}
       data-cal-rise={order}
       aria-label={`${s.title}, starts ${clockLabel(p.start)}${mine ? ', on your day' : ''}`}
-      className="group absolute z-10 flex flex-col overflow-hidden rounded-[11px] outline-none transition-[transform,box-shadow] duration-200 ease-brand-out hover:z-[12] hover:-translate-y-0.5 focus-visible:z-[12] focus-visible:ring-2 motion-reduce:transition-none"
+      className={cn(
+        'group absolute flex flex-col overflow-hidden rounded-[11px] outline-none transition-[transform,box-shadow] duration-200 ease-brand-out hover:-translate-y-0.5 focus-visible:ring-2 motion-reduce:transition-none',
+        p.onTop ? 'z-[13]' : 'z-10 hover:z-[12] focus-visible:z-[12]',
+      )}
       style={{
         top: (p.start - dayStart) * PX + 2,
         height: h,
-        left: `calc(${(p.lane / cols) * 100}% + ${cols > 1 ? 3 : 5}px)`,
-        width: `calc(${(p.span * 100) / cols}% - ${cols > 1 ? 6 : 10}px)`,
+        left: `calc(${(p.lane / cols) * 100}% + ${inset}px)`,
+        width: `calc(${(p.span * 100) / cols}% - ${inset + (cols > 1 ? 3 : 5)}px)`,
         // Three or more side by side: less padding, so names keep their size.
         padding: tiny ? '0 9px' : short ? '2px 9px' : cols > 2 ? '7px 5px 7px 7px' : '8px 10px',
         justifyContent: short ? 'center' : 'flex-start',
-        background: `linear-gradient(160deg, ${rgba(vibe.surface, 0.94)} 0%, ${rgba(vibe.surface, 0.84)} 100%)`,
+        background: p.onTop ? vibe.surface : `linear-gradient(160deg, ${rgba(vibe.surface, 0.94)} 0%, ${rgba(vibe.surface, 0.84)} 100%)`,
         border: `1px solid ${rgba(vibe.accent, 0.32)}`,
         borderLeft: `3px solid ${vibe.accent}`,
         color: vibe.text,
@@ -388,6 +395,17 @@ function TrackBlock({
         </>
       )}
     </Link>
+  );
+  if (!p.onTop && !s.teamExhibit) return block;
+  return (
+    <TooltipProvider delayDuration={200}>
+      <Tooltip>
+        <TooltipTrigger asChild>{block}</TooltipTrigger>
+        <TooltipContent className="max-w-[17rem] text-[13px] leading-snug">
+          {p.onTop && 'Exhibits stay open during this. '}{EXHIBIT_NOTE}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 }
 

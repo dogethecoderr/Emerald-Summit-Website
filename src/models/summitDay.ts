@@ -104,23 +104,32 @@ export function axisLabel(minutes: number): string {
   return m === 0 ? `${h % 12 || 12} ${h >= 12 ? 'PM' : 'AM'}` : clockLabel(minutes);
 }
 
-export interface Placed<T> {
+/** What the calendar lays out. An `over` block (a fireside chat) lies on top of `under` ones (exhibits). */
+export interface Timed<T> {
   item: T;
   start: number;
   end: number;
+  over?: boolean;
+  under?: boolean;
+}
+
+export interface Placed<T> extends Timed<T> {
   /** Side-by-side lane, and how many lanes its overlapping group needs. */
   lane: number;
   lanes: number;
   /** Lanes it covers: its own, and any to its right that are free the whole time. */
   span: number;
+  /** It covers an `under` block. */
+  onTop?: boolean;
 }
 
 /**
  * Lays one column's tracks out like a calendar day: overlapping tracks sit
  * side by side, each group as wide as it needs to be. One with free lanes to
- * its right covers them too, like a fireside chat between presentations.
+ * its right covers them too, like a fireside chat between presentations, which
+ * also lies over an exhibit running the whole time.
  */
-export function layoutLanes<T>(items: { item: T; start: number; end: number }[]): Placed<T>[] {
+export function layoutLanes<T>(items: Timed<T>[]): Placed<T>[] {
   const sorted = [...items].sort((a, b) => a.start - b.start || b.end - a.end);
   const out: Placed<T>[] = [];
   let group: Placed<T>[] = [];
@@ -131,6 +140,15 @@ export function layoutLanes<T>(items: { item: T; start: number; end: number }[])
       p.lanes = laneEnds.length;
       const taken = group.filter((o) => o.lane > p.lane && o.start < p.end && p.start < o.end).map((o) => o.lane);
       p.span = Math.min(p.lanes, ...taken) - p.lane;
+    }
+    // Only once every span is known, so the exhibit keeps to its own lane.
+    for (const p of group.filter((o) => o.over)) {
+      const inTheWay = group.filter((o) => o !== p && !o.under && o.start < p.end && p.start < o.end);
+      const first = Math.max(0, ...inTheWay.filter((o) => o.lane < p.lane).map((o) => o.lane + o.span));
+      const last = Math.min(p.lanes, ...inTheWay.filter((o) => o.lane > p.lane).map((o) => o.lane));
+      p.lane = first;
+      p.span = last - first;
+      p.onTop = group.some((o) => o.under && o.start < p.end && p.start < o.end && o.lane < last && first < o.lane + o.span);
     }
     out.push(...group);
     group = [];
@@ -156,7 +174,7 @@ export function layoutLanes<T>(items: { item: T; start: number; end: number }[])
  * Lays out a column whose tracks come in groups (TechVerse's computer science
  * and engineering): each group keeps its own lanes, side by side, all day.
  */
-export function layoutGroups<T>(groups: { item: T; start: number; end: number }[][]): Placed<T>[] {
+export function layoutGroups<T>(groups: Timed<T>[][]): Placed<T>[] {
   const placed = groups.map(layoutLanes);
   const widths = placed.map((g) => Math.max(0, ...g.map((p) => p.lanes)));
   const lanes = widths.reduce((sum, w) => sum + w, 0);

@@ -212,6 +212,7 @@ describe('exhibiting as a team', () => {
     await user.click(screen.getByRole('button', { name: 'Add to my day' }));
     const dialog = await screen.findByRole('dialog', { name: "You'll be away from your exhibit" });
     expect(dialog).toHaveTextContent('"Robot Showcase" is from 10:00 AM to 11:00 AM, during "Bio Lab", where your team is exhibiting "Solar Car".');
+    expect(dialog).toHaveTextContent("can't be left completely unattended, or it will be taken down");
     expect(dialog).toHaveTextContent("please make sure you've agreed with Ben on who will be there while you're away");
     expect(dialog).toHaveTextContent("If you add this, Ben will be notified that you'll be away, and when.");
     expect(dialog).not.toHaveTextContent('nobody would be');

@@ -54,7 +54,9 @@ describe('layoutGroups', () => {
     ['AI Playground', 825, 915],
     ['CADathon Workshop', 825, 915],
   ] as const).map(([title, start, end]) => ({ title, start, end }));
-  const out = layoutGroups(scheduleGroups('techverse', tracks).map((g) => g.map((t) => ({ item: t.title, start: t.start, end: t.end }))));
+  const out = layoutGroups(scheduleGroups('techverse', tracks).map((g) => g.map((t) => ({
+    item: t.title, start: t.start, end: t.end, over: t.title.includes('Fireside'), under: t.title.includes('Exhibits'),
+  }))));
   const at = (title: string) => {
     const p = out.find((x) => x.item === title);
     return p && [p.lane, p.span, p.lanes];
@@ -69,9 +71,18 @@ describe('layoutGroups', () => {
       expect(at(`Product Design ${part}`)).toEqual([4, 1, 5]);
     }
   });
-  it('spreads a fireside chat over its group, beside the exhibits', () => {
-    expect(at('Computer Science Fireside Chat')).toEqual([1, 1, 5]);
-    expect(at('Engineering Fireside Chat')).toEqual([3, 2, 5]);
+  it('lays a fireside chat across its whole group, over the exhibit', () => {
+    expect(at('Computer Science Fireside Chat')).toEqual([0, 2, 5]);
+    expect(at('Engineering Fireside Chat')).toEqual([2, 3, 5]);
+    expect(out.filter((p) => p.onTop).map((p) => p.item)).toEqual(['Computer Science Fireside Chat', 'Engineering Fireside Chat']);
+  });
+  it('never lays a fireside chat over a track that is not an exhibit', () => {
+    const [talk, chat] = layoutLanes([
+      { item: 'talk', start: 0, end: 60 },
+      { item: 'chat', start: 30, end: 60, over: true },
+    ]);
+    expect(talk).toMatchObject({ lane: 0, span: 1 });
+    expect(chat).toMatchObject({ lane: 1, span: 1, onTop: false });
   });
   it('fills the group when only one track is on', () => {
     expect(at('AI Playground')).toEqual([0, 2, 5]);
