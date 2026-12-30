@@ -15,8 +15,8 @@ html:has(.kn), body:has(.kn) { background: oklch(17% 0.065 266); }
 .kn-hero h1 { max-width: none; font-size: clamp(4rem, min(13.5vw, 25svh), 13rem); font-weight: 900; line-height: 0.82; letter-spacing: -0.045em; filter: drop-shadow(0 4px 24px oklch(17% 0.065 266 / 0.5)); }
 .kn-hero h1 span { display: block; }
 .kn-roles { display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-lg); margin: var(--space-sm) 0 0; padding: 0; list-style: none; font: 500 var(--text-xl)/1.3 var(--font-display); }
-/* NBA Champion is bold, as on the flyer. */
-.kn-roles li:first-child { font-weight: 900; }
+/* NBA Champion is highlighted in the flyer's gold. */
+.kn-roles li:first-child { padding-inline: 0.45em; border-radius: 4px; background: var(--kn-gold); color: var(--kn-navy); font-weight: 900; }
 .kn-roles li + li { padding-left: var(--space-lg); border-left: 2px solid var(--kn-gold); }
 .kn-hero__when { color: var(--kn-soft); font-size: var(--text-lead); line-height: 1.45; }
 .kn-hero .lp-btn { margin-top: var(--space-xs); }
@@ -68,8 +68,8 @@ html:has(.kn), body:has(.kn) { background: oklch(17% 0.065 266); }
   .kn-arch { order: -1; width: min(46vw, 24svh); margin-left: 13px; }
   .kn-hero__welcome { font-size: var(--text-md); }
   .kn-hero h1 { font-size: clamp(3.75rem, 22vw, 7rem); }
-  .kn-roles { font-size: 1.0625rem; gap: var(--space-2xs) var(--space-sm); }
-  .kn-roles li + li { padding-left: var(--space-sm); }
+  .kn-roles { font-size: 1.0625rem; gap: var(--space-2xs) var(--space-xs); }
+  .kn-roles li + li { padding-left: var(--space-xs); }
   .kn-story li { min-height: 74svh; }
   .kn-story li, .kn-story li:nth-child(even) { flex-direction: column-reverse; align-items: stretch; justify-content: center; gap: var(--space-lg); padding-block: var(--space-xl); }
   .kn-story__stop { flex: none; padding: var(--space-lg); }
