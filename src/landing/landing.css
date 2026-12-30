@@ -557,9 +557,6 @@ html:has(.lp-page), body:has(.lp-page) { background: var(--color-paper); }
 .lp-tierpin__step { font-size: var(--text-sm); color: var(--color-muted); white-space: nowrap; }
 /* A full-width rule between Keynote and Team, Keynote on top. */
 .lp-lineup .lp-section + .lp-section { border-top: 1px solid var(--color-rule); }
-.lp-soon { display: grid; gap: var(--space-sm); max-width: 46rem; padding: var(--space-xl); border: 1px solid var(--color-rule); border-radius: var(--radius-card); background: var(--color-paper-2); }
-.lp-soon p { color: var(--color-ink-2); font-size: var(--text-lead); line-height: 1.5; }
-.lp-soon .lp-soon__tag { justify-self: start; padding: 4px 12px; border-radius: var(--radius-pill); background: color-mix(in oklab, var(--color-accent) 14%, transparent); color: var(--color-accent-hover); font-size: var(--text-sm); font-weight: 600; }
 
 /* The sponsor and donate buttons on the landing page: bigger and brighter than the portal's
    (SponsorTiers' .sponsor-actions, DonateSection's .lp-donate__actions). */

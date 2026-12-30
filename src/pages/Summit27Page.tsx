@@ -9,6 +9,7 @@ import { Award, Handshake, Keynote, Team, type AppIcon } from '@/components/icon
 import AppShell from '../components/AppShell';
 import { ROLL_ATTR } from '../components/Summit27Intro';
 import { SupportEafCard } from '../components/home/AboutSections';
+import KeynoteCard from '../components/KeynoteCard';
 import SponsorTiers from '../components/SponsorTiers';
 import ExpertsDirectory, { EXPERTS_INTRO } from '../components/ExpertsDirectory';
 import TeamDirectory from '../components/TeamDirectory';
@@ -54,17 +55,6 @@ function Summit27Heading() {
   );
 }
 
-function ComingSoon({ children }: { children: string }) {
-  return (
-    <div className="rounded-3xl border border-border bg-card p-6 sm:p-8">
-      <p className="inline-block rounded-full bg-emerald/10 px-3 py-1 text-[12.5px] font-semibold text-emerald">
-        Coming soon
-      </p>
-      <p className="mt-3 max-w-2xl text-[15px] leading-relaxed">{children}</p>
-    </div>
-  );
-}
-
 export default function Summit27Page() {
   const { tab } = useParams();
   const { ready, redirect } = useRequireProfile();
@@ -106,7 +96,7 @@ export default function Summit27Page() {
         ))}
       </nav>
 
-      {current.id === 'keynote' && <ComingSoon>This year's keynote speaker will be announced soon.</ComingSoon>}
+      {current.id === 'keynote' && <KeynoteCard />}
       {current.id === 'team' && <TeamDirectory />}
       {current.id === 'experts' && (
         <div className="space-y-4">

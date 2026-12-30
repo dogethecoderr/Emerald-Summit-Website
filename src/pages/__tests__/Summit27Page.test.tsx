@@ -115,7 +115,7 @@ describe("Summit '27 page", () => {
 
   test('subtabs (keynote, sponsors, experts, team) switch, with Donate on each', async () => {
     renderAt('/summit-27/keynote');
-    expect(screen.getByText(/keynote speaker will be announced soon/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Meet Festus/ })).toHaveAttribute('href', '/keynote');
     expect(screen.getByText('Saturday, January 23, 2027 · 8:30 AM to 4:30 PM · Emerald High School, Dublin, CA')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Donate/ })).toBeInTheDocument();
 
@@ -142,7 +142,7 @@ describe("Summit '27 page", () => {
   test('an unknown subtab opens Keynote', () => {
     renderAt('/summit-27/nope');
     expect(screen.getByRole('heading', { level: 1, name: "Summit '27" })).toBeInTheDocument();
-    expect(screen.getByText(/keynote speaker will be announced soon/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Meet Festus/ })).toHaveAttribute('href', '/keynote');
   });
 
   test('sponsors show in their tier, and every tier has a spot for your company logo', () => {
