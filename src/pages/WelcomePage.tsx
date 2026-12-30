@@ -17,7 +17,9 @@ import { APP_PATH } from '../models/app';
 import { roleByName, roleWithArticle, SIGN_IN_ROLES } from '../models/roles';
 import { dayParts, type DayPart } from '../landing/dayParts';
 import SunArc from '../landing/SunArc';
-import { Instagram, Mail, Youtube } from '@/components/icons';
+import { Handshake, HeartHandshake, Instagram, Mail, Youtube } from '@/components/icons';
+import { EAF_VOLUNTEER_URL } from '../components/home/AboutSections';
+import { LINEUP_PATHS } from '../models/lineup';
 import { useIsTouchScreen } from '../lib/device';
 import '../landing/landing.css';
 import { PAST_SUMMITS_PATH } from '../models/pastSummits';
@@ -469,7 +471,9 @@ export default function WelcomePage() {
           </motion.div>
         </section>
 
-        {/* Right under the first screen: sign up as one of the four roles open to everyone. */}
+        {/* Right under the first screen: sign up as one of the four roles open to everyone,
+            then the two other ways to help. Parents sign up with EAF first (its form and
+            Be A Mentor), and a sponsor picks a level before the form, so neither is a role. */}
         <section id="join" className="lp-join" aria-labelledby="join-title">
           <div className="container">
             <h2 id="join-title">Sign up for the Summit</h2>
@@ -482,6 +486,16 @@ export default function WelcomePage() {
                 </li>
               ))}
             </ul>
+            <div className="lp-join__help">
+              <p>Parents and businesses can help too:</p>
+              <a href={EAF_VOLUNTEER_URL} target="_blank" rel="noopener noreferrer" className="lp-btn lp-btn--quiet">
+                <HeartHandshake aria-hidden /> Become a parent volunteer
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+              <Link to={LINEUP_PATHS.sponsors} className="lp-btn lp-btn--quiet">
+                <Handshake aria-hidden /> Sponsor the Summit
+              </Link>
+            </div>
           </div>
         </section>
 
