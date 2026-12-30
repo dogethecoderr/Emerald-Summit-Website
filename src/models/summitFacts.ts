@@ -7,4 +7,6 @@ export const SUMMIT_ABOUT =
   'A day at Emerald High where students share project ideas, work on them together, and get feedback from visiting experts across six disciplines.';
 export const INSTAGRAM_URL = 'https://www.instagram.com/emeraldsummit27';
 /** The "Emerald Summit '27" playlist on EAF's channel. */
-export const YOUTUBE_URL = 'https://www.youtube.com/playlist?list=PLdU-Z1AIvpgc';
+export const YOUTUBE_PLAYLIST_URL = 'https://www.youtube.com/playlist?list=PLdU-Z1AIvpgc';
+/** EAF's YouTube channel, which the playlist is on. */
+export const YOUTUBE_URL = 'https://www.youtube.com/@ehsacademics';

@@ -23,7 +23,7 @@ import { LINEUP_PATHS } from '../models/lineup';
 import { useIsTouchScreen } from '../lib/device';
 import '../landing/landing.css';
 import { PAST_SUMMITS_PATH } from '../models/pastSummits';
-import { INSTAGRAM_URL, SUMMIT_ABOUT, SUMMIT_DATE_LABEL, VENUE, YOUTUBE_URL } from '../models/summitFacts';
+import { INSTAGRAM_URL, SUMMIT_ABOUT, SUMMIT_DATE_LABEL, VENUE, YOUTUBE_PLAYLIST_URL, YOUTUBE_URL } from '../models/summitFacts';
 import { summitHours } from '../models/summitDay';
 import { useSummitContent } from '../services/summitContent';
 import { SUMMIT_DATE } from '../services/summitStatus';
@@ -42,8 +42,8 @@ const ABOUT_STATS = [
 ];
 
 const SOCIALS = [
-  { label: 'Instagram', url: INSTAGRAM_URL, icon: Instagram },
-  { label: 'YouTube', url: YOUTUBE_URL, icon: Youtube },
+  { label: 'Instagram', handle: '@emeraldsummit27', url: INSTAGRAM_URL, icon: Instagram },
+  { label: 'YouTube', handle: '@ehsacademics', url: YOUTUBE_URL, icon: Youtube },
 ];
 
 /** The five roles anyone can sign in as, in the order the badges hang. */
@@ -456,17 +456,24 @@ export default function WelcomePage() {
 
             {/* Across from EAF, bottom left on computers; under it on smaller screens. */}
             <motion.div className="lp-hero__socials" variants={rise}>
-              <p id="hero-socials">Check out our socials</p>
-              <ul aria-labelledby="hero-socials">
-                {SOCIALS.map(({ label, url, icon: Icon }) => (
-                  <li key={label}>
-                    <a href={url} target="_blank" rel="noopener noreferrer">
-                      <Icon aria-hidden /> <span>{label}</span>
-                      <span className="sr-only"> (opens in a new tab)</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
+              <a className="lp-hero__playlist" href={YOUTUBE_PLAYLIST_URL} target="_blank" rel="noopener noreferrer">
+                <img src="/socials/playlist.jpg" alt="" width={300} height={537} />
+                <span className="lp-hero__play" aria-hidden />
+                <span className="sr-only">Watch the Emerald Summit '27 videos on YouTube (opens in a new tab)</span>
+              </a>
+              <div>
+                <p id="hero-socials">Follow us</p>
+                <ul aria-labelledby="hero-socials">
+                  {SOCIALS.map(({ label, handle, url, icon: Icon }) => (
+                    <li key={label}>
+                      <a href={url} target="_blank" rel="noopener noreferrer">
+                        <Icon aria-hidden /> <span className="sr-only">{label} </span><span>{handle}</span>
+                        <span className="sr-only"> (opens in a new tab)</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </motion.div>
           </motion.div>
         </section>
