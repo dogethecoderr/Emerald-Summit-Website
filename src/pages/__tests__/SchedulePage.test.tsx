@@ -118,7 +118,7 @@ describe('personal schedule', () => {
     expect(keynote).toHaveTextContent('Welcome and keynote');
     expect(keynote).toHaveTextContent('9:30 AM');
     expect(keynote).toHaveTextContent('Required');
-    expect(keynote).toHaveTextContent('Speaker to be announced');
+    expect(keynote).toHaveTextContent('Festus Ezeli');
     expect(screen.queryByRole('button', { name: /More options/ })).not.toBeInTheDocument();
     expect(screen.getByText('0 tracks')).toBeInTheDocument();
     setSiteSwitchesForTests(null);

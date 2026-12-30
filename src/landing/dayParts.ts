@@ -1,3 +1,4 @@
+import { KEYNOTE } from '../models/keynote';
 import { summitHours } from '../models/summitDay';
 import { FORMAT_NOTES } from '../models/tracks';
 
@@ -32,9 +33,9 @@ export function dayParts(): DayPart[] {
       name: 'Opening keynote',
       points: [
         'The whole Summit together before the tracks begin',
+        `This year’s speaker is ${KEYNOTE.name}, 2015 NBA champion`,
         'Last year’s keynote speaker was Dr. Bernard Kress',
       ],
-      pending: 'This year’s speaker to be announced',
       photo: { n: 8, alt: 'A speaker addresses the Summit from the gym floor' },
     },
     {
