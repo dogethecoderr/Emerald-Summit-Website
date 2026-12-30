@@ -14,7 +14,7 @@ import HeroCountdown from '../landing/HeroCountdown';
 import PastSummitsPreview from '../landing/PastSummitsPreview';
 import HairlineFigure from '../landing/HairlineFigure';
 import { APP_PATH } from '../models/app';
-import { roleByName, roleWithArticle, SIGN_IN_ROLES } from '../models/roles';
+import { SIGN_IN_ROLES } from '../models/roles';
 import { dayParts, type DayPart } from '../landing/dayParts';
 import SunArc from '../landing/SunArc';
 import { Handshake, HeartHandshake, Instagram, Mail, Youtube } from '@/components/icons';
@@ -45,12 +45,6 @@ const SOCIALS = [
   { label: 'Instagram', handle: '@emeraldsummit27', url: INSTAGRAM_URL, icon: Instagram },
   { label: 'YouTube', handle: '@ehsacademics', url: YOUTUBE_URL, icon: Youtube },
 ];
-
-/** The five roles anyone can sign in as, in the order the badges hang. */
-const BADGE_ROLES = SIGN_IN_ROLES;
-
-/** The buttons right under the hero, in this order. */
-const JOIN_ROLES = ['participant', 'expert', 'volunteer', 'attendee'].map((name) => roleByName(name)!);
 
 /** Where a role leads: the sign-in page for it. A new account then has that role already and is not asked for it. */
 const signUpPath = (role: string) => `/login/${role}`;
@@ -183,7 +177,8 @@ export default function WelcomePage() {
   const glidingRef = useRef(false);
   const holdRef = useRef<ReturnType<typeof setTimeout>>();
   const [part, setPart] = useState(0);
-  const [badge, setBadge] = useState(-1);
+  // The badge that is out: the last role hovered or tabbed to.
+  const [badge, setBadge] = useState(0);
 
   useEffect(() => {
     if (playingIntro) markIntroPlayed();
@@ -478,34 +473,6 @@ export default function WelcomePage() {
           </motion.div>
         </section>
 
-        {/* Right under the first screen: sign up as one of the four roles open to everyone,
-            then the two other ways to help. Parents sign up with EAF first (its form and
-            Be A Mentor), and a sponsor picks a level before the form, so neither is a role. */}
-        <section id="join" className="lp-join" aria-labelledby="join-title">
-          <div className="container">
-            <h2 id="join-title">Sign up for the Summit</h2>
-            <ul className="lp-join__list">
-              {JOIN_ROLES.map(({ name, label, icon: Icon }) => (
-                <li key={name}>
-                  <Link to={signUpPath(name)} className="lp-btn" aria-label={`Sign up as ${roleWithArticle(name)}`}>
-                    <Icon aria-hidden /> {label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            <div className="lp-join__help">
-              <p>Parents and businesses can help too:</p>
-              <a href={EAF_VOLUNTEER_URL} target="_blank" rel="noopener noreferrer" className="lp-btn lp-btn--quiet">
-                <HeartHandshake aria-hidden /> Become a parent volunteer
-                <span className="sr-only"> (opens in a new tab)</span>
-              </a>
-              <Link to={LINEUP_PATHS.sponsors} className="lp-btn lp-btn--quiet">
-                <Handshake aria-hidden /> Sponsor the Summit
-              </Link>
-            </div>
-          </div>
-        </section>
-
         {/* What is it? The answer, the owner's photograph, the four figures. */}
         <section id="about" className="lp-section" aria-labelledby="about-title">
           <div className="container lp-grid">
@@ -582,40 +549,56 @@ export default function WelcomePage() {
 
         <PastSummitsPreview />
 
-        <FaqSection />
-
-        {/* The close: who you're coming as, on the badge rack, and the way in. */}
-        <section id="roles" className="lp-section lp-roles lp-pin" aria-labelledby="roles-title">
-          <div className="container lp-grid lp-roles__inner lp-pin__stage">
-            {/* The figure is a picture for screen readers; the role rows beside it are the real links. */}
-            {/* Not clickable: scrolling alone swings the badges (the role rows are the links). */}
+        {/* The one place to pick a role, each row the sign-up link for its badge,
+            then the two other ways to help. Parents sign up with EAF first (its form and
+            Be A Mentor), and a sponsor picks a level before the form, so neither is a role. */}
+        <section id="join" className="lp-section lp-roles" aria-labelledby="join-title">
+          <div className="container lp-grid lp-roles__inner">
+            {/* The figure is a picture: hovering or tabbing to a row swings out its badge. */}
             <figure className="lp-roles__figure">
               <HairlineFigure
                 name="badges"
                 label="Five lanyard badges hanging on a rack, one for each way to sign in to the Summit"
                 className="lp-hairline"
-                onPick={setBadge}
-                steps={BADGE_ROLES.length}
+                shown={badge}
               />
             </figure>
             <div className="lp-roles__text">
-              <h2 id="roles-title">Who are you coming as?</h2>
+              <div>
+                <h2 id="join-title">Sign up for the Summit</h2>
+                <p className="lp-roles__ask">Who are you coming as?</p>
+              </div>
               <ul className="lp-roles__list">
-                {BADGE_ROLES.map((r, i) => (
-                  <li key={r.name} className={badge === i ? 'is-active' : undefined}>
-                    <Link to={signUpPath(r.name)} className="lp-roles__link">
-                      <h3>{r.label}</h3>
-                      <p>{r.description}</p>
+                {SIGN_IN_ROLES.map(({ name, label, description, icon: Icon }, i) => (
+                  <li key={name} className={badge === i ? 'is-active' : undefined}>
+                    <Link
+                      to={signUpPath(name)}
+                      className="lp-roles__link"
+                      onPointerEnter={() => setBadge(i)}
+                      onFocus={() => setBadge(i)}
+                    >
+                      <Icon aria-hidden />
+                      <h3>{label}</h3>
+                      <p>{description}</p>
                     </Link>
                   </li>
                 ))}
               </ul>
-              <button type="button" className="lp-btn" onClick={() => navigate('/login')}>
-                Get started
-              </button>
+            </div>
+            <div className="lp-join__help">
+              <p>Parents and businesses can help too:</p>
+              <a href={EAF_VOLUNTEER_URL} target="_blank" rel="noopener noreferrer" className="lp-btn lp-btn--quiet">
+                <HeartHandshake aria-hidden /> Become a parent volunteer
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+              <Link to={LINEUP_PATHS.sponsors} className="lp-btn lp-btn--quiet">
+                <Handshake aria-hidden /> Sponsor the Summit
+              </Link>
             </div>
           </div>
         </section>
+
+        <FaqSection />
 
         {/* Near the end, right before Contact: anyone can give, through EAF's Zeffy donation form. */}
         <DonateSection />

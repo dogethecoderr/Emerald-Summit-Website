@@ -230,24 +230,6 @@
 @media (prefers-reduced-motion: reduce) { .lp-hero__ground { transition: none; } }
 .lp-skip { position: fixed; bottom: var(--space-xl); left: 50%; z-index: var(--z-toast); transform: translateX(-50%); }
 
-/* ───────────── Sign up for the Summit: one button per role, side by side at every width ───────────── */
-.lp-join { padding-block: var(--space-2xl); border-bottom: 1px solid var(--color-rule); text-align: center; }
-.lp-join h2 { max-width: none; margin-bottom: var(--space-lg); font-size: var(--text-title); }
-.lp-join__list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-md); max-width: 64rem; margin: 0 auto; padding: 0; list-style: none; }
-.lp-join__list .lp-btn { width: 100%; min-height: 64px; padding-inline: var(--space-sm); font-size: 1.125rem; }
-.lp-join__list .lp-btn svg { width: 24px; height: 24px; }
-.lp-join__help { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-sm); margin-top: var(--space-lg); }
-.lp-join__help p { max-width: none; margin-right: var(--space-2xs); color: var(--color-ink-2); }
-/* Four across on a phone too: the icon goes above the word. */
-@media (max-width: 48rem) {
-  .lp-join { padding-block: var(--space-xl); }
-  .lp-join__list { gap: var(--space-xs); }
-  .lp-join__list .lp-btn { flex-direction: column; gap: 6px; min-height: 76px; padding-inline: 2px; border-radius: var(--radius-card); font-size: clamp(0.75rem, 3.5vw, 1rem); }
-}
-/* The words go above the two buttons, which stack on phones. */
-@media (max-width: 60rem) { .lp-join__help p { flex-basis: 100%; margin-right: 0; } }
-@media (max-width: 40rem) { .lp-join__help { gap: var(--space-xs); } .lp-join__help .lp-btn { flex: 1 1 100%; } }
-
 /* ───────────── What is Emerald Summit? Split, then the given figures ───────────── */
 .lp-about__text { grid-column: 1 / span 5; align-self: center; display: grid; gap: var(--space-lg); }
 .lp-about__text p { color: var(--color-ink-2); font-size: var(--text-lead); line-height: 1.5; }
@@ -272,7 +254,7 @@
 .lp-day { border-top: 1px solid var(--color-rule); }
 /* The same full-width rule above the previous years and above the FAQ. */
 .lp-ruled { border-top: 1px solid var(--color-rule); }
-/* Pinned sections (Summit day, the badge rack): the section is a tall track and its content sticks under the
+/* Pinned section (Summit day): the section is a tall track and its content sticks under the
    nav while the scroll through it steps the figure through every part (HairlineFigure's steps). */
 .lp-pin { height: 350svh; padding-block: 0; }
 .lp-pin__stage { position: sticky; top: var(--bar-h); min-height: calc(100svh - var(--bar-h)); align-content: start; padding-block: var(--space-lg); }
@@ -289,8 +271,6 @@
   .lp-pin .lp-day__photo { aspect-ratio: auto; height: 18svh; }
   .lp-pin .lp-day__photo > img { width: 100%; height: 100%; object-fit: cover; }
   .lp-pin .lp-day__points li { padding-block: var(--space-2xs); }
-  .lp-pin .lp-roles__text { gap: var(--space-md); }
-  .lp-pin .lp-roles__link { padding: var(--space-2xs) var(--space-sm); }
 }
 .lp-day__inner { align-items: center; row-gap: var(--space-xl); }
 .lp-day__head { grid-column: 1 / -1; }
@@ -385,7 +365,7 @@
 .lp-hairline { width: 100%; --hairline-plate: var(--color-paper); --hairline-hi: var(--color-accent); --hairline-edge: var(--color-line-edge); --hairline-mid: var(--color-line-mid); --hairline-lo: var(--color-line-lo); --hairline-stroke: 1.1; }
 .lp-hairline:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 4px; }
 .lp-hairline--summit { cursor: pointer; }
-/* The badge rack takes no pointer at all: scrolling swings the badges, and the role rows are the links. */
+/* The badge rack takes no pointer at all: the role rows are the links, and hovering one swings its badge. */
 .lp-roles__figure .lp-hairline { pointer-events: none; }
 /* Summit, at the owner's request: each terrace in its own step of an emerald ramp, base to peak, and Emerald High's flag. */
 .lp-hairline--summit [data-tier="0"] { --tier: var(--tier-0); }
@@ -456,25 +436,36 @@ body:has(.verse-portal) .lp-nav { visibility: hidden; }
   .lp-faq__list { grid-column: 1 / -1; }
 }
 
-/* ───────────── Who are you coming as? The close: the badge rack and the way in ───────────── */
+/* ───────────── Sign up for the Summit: the badge rack, a sign-up row per role, and the other ways to help ───────────── */
 .lp-roles { border-top: 1px solid var(--color-rule); }
 .lp-roles__inner { align-items: center; row-gap: var(--space-xl); }
 .lp-roles__figure { grid-column: 1 / span 6; margin: 0; }
-.lp-roles__text { grid-column: 8 / span 5; display: grid; gap: var(--space-xl); justify-items: start; }
+.lp-roles__text { grid-column: 8 / span 5; display: grid; gap: var(--space-lg); }
+.lp-roles__ask { margin-top: var(--space-2xs); color: var(--color-ink-2); }
 .lp-roles__list { width: 100%; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--color-ink); }
 .lp-roles__list li { border-bottom: 1px solid var(--color-rule); }
 /* The whole band between two rules is the link. Hovering it, or the badge it matches, fills the band; the
    left and right edges have no rule, so the fill fades out there instead of stopping hard. */
-.lp-roles__link { --band: color-mix(in oklab, var(--color-accent) 12%, transparent); display: grid; gap: var(--space-3xs); padding: var(--space-md); color: inherit; text-decoration: none; }
+.lp-roles__link { --band: color-mix(in oklab, var(--color-accent) 12%, transparent); display: grid; grid-template-columns: 24px 1fr; column-gap: var(--space-md); row-gap: var(--space-3xs); align-items: center; padding: var(--space-sm) var(--space-md); color: inherit; text-decoration: none; }
 .lp-roles__link:hover, .lp-roles__list li.is-active .lp-roles__link { background: linear-gradient(to right, transparent, var(--band) 14%, var(--band) 86%, transparent); }
 .lp-roles__link:hover h3 { color: var(--color-accent); }
 .lp-roles__link:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.lp-roles__link svg { grid-row: span 2; width: 24px; height: 24px; color: var(--color-accent); }
 .lp-roles__list h3 { font-size: var(--text-lg); line-height: 1.3; transition: color var(--dur-short) var(--ease-out); }
 .lp-roles__list p { font-size: var(--text-sm); color: var(--color-muted); }
 .lp-roles__list li.is-active h3 { color: var(--color-accent); }
 @media (max-width: 60rem) {
   .lp-roles__figure, .lp-roles__text { grid-column: 1 / -1; }
+  /* The figure is only a picture here (no hover on touch), so it stays small and the rows come up. */
+  .lp-roles__figure .lp-hairline { height: 180px; }
+  .lp-roles__figure .lp-hairline svg { width: 100%; height: 100%; }
+  .lp-roles__inner { row-gap: var(--space-md); }
 }
+.lp-join__help { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-sm); text-align: center; }
+.lp-join__help p { max-width: none; margin-right: var(--space-2xs); color: var(--color-ink-2); }
+/* The words go above the two buttons, which stack on phones. */
+@media (max-width: 60rem) { .lp-join__help p { flex-basis: 100%; margin-right: 0; } }
+@media (max-width: 40rem) { .lp-join__help { gap: var(--space-xs); } .lp-join__help .lp-btn { flex: 1 1 100%; } }
 
 /* ───────────── Contact: Start the trek. A short closing band on the deep emerald of the night sky ───────────── */
 .lp-cta { background: linear-gradient(180deg, var(--color-emerald-night), var(--color-night)); border-top: 1px solid var(--color-night-rule); padding-block: var(--space-3xl) var(--space-2xl); text-align: center; }
