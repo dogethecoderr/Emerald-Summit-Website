@@ -12,9 +12,13 @@ export const KEYNOTE = {
   message: 'Resilience. Perseverance. Reinvention.',
   short:
     'A 2015 NBA champion with the Golden State Warriors. When knee injuries ended his playing career, he started over, and built a life of purpose.',
-  portrait: '/keynote/portrait.jpg',
-  /** His face from the portrait, for the landing hero's small circle. */
-  face: '/keynote/face.jpg',
+  /** The line that leads into his name, wherever the silhouette is shown. */
+  lead: 'Your Emerald Summit ’27 keynote speaker is',
+  /** His black silhouette in green stage light, from the announcement video. */
+  portrait: '/keynote/silhouette.jpg',
+  portraitAlt: 'Black silhouette of Festus Ezeli in green stage light',
+  /** The silhouette's head, for the landing hero's small circle. */
+  face: '/keynote/silhouette-face.jpg',
   flyer: '/keynote/flyer.jpg',
 };
 

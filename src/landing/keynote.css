@@ -84,6 +84,7 @@ html:has(.kn), body:has(.kn) { background: oklch(17% 0.065 266); }
 .kn-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--space-xl); overflow: hidden; padding: var(--space-2xl) var(--space-2xl) 0; border-radius: 20px; background: linear-gradient(90deg, oklch(17% 0.065 266 / 0.94) 20%, oklch(17% 0.065 266 / 0.35)), var(--kn-navy) url('/keynote/bridge.jpg') center / cover; color: var(--kn-ink); }
 .kn-card__words { display: grid; justify-items: start; gap: var(--space-md); padding-bottom: var(--space-2xl); }
 .kn-card__name { margin: 0; color: var(--kn-ink); font: 900 clamp(2.75rem, 6vw, 5.5rem)/0.9 var(--font-display); letter-spacing: -0.04em; }
+.kn-card__lead { margin: 0; font-size: var(--text-lg); font-weight: 600; }
 .kn-card__roles { margin: 0; color: var(--kn-gold); font-size: var(--text-lg); font-weight: 600; }
 .kn-card__text { margin: 0; max-width: 46ch; color: var(--kn-soft); font-size: var(--text-lead); line-height: 1.5; }
 .kn-card__when { margin: 0; font-weight: 600; }

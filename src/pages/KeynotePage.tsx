@@ -84,7 +84,7 @@ export default function KeynotePage() {
         <section id="keynote" className="kn-hero" aria-labelledby="keynote-name">
           <div className="container kn-hero__inner">
             <div className="kn-hero__words">
-              <p className="kn-hero__welcome">Emerald Summit ’27 keynote speaker</p>
+              <p className="kn-hero__welcome">{KEYNOTE.lead}</p>
               <h1 id="keynote-name">
                 {KEYNOTE.name.split(' ').map((word) => (
                   <span key={word}>{word} </span>
@@ -104,7 +104,7 @@ export default function KeynotePage() {
                 Save your spot <ArrowRight aria-hidden />
               </Link>
             </div>
-            <img className="kn-arch" src={KEYNOTE.portrait} alt={`Portrait of ${KEYNOTE.name}`} width={412} height={470} />
+            <img className="kn-arch" src={KEYNOTE.portrait} alt={KEYNOTE.portraitAlt} width={412} height={470} />
           </div>
         </section>
 
