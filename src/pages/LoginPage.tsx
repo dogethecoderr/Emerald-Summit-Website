@@ -16,7 +16,7 @@ import { AUTH_BUTTON_GO } from '../components/authButton';
 import BackButton from '../components/BackButton';
 import BrandMark from '../components/BrandMark';
 import ChangeRolePanel from '../components/ChangeRolePanel';
-import EafLogo, { EAF_HOME_URL } from '../components/EafLogo';
+import EafLogo, { EAF_HOME_URL, EAF_VOLUNTEER_URL } from '../components/EafLogo';
 import GoogleSignInButton from '../components/GoogleSignInButton';
 import SummitLogo from '../components/SummitLogo';
 import ThemeToggle from '../components/ThemeToggle';
@@ -182,6 +182,18 @@ export default function LoginPage() {
             <p className="auth-pop mt-2 text-center text-[15px] text-muted-foreground" style={{ animationDelay: '130ms' }}>
               New or coming back? Pick one and you’re in.
             </p>
+            {role?.name === 'volunteer' && (
+              <p className="auth-pop mt-4 flex items-start gap-2.5 rounded-[16px] bg-primary/10 px-4 py-3 text-sm" style={{ animationDelay: '160ms' }}>
+                <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                <span>
+                  Parent or community member?{' '}
+                  <a href={EAF_VOLUNTEER_URL} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-4">
+                    Sign up with EAF first<span className="sr-only"> (opens in a new tab)</span>
+                  </a>
+                  , then come back here.
+                </span>
+              </p>
+            )}
             {returnNote && (
               <p className="auth-pop mt-4 flex items-start gap-2.5 rounded-[16px] bg-primary/10 px-4 py-3 text-sm" style={{ animationDelay: '160ms' }}>
                 <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />

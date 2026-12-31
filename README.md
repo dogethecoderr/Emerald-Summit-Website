@@ -576,6 +576,7 @@ Since Dec 19, 2026 anyone can browse the Summit's disciplines and tracks without
 
 The expert application (`/apply/:role`) and profile setup (`/profile`) share `src/components/AuthLayout.tsx`; sign-in had it too until Dec 26, 2026 and is now a plain page of its own (below). It's adapted from the "Split Login" block found on 21st.dev (Hirael login-03, MIT):
 
+- **Parents volunteering:** `/login/volunteer` has a note under the heading that sends parents and community members to EAF's Parent Volunteering page first (Dec 30, 2026).
 - **Form size:** since Nov 25, 2026 everything below the heading (sign-in buttons, labels, fields, buttons, small print) is 7% larger for readability, in proportion (`.auth-body` in `src/index.css`, a CSS `zoom` on the parts that don't hold the h1); the heading is unchanged.
 - **Navy aside:** the logo, the role's icon and name (centered a little above the middle), and flowing paths in the role's color. The paths drift with a CSS stroke animation (`auth-path` in `src/index.css`), not per-frame JavaScript. It stays in place while a long form scrolls. The outer section clips sideways overflow with `overflow-x-clip`, not `overflow-hidden`, which would break `sticky`.
 - **Focused pane:** a back link and the theme button, then the form.

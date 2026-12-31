@@ -2,6 +2,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { EAF_VOLUNTEER_URL } from '../../components/EafLogo';
 import LoginPage from '../LoginPage';
 
 const auth = vi.hoisted(() => ({
@@ -184,6 +185,14 @@ test.each([
 ])('from the %s button, the page is headed: %s', (role, heading) => {
   open(`/login/${role}`);
   expect(screen.getByRole('heading', { level: 1, name: heading })).toBeInTheDocument();
+});
+
+test('only volunteer sign-up sends parents to EAF first', () => {
+  const { unmount } = open('/login/volunteer');
+  expect(screen.getByRole('link', { name: /Sign up with EAF first/ })).toHaveAttribute('href', EAF_VOLUNTEER_URL);
+  unmount();
+  open('/login/expert');
+  expect(screen.queryByRole('link', { name: /Sign up with EAF first/ })).toBeNull();
 });
 
 test('signed in with sign-up unfinished, a role button remembers the new role', () => {
