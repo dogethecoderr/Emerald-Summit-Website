@@ -1,5 +1,6 @@
 /** The foundation's website. Wherever its seal and name show, they are one link here, in a new tab. */
 export const EAF_HOME_URL = 'https://www.ehsacademics.org/home';
+export const EAF_VOLUNTEER_URL = 'https://www.ehsacademics.org/get-involved/parent-volunteers';
 
 /**
  * Emerald Academic Foundation seal (navy ring, green EAF, "Empathy | Academics |

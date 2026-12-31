@@ -8,10 +8,10 @@ import { useEffect, useId, useRef, useState, type MutableRefObject } from 'react
 import { ArrowRight, HeartHandshake, Loader2, X, type AppIcon } from '@/components/icons';
 import { useIsPhoneScreen } from '@/lib/device';
 import SummitLogo from '../SummitLogo';
+import { EAF_VOLUNTEER_URL } from '../EafLogo';
 import { EAF_LOGO_ATTR } from '../Summit27Intro';
 import { cn } from '@/lib/utils';
 
-const EAF_SITE = 'https://www.ehsacademics.org';
 /**
  * EAF's Zeffy donation form (the one the organizers sent on Nov 20, 2026).
  * Computers and tablets get it embedded in a popup (the embed's iframe, the
@@ -21,7 +21,7 @@ const ZEFFY_ORIGIN = 'https://www.zeffy.com';
 const ZEFFY_FORM = '6938c617-88ca-483d-ab7d-997e94ed8b6c';
 export const EAF_DONATE_URL = `https://www.zeffy.com/en-US/donation-form/${ZEFFY_FORM}`;
 export const EAF_DONATE_EMBED_URL = `https://www.zeffy.com/embed/donation-form/${ZEFFY_FORM}`;
-export const EAF_VOLUNTEER_URL = `${EAF_SITE}/get-involved/parent-volunteers`;
+export { EAF_VOLUNTEER_URL };
 function SectionTitle({ id, children }: { id: string; children: string }) {
   return <h2 id={id} className="mb-3 font-display text-xl font-bold tracking-tight sm:text-2xl">{children}</h2>;
 }
