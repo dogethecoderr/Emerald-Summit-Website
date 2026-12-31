@@ -59,6 +59,11 @@ html:has(.kn), body:has(.kn) { background: oklch(17% 0.065 266); }
 .kn-flyer img { border-radius: inherit; }
 @media (hover: hover) { .kn-flyer:hover { transform: translateY(-4px); } }
 
+/* Short laptops: a smaller name, so the scroll cue still fits on the first screen. */
+@media (min-width: 48.01rem) and (max-height: 47rem) {
+  .kn-hero h1 { font-size: min(13.5vw, 18svh); }
+  .kn-hero__words { gap: var(--space-sm); }
+}
 @media (max-width: 60rem) {
   .kn-work, .kn-attend { grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); }
   .kn-flyer { justify-self: start; }
