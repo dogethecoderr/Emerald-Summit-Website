@@ -203,6 +203,22 @@
 }
 @keyframes lp-follow-in { from { opacity: 0; transform: translateY(12px); } }
 @media (prefers-reduced-motion: reduce) { .lp-follow-card { animation: none; } }
+/* The section guide (SectionGuide.tsx): dots in the right margin of wide screens. A name shows on hover or
+   focus, and the current section's name stays up once the margin is wide enough to hold it. */
+.lp-guide { display: none; }
+@media (min-width: 80rem) {
+  .lp-guide { position: fixed; top: 50%; right: 12px; z-index: var(--z-raised); display: block; translate: 0 -50%; padding: var(--space-2xs) 0; border: 1px solid var(--color-rule); border-radius: var(--radius-pill); background: var(--color-paper); animation: lp-guide-in 240ms var(--ease-out); }
+  .lp-guide ul { margin: 0; padding: 0; list-style: none; }
+  .lp-guide button { position: relative; display: grid; place-items: center; width: 32px; height: 28px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+  .lp-guide button::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--color-muted); opacity: 0.55; transition: scale var(--dur-short) var(--ease-out); }
+  .lp-guide button:hover::before { opacity: 1; }
+  .lp-guide button[aria-current]::before { background: var(--color-accent); opacity: 1; scale: 1.5; }
+  .lp-guide button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; border-radius: var(--radius-pill); }
+  .lp-guide button span { position: absolute; right: calc(100% + 8px); padding: 4px 12px; border: 1px solid var(--color-rule); border-radius: var(--radius-pill); background: var(--color-paper); color: var(--color-ink); font: 500 var(--text-sm)/1.4 var(--font-display); white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity var(--dur-short) var(--ease-out); }
+  .lp-guide button:is(:hover, :focus-visible) span { opacity: 1; }
+}
+@media (min-width: 110rem) { .lp-guide button[aria-current] span { opacity: 1; } }
+@keyframes lp-guide-in { from { opacity: 0; } }
 .lp-hero__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-md); margin-top: 85px; }
 .lp-hero__actions .lp-btn { min-height: 50px; padding-inline: 30px; font-size: 1.0625rem; }
 @media (min-width: 80rem) { .lp-hero__actions { gap: var(--space-sm); } .lp-hero__actions .lp-btn { padding-inline: 22px; } }

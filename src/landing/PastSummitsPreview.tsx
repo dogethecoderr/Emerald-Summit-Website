@@ -29,7 +29,7 @@ export default function PastSummitsPreview() {
   const progressAt = useCallback((stops: CampusStops) => (seen ? stops[stop] : null), [seen, stop]);
 
   return (
-    <section className="lp-section lp-section--tight lp-ruled" aria-labelledby="past-title">
+    <section id="past" className="lp-section lp-section--tight lp-ruled" aria-labelledby="past-title">
       <div className="container">
         <div className="lp-head">
           <h2 id="past-title">What did the previous years look like?</h2>

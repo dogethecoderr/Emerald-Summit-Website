@@ -10,6 +10,7 @@ import FaqSection from '../components/FaqSection';
 import PhotoMosaic from '../components/PhotoMosaic';
 import LandingFooter from '../components/LandingFooter';
 import { FollowUs, FollowUsCard } from '../landing/FollowUs';
+import SectionGuide from '../landing/SectionGuide';
 import SupportSection from '../landing/SupportSection';
 import HeroCountdown from '../landing/HeroCountdown';
 import PastSummitsPreview from '../landing/PastSummitsPreview';
@@ -384,6 +385,7 @@ export default function WelcomePage() {
             the middle; then the name lifts and the details come in under it. */}
         <section
           ref={heroRef}
+          id="top"
           className={`lp-hero lp-night${introGone ? '' : ' lp-hero--intro'}`}
           data-zoom={zoomed || undefined}
           aria-labelledby="hero-title"
@@ -602,6 +604,7 @@ export default function WelcomePage() {
       </section>
 
       <LandingFooter />
+      <SectionGuide />
       <FollowUsCard />
     </div>
   );
