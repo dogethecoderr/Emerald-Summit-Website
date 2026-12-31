@@ -9,6 +9,7 @@ import SkyVideo from '../components/SkyVideo';
 import FaqSection from '../components/FaqSection';
 import PhotoMosaic from '../components/PhotoMosaic';
 import LandingFooter from '../components/LandingFooter';
+import { FollowUs, FollowUsCard } from '../landing/FollowUs';
 import SupportSection from '../landing/SupportSection';
 import HeroCountdown from '../landing/HeroCountdown';
 import PastSummitsPreview from '../landing/PastSummitsPreview';
@@ -18,11 +19,11 @@ import { KEYNOTE, KEYNOTE_PATH } from '../models/keynote';
 import { SIGN_IN_ROLES } from '../models/roles';
 import { dayParts, type DayPart } from '../landing/dayParts';
 import SunArc from '../landing/SunArc';
-import { ArrowRight, Instagram, Mail, Youtube } from '@/components/icons';
+import { ArrowRight, Mail } from '@/components/icons';
 import { useIsTouchScreen } from '../lib/device';
 import '../landing/landing.css';
 import { PAST_SUMMITS_PATH } from '../models/pastSummits';
-import { INSTAGRAM_URL, SUMMIT_ABOUT, SUMMIT_DATE_LABEL, VENUE, YOUTUBE_PLAYLIST_URL, YOUTUBE_URL } from '../models/summitFacts';
+import { SUMMIT_ABOUT, SUMMIT_DATE_LABEL, VENUE } from '../models/summitFacts';
 import { summitHours } from '../models/summitDay';
 import { useSummitContent } from '../services/summitContent';
 import { SUMMIT_DATE } from '../services/summitStatus';
@@ -38,11 +39,6 @@ const ABOUT_STATS = [
   { value: '6', label: 'Disciplines', note: 'TechVerse to CivicVerse' },
   { value: '20+', label: 'Tracks', note: 'From Robothon to Mock Trial' },
   { value: '30+', label: 'Visiting experts', note: 'Giving feedback and leading the talks' },
-];
-
-const SOCIALS = [
-  { label: 'Instagram', handle: '@emeraldsummit27', url: INSTAGRAM_URL, icon: Instagram },
-  { label: 'YouTube', handle: '@ehsacademics', url: YOUTUBE_URL, icon: Youtube },
 ];
 
 /** Where a role leads: the sign-in page for it. A new account then has that role already and is not asked for it. */
@@ -460,27 +456,11 @@ export default function WelcomePage() {
               <span className="sr-only"> (opens in a new tab)</span>
             </motion.a>
 
-            {/* Across from EAF, bottom left on computers; under it on smaller screens. */}
+            {/* Smaller screens only; wide ones get FollowUsCard once the reader scrolls. */}
             <motion.div className="lp-hero__socials" variants={rise}>
-              <a className="lp-hero__playlist" href={YOUTUBE_PLAYLIST_URL} target="_blank" rel="noopener noreferrer">
-                <img src="/socials/playlist.jpg" alt="" width={300} height={537} />
-                <span className="lp-hero__play" aria-hidden />
-                <span className="sr-only">Watch the Emerald Summit '27 videos on YouTube (opens in a new tab)</span>
-              </a>
-              <div>
-                <p id="hero-socials">Follow us</p>
-                <ul aria-labelledby="hero-socials">
-                  {SOCIALS.map(({ label, handle, url, icon: Icon }) => (
-                    <li key={label}>
-                      <a href={url} target="_blank" rel="noopener noreferrer">
-                        <Icon aria-hidden /> <span className="sr-only">{label} </span><span>{handle}</span>
-                        <span className="sr-only"> (opens in a new tab)</span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              <FollowUs />
             </motion.div>
+
           </motion.div>
         </section>
 
@@ -619,6 +599,7 @@ export default function WelcomePage() {
       </section>
 
       <LandingFooter />
+      <FollowUsCard />
     </div>
   );
 }

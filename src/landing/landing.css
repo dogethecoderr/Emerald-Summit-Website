@@ -147,27 +147,26 @@
 .lp-hero__eaf:focus-visible { outline: 2px solid var(--color-night-accent); outline-offset: 4px; border-radius: var(--radius-pill); }
 .lp-hero__seal { flex: none; width: 36px; height: 36px; padding: 1px; overflow: hidden; border-radius: 50%; background: #fff; }
 /* The socials: a small line over two links, across from EAF. */
-.lp-hero__socials { display: flex; align-items: center; gap: var(--space-md); text-align: left; font-family: var(--font-display); }
+.lp-follow { display: flex; align-items: center; gap: var(--space-md); text-align: left; font-family: var(--font-display); }
 /* The playlist's own thumbnail (cropped to the upright video, without YouTube's grey sides), with a play button. */
-.lp-hero__socials .lp-hero__playlist { position: relative; display: block; flex: none; width: 88px; border-radius: 10px; }
-.lp-hero__playlist img { display: block; width: 100%; height: auto; border-radius: inherit; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.22), 0 10px 26px -10px rgb(0 0 0 / 0.7); }
-.lp-hero__play { position: absolute; inset: 0; margin: auto; width: 40px; height: 28px; border-radius: 8px; background: #f00; transition: scale 200ms var(--ease-out); }
-.lp-hero__play::after { content: ""; position: absolute; inset: 0; margin: auto; width: 12px; height: 14px; background: #fff; clip-path: polygon(0 0, 100% 50%, 0 100%); translate: 1px 0; }
-.lp-hero__playlist:hover .lp-hero__play { scale: 1.12; }
-.lp-hero__socials p { max-width: none; font-size: var(--text-sm); color: var(--color-night-ink-2); }
-.lp-hero__socials ul { margin: 0; padding: 0; list-style: none; }
-.lp-hero__socials a { display: inline-flex; align-items: center; gap: var(--space-2xs); min-height: 44px; font-size: 1.0625rem; font-weight: 500; color: var(--color-night-ink); text-decoration: none; }
-.lp-hero__socials a:hover > span { text-decoration: underline; text-underline-offset: 0.25em; }
-.lp-hero__socials a:focus-visible { outline: 2px solid var(--color-night-accent); outline-offset: 4px; }
-.lp-hero__socials svg { width: 24px; height: 24px; flex: none; }
+.lp-follow .lp-follow__playlist { position: relative; display: block; flex: none; width: 88px; border-radius: 10px; }
+.lp-follow__playlist img { display: block; width: 100%; height: auto; border-radius: inherit; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.22), 0 10px 26px -10px rgb(0 0 0 / 0.7); }
+.lp-follow__play { position: absolute; inset: 0; margin: auto; width: 40px; height: 28px; border-radius: 8px; background: #f00; transition: scale 200ms var(--ease-out); }
+.lp-follow__play::after { content: ""; position: absolute; inset: 0; margin: auto; width: 12px; height: 14px; background: #fff; clip-path: polygon(0 0, 100% 50%, 0 100%); translate: 1px 0; }
+.lp-follow__playlist:hover .lp-follow__play { scale: 1.12; }
+.lp-follow p { max-width: none; font-size: var(--text-sm); color: var(--color-night-ink-2); }
+.lp-follow ul { margin: 0; padding: 0; list-style: none; }
+.lp-follow a { display: inline-flex; align-items: center; gap: var(--space-2xs); min-height: 44px; font-size: 1.0625rem; font-weight: 500; color: var(--color-night-ink); text-decoration: none; }
+.lp-follow a:hover > span { text-decoration: underline; text-underline-offset: 0.25em; }
+.lp-follow a:focus-visible { outline: 2px solid var(--color-night-accent); outline-offset: 4px; }
+.lp-follow svg { width: 24px; height: 24px; flex: none; }
 /* Wide computers: the hero's bottom right corner, in line with the nav's edge; narrower, three buttons would run into it, so it stays under them. The inner box is static so the corner is the hero's (a flex item keeps its z-index). */
 @media (min-width: 80rem) {
   .lp-hero__inner { position: static; }
   .lp-hero__eaf { position: absolute; right: calc(max(0px, (100% - var(--container)) / 2) + var(--gutter)); bottom: var(--space-lg); }
   /* Just above the EAF seal (44px tall). */
   .lp-hero__keynote-wrap { position: absolute; right: calc(max(0px, (100% - var(--container)) / 2) + var(--gutter)); bottom: calc(var(--space-lg) + 44px + var(--space-sm)); }
-  .lp-hero__socials { position: absolute; left: calc(max(0px, (100% - var(--container)) / 2) + var(--gutter)); bottom: var(--space-lg); align-items: flex-end; }
-  .lp-hero__socials .lp-hero__playlist { width: 104px; }
+  .lp-hero__socials { display: none; }
 }
 /* Bigger once there is room for it beside the buttons. */
 @media (min-width: 75rem) {
@@ -181,6 +180,18 @@
 .lp-hero__keynote img { width: 48px; height: 48px; flex: none; border-radius: 50%; }
 .lp-hero__keynote svg { width: 18px; height: 18px; flex: none; }
 .lp-hero__keynote-tag { display: block; color: oklch(84% 0.145 82); font-size: var(--text-sm); }
+/* Follow us on wide screens (FollowUs.tsx): a card at the bottom right, once the reader scrolls a little. */
+.lp-follow-card { display: none; }
+@media (min-width: 80rem) {
+  .lp-follow-card { position: fixed; right: 12px; bottom: 12px; z-index: var(--z-raised); display: block; padding: var(--space-sm) var(--space-md) var(--space-sm) var(--space-sm); border: 1px solid rgb(255 255 255 / 0.18); border-radius: 16px; background: var(--color-night); color: var(--color-night-ink); box-shadow: 0 12px 32px -12px rgb(0 0 0 / 0.6); animation: lp-follow-in 280ms var(--ease-out); }
+  .lp-follow-card .lp-follow .lp-follow__playlist { width: 68px; }
+  .lp-follow-card > button { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--color-night-ink-2); cursor: pointer; }
+  .lp-follow-card > button:hover { background: rgb(255 255 255 / 0.12); color: var(--color-night-ink); }
+  .lp-follow-card > button:focus-visible { outline: 2px solid var(--color-night-accent); outline-offset: -2px; }
+  .lp-follow-card > button svg { width: 16px; height: 16px; }
+}
+@keyframes lp-follow-in { from { opacity: 0; transform: translateY(12px); } }
+@media (prefers-reduced-motion: reduce) { .lp-follow-card { animation: none; } }
 .lp-hero__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-md); margin-top: 85px; }
 .lp-hero__actions .lp-btn { min-height: 50px; padding-inline: 30px; font-size: 1.0625rem; }
 @media (min-width: 80rem) { .lp-hero__actions { gap: var(--space-sm); } .lp-hero__actions .lp-btn { padding-inline: 22px; } }
