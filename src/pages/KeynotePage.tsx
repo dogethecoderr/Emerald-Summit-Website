@@ -6,7 +6,7 @@ import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import LandingNav from '../components/LandingNav';
 import LandingFooter from '../components/LandingFooter';
-import { ArrowRight } from '@/components/icons';
+import { ArrowRight, ChevronDown } from '@/components/icons';
 import { KEYNOTE, KEYNOTE_PATH, KEYNOTE_STORY, KEYNOTE_WORK } from '../models/keynote';
 import { SUMMIT_DATE_LABEL, VENUE } from '../models/summitFacts';
 import { keynoteTime } from '../models/summitDay';
@@ -105,10 +105,17 @@ export default function KeynotePage() {
               </Link>
             </div>
             <img className="kn-arch" src={KEYNOTE.portrait} alt={`Portrait of ${KEYNOTE.name}`} width={412} height={470} />
+            {/* The landing page's cue (landing.css): the first screen looks finished, so this says there is more. */}
+            <div className="lp-hero__more">
+              <button type="button" onClick={() => document.getElementById('keynote-message')?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth' })}>
+                Scroll to learn more
+                <ChevronDown aria-hidden />
+              </button>
+            </div>
           </div>
         </section>
 
-        <section className="kn-message" aria-label="His message">
+        <section id="keynote-message" className="kn-message" aria-label="His message">
           <blockquote className="container">
             <p>{KEYNOTE.message}</p>
           </blockquote>

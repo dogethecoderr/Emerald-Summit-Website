@@ -8,8 +8,9 @@ html:has(.kn), body:has(.kn) { background: oklch(17% 0.065 266); }
 .kn-backdrop canvas[data-ready] { opacity: 1; }
 .kn .lp-footer { position: relative; }
 
-.kn-hero { display: flex; min-height: calc(100svh - var(--app-bar-h, 0px)); padding-top: calc(var(--bar-h) + var(--space-lg)); padding-bottom: var(--space-2xl); background: linear-gradient(to top, oklch(17% 0.065 266 / 0.82), transparent 62%), linear-gradient(to right, oklch(17% 0.065 266 / 0.72), transparent 58%); }
-.kn-hero__inner { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--space-2xl); }
+.kn-hero { display: flex; min-height: calc(100svh - var(--app-bar-h, 0px)); padding-top: calc(var(--bar-h) + var(--space-lg)); padding-bottom: var(--space-xs); background: linear-gradient(to top, oklch(17% 0.065 266 / 0.82), transparent 62%), linear-gradient(to right, oklch(17% 0.065 266 / 0.72), transparent 58%); }
+.kn-hero__inner { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 1fr auto; align-items: end; gap: var(--space-md) var(--space-2xl); }
+.kn-hero .lp-hero__more { position: static; grid-column: 1 / -1; justify-self: center; margin-inline: 0; }
 .kn-hero__words { display: grid; justify-items: start; gap: var(--space-md); }
 .kn-hero__welcome { color: var(--kn-gold); font-size: var(--text-lg); font-weight: 600; }
 .kn-hero h1 { max-width: none; font-size: clamp(4rem, min(13.5vw, 25svh), 13rem); font-weight: 900; line-height: 0.82; letter-spacing: -0.045em; filter: drop-shadow(0 4px 24px oklch(17% 0.065 266 / 0.5)); }
@@ -63,8 +64,8 @@ html:has(.kn), body:has(.kn) { background: oklch(17% 0.065 266); }
   .kn-flyer { justify-self: start; }
 }
 @media (max-width: 48rem) {
-  .kn-hero { background: linear-gradient(to top, oklch(17% 0.065 266 / 0.92) 35%, transparent 85%); padding-bottom: var(--space-xl); }
-  .kn-hero__inner { grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); align-content: end; }
+  .kn-hero { background: linear-gradient(to top, oklch(17% 0.065 266 / 0.92) 35%, transparent 85%); }
+  .kn-hero__inner { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: var(--space-lg); align-content: end; }
   .kn-arch { order: -1; width: min(46vw, 24svh); margin-left: 13px; }
   .kn-hero__welcome { font-size: var(--text-md); }
   .kn-hero h1 { font-size: clamp(3.75rem, 22vw, 7rem); }
