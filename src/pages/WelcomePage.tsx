@@ -440,7 +440,7 @@ export default function WelcomePage() {
               <Link to={KEYNOTE_PATH} className="lp-hero__keynote">
                 <img src={KEYNOTE.face} alt="" width={144} height={144} />
                 <span>
-                  <span className="lp-hero__keynote-tag">Your ’27 keynote speaker is</span>
+                  <span className="lp-hero__keynote-tag">Keynote speaker</span>
                   <strong>{KEYNOTE.name}</strong>, {KEYNOTE.roles[0]}
                 </span>
                 <ArrowRight aria-hidden />

@@ -18,7 +18,6 @@ export default function KeynoteCard({ preview = false }: { preview?: boolean }) 
     <div className="kn-card-wrap">
       <div className="kn-card">
         <div className="kn-card__words">
-          <p className="kn-card__lead">{KEYNOTE.lead}</p>
           <h3 className="kn-card__name">{KEYNOTE.name}</h3>
           <p className="kn-card__roles">{KEYNOTE.roles.join(', ')}</p>
           <p className="kn-card__text">{KEYNOTE.short}</p>
@@ -31,7 +30,7 @@ export default function KeynoteCard({ preview = false }: { preview?: boolean }) 
             </Link>
           )}
         </div>
-        <img className="kn-card__photo" src={KEYNOTE.portrait} alt={KEYNOTE.portraitAlt} width={412} height={470} />
+        <img className="kn-card__photo" src={KEYNOTE.portrait} alt={`Portrait of ${KEYNOTE.name}`} width={412} height={470} />
       </div>
     </div>
   );
