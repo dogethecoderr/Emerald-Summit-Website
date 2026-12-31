@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 
 const mocks = vi.hoisted(() => ({ gallery: vi.fn(), create: vi.fn() }));
 
@@ -24,7 +25,7 @@ import {
   SupportEafCard,
 } from '../home/AboutSections';
 import SponsorTiers from '../SponsorTiers';
-import DonateSection from '../../landing/DonateSection';
+import SupportSection from '../../landing/SupportSection';
 import { SPONSOR_FORM_EMBED_URL, SPONSOR_FORM_URL } from '../../models/sponsors';
 
 beforeEach(() => vi.clearAllMocks());
@@ -140,12 +141,13 @@ describe('About, Support EAF and Sponsors', () => {
     expect(document.body.innerHTML).not.toContain('docs.google.com/forms');
   });
 
-  test("The landing page's Donate section opens EAF's Zeffy donation form and links to volunteering", async () => {
+  test("The landing page's Other ways to help opens the donation form and links to sponsoring and volunteering", async () => {
     const user = userEvent.setup();
-    render(<DonateSection />);
-    const section = screen.getByRole('region', { name: 'Want to help keep the Summit free?' });
+    render(<MemoryRouter><SupportSection /></MemoryRouter>);
+    const section = screen.getByRole('region', { name: 'Other ways to help' });
     expect(section).toHaveAttribute('id', 'donate');
     expect(within(section).getByRole('link', { name: /Volunteer with EAF/ })).toHaveAttribute('href', EAF_VOLUNTEER_URL);
+    expect(within(section).getByRole('link', { name: 'See sponsor levels' })).toHaveAttribute('href', '/lineup');
     await user.click(within(section).getByRole('button', { name: /Donate/ }));
     const dialog = screen.getByRole('dialog', { name: 'Donate to EAF' });
     expect(within(dialog).getByTitle('Donation form powered by Zeffy')).toHaveAttribute('src', EAF_DONATE_EMBED_URL);

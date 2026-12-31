@@ -56,7 +56,7 @@ describe("Summit '27 page", () => {
     await user.hover(summit);
     expect(summit).toHaveAttribute('aria-expanded', 'true');
     expect(within(nav).getAllByRole('button').map((b) => b.textContent)).toEqual(
-      ['About', 'Disciplines', "Summit '27", 'Keynote', 'Sponsors', 'Experts', 'Team', 'EAF over the years', 'FAQ', 'Donate', 'Contact'],
+      ['About', 'Get involved', 'Disciplines', "Summit '27", 'Keynote', 'Sponsors', 'Experts', 'Team', 'EAF over the years', 'FAQ', 'Contact'],
     );
     await user.unhover(summit);
     expect(summit).toHaveAttribute('aria-expanded', 'false');
@@ -82,7 +82,7 @@ describe("Summit '27 page", () => {
     );
     const nav = screen.getByRole('navigation', { name: 'Main' });
     expect(within(nav).getAllByRole('button').map((b) => b.textContent)).toEqual(
-      ['About', 'Disciplines', "Summit '27", 'FAQ', 'Donate', 'Contact'],
+      ['About', 'Get involved', 'Disciplines', "Summit '27", 'FAQ', 'Contact'],
     );
     await user.hover(within(nav).getByRole('button', { name: "Summit '27" }));
     // fireEvent: user-event's pointer move between buttons reads as leaving the menu in jsdom (no relatedTarget), closing it.

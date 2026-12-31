@@ -104,13 +104,13 @@
 /* Six items since Keynote, Experts, Team and Sponsors moved under one
    "Summit '27" menu (Nov 24, 2026): the bar needs about 995px with tight
    padding, so links tighten below 72rem and the phone menu takes over below
-   64rem (it was 82rem / 72rem with nine separate links). */
+   68rem (64rem until "Get involved" joined it; 82rem / 72rem with nine separate links). */
 @media (max-width: 72rem) {
   .lp-nav__inner { gap: var(--space-sm); }
   .lp-nav__links { gap: 0; }
   .lp-nav__links .lp-nav__link { padding-inline: var(--space-sm); }
 }
-@media (max-width: 64rem) {
+@media (max-width: 68rem) {
   .lp-nav__links, .lp-nav__actions { display: none; }
   .lp-nav__menu-btn { display: inline-flex; }
 }
@@ -470,11 +470,6 @@ body:has(.verse-portal) .lp-nav { visibility: hidden; }
   .lp-roles__figure .lp-hairline svg { width: 100%; height: 100%; }
   .lp-roles__inner { row-gap: var(--space-md); }
 }
-.lp-join__help { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-sm); text-align: center; }
-.lp-join__help p { max-width: none; margin-right: var(--space-2xs); color: var(--color-ink-2); }
-/* The words go above the two buttons, which stack on phones. */
-@media (max-width: 60rem) { .lp-join__help p { flex-basis: 100%; margin-right: 0; } }
-@media (max-width: 40rem) { .lp-join__help { gap: var(--space-xs); } .lp-join__help .lp-btn { flex: 1 1 100%; } }
 
 /* ───────────── Contact: Start the trek. A short closing band on the deep emerald of the night sky ───────────── */
 .lp-cta { background: linear-gradient(180deg, var(--color-emerald-night), var(--color-night)); border-top: 1px solid var(--color-night-rule); padding-block: var(--space-3xl) var(--space-2xl); text-align: center; }
@@ -558,24 +553,31 @@ html:has(.lp-page), body:has(.lp-page) { background: var(--color-paper); }
 /* A full-width rule between Keynote and Team, Keynote on top. */
 .lp-lineup .lp-section + .lp-section { border-top: 1px solid var(--color-rule); }
 
-/* The sponsor and donate buttons on the landing page: bigger and brighter than the portal's
-   (SponsorTiers' .sponsor-actions, DonateSection's .lp-donate__actions). */
+/* The sponsor buttons on the Lineup page: bigger and brighter than the portal's (SponsorTiers' .sponsor-actions). */
 #sponsors .sponsor-actions { justify-content: center; gap: var(--space-sm); margin-top: var(--space-2xl); }
-:is(#sponsors .sponsor-actions, #donate .lp-donate__actions) > :is(a, button) { gap: 10px; padding: 14px 24px; border-radius: 12px; font-size: 1.0625rem; }
-:is(#sponsors .sponsor-actions, #donate .lp-donate__actions) > :is(a, button) svg { width: 18px; height: 18px; }
-:is(#sponsors .sponsor-actions, #donate .lp-donate__actions) > :first-child { background: var(--color-accent); color: var(--color-accent-ink); box-shadow: 0 10px 30px -8px color-mix(in oklab, var(--color-accent) 70%, transparent); }
-:is(#sponsors .sponsor-actions, #donate .lp-donate__actions) > :first-child:hover { background: var(--color-accent-hover); transform: translateY(-1px); }
-:is(#sponsors .sponsor-actions, #donate .lp-donate__actions) > :last-child { border: 1.5px solid color-mix(in oklab, var(--color-accent) 70%, transparent); background: color-mix(in oklab, var(--color-accent) 10%, transparent); color: var(--color-ink); }
-:is(#sponsors .sponsor-actions, #donate .lp-donate__actions) > :last-child:hover { background: color-mix(in oklab, var(--color-accent) 20%, transparent); }
-@media (max-width: 40rem) { :is(#sponsors .sponsor-actions, #donate .lp-donate__actions) > :is(a, button) { flex: 1 1 100%; justify-content: center; } }
+#sponsors .sponsor-actions > :is(a, button) { gap: 10px; padding: 14px 24px; border-radius: 12px; font-size: 1.0625rem; }
+#sponsors .sponsor-actions > :is(a, button) svg { width: 18px; height: 18px; }
+#sponsors .sponsor-actions > :first-child { background: var(--color-accent); color: var(--color-accent-ink); box-shadow: 0 10px 30px -8px color-mix(in oklab, var(--color-accent) 70%, transparent); }
+#sponsors .sponsor-actions > :first-child:hover { background: var(--color-accent-hover); transform: translateY(-1px); }
+#sponsors .sponsor-actions > :last-child { border: 1.5px solid color-mix(in oklab, var(--color-accent) 70%, transparent); background: color-mix(in oklab, var(--color-accent) 10%, transparent); color: var(--color-ink); }
+#sponsors .sponsor-actions > :last-child:hover { background: color-mix(in oklab, var(--color-accent) 20%, transparent); }
+@media (max-width: 40rem) { #sponsors .sponsor-actions > :is(a, button) { flex: 1 1 100%; justify-content: center; } }
 
-/* Donate, the last section before Contact (DonateSection.tsx): a short centered band on the second paper. */
-.lp-donate { background: var(--color-paper-2); padding-block: var(--section-gap-s); }
-#donate { scroll-margin-top: calc(var(--bar-h) - var(--space-3xl)); }
-.lp-donate__inner { display: grid; justify-items: center; gap: var(--space-md); text-align: center; }
-#donate .lp-donate__actions > :is(a, button) { font-size: var(--text-sm); padding: 10px 18px; }
-.lp-donate__inner h2 { max-width: none; font-size: 27px; }
-/* 14px, not the 11px a strict 27/48 scale of the old sizes would give: the smallest size that stays comfortable to read. */
-.lp-donate__lede { max-width: 60ch; color: var(--color-ink-2); font-size: var(--text-sm); line-height: 1.6; }
-#donate .lp-donate__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-sm); margin-top: var(--space-sm); }
-@media (max-width: 40rem) { #donate .lp-donate__actions { width: 100%; } }
+/* Other ways to help, the foot of Get involved (SupportSection.tsx): donate, sponsor and parent volunteering
+   as three equal cards, the buttons in one line along the bottom. */
+.lp-support { margin-top: var(--space-2xl); }
+.lp-support > h3 { font-size: var(--text-xl); line-height: 1.2; }
+.lp-support__lede { max-width: 60ch; margin-top: var(--space-md); color: var(--color-ink-2); }
+.lp-support__cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-md); margin: var(--space-xl) 0 0; padding: 0; list-style: none; }
+.lp-support__cards > li { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-xs); padding: var(--space-lg); border: 1px solid var(--color-rule); border-radius: 16px; background: var(--color-paper); }
+.lp-support__cards > li > h4 { font-family: var(--font-display); font-weight: 600; font-size: var(--text-lg); line-height: 1.3; }
+.lp-support__cards > li > p { margin-bottom: var(--space-md); color: var(--color-ink-2); }
+#donate .lp-support__cards > li > :is(a, button) { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; margin-top: auto; padding: 10px 20px; border: 1.5px solid color-mix(in oklab, var(--color-accent) 70%, transparent); border-radius: 12px; background: color-mix(in oklab, var(--color-accent) 10%, transparent); color: var(--color-ink); font: 500 1rem/1.3 var(--font-display); text-decoration: none; transition: background-color var(--dur-short) var(--ease-out); }
+#donate .lp-support__cards > li > :is(a, button):hover { background: color-mix(in oklab, var(--color-accent) 20%, transparent); }
+#donate .lp-support__cards > li > :is(a, button):focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+#donate .lp-support__cards > li:first-child > :is(a, button) { border-color: transparent; background: var(--color-accent); color: var(--color-accent-ink); }
+#donate .lp-support__cards > li:first-child > :is(a, button):hover { background: var(--color-accent-hover); }
+@media (max-width: 60rem) {
+  .lp-support__cards { grid-template-columns: 1fr; }
+  #donate .lp-support__cards > li > :is(a, button) { width: 100%; }
+}

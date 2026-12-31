@@ -24,10 +24,10 @@ const SUMMIT_LINKS: SectionLink[] = [
 const SUMMIT_LABEL = "Summit '27";
 const SECTION_LINKS: (SectionLink | 'summit')[] = [
   { id: 'about', label: 'About' },
+  { id: 'join', label: 'Get involved' },
   { id: 'disciplines', label: 'Disciplines' },
   'summit',
   { id: 'faq', label: 'FAQ' },
-  { id: 'donate', label: 'Donate' },
   { id: 'contact', label: 'Contact' },
 ];
 
@@ -286,7 +286,7 @@ export default function LandingNav({
 }
 
 /** Landing sections the nav tracks, top to bottom; "lineup" (Who makes the Summit happen?) lights up Summit '27. */
-const TRACKED = ['about', 'disciplines', 'lineup', 'faq', 'donate', 'contact'];
+const TRACKED = ['about', 'join', 'disciplines', 'lineup', 'faq', 'contact'];
 
 /**
  * Which nav tab the reader is on, so it shows in emerald: the landing section
