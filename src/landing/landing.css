@@ -160,12 +160,11 @@
 .lp-follow a:hover > span { text-decoration: underline; text-underline-offset: 0.25em; }
 .lp-follow a:focus-visible { outline: 2px solid var(--color-night-accent); outline-offset: 4px; }
 .lp-follow svg { width: 24px; height: 24px; flex: none; }
-/* Wide computers: the hero's bottom right corner, in line with the nav's edge; narrower, three buttons would run into it, so it stays under them. The inner box is static so the corner is the hero's (a flex item keeps its z-index). */
+/* Wide computers: the keynote speaker top right under the nav and EAF bottom left, in line with the nav's edges; Follow us is a card that comes in on scroll. Narrower, there is no room beside the countdown, so they stay under the buttons. The inner box is static so the corners are the hero's (a flex item keeps its z-index). */
 @media (min-width: 80rem) {
   .lp-hero__inner { position: static; }
-  .lp-hero__eaf { position: absolute; right: calc(max(0px, (100% - var(--container)) / 2) + var(--gutter)); bottom: var(--space-lg); }
-  /* Just above the EAF seal (44px tall). */
-  .lp-hero__keynote-wrap { position: absolute; right: calc(max(0px, (100% - var(--container)) / 2) + var(--gutter)); bottom: calc(var(--space-lg) + 44px + var(--space-sm)); }
+  .lp-hero__eaf { position: absolute; bottom: var(--space-lg); left: calc(max(0px, (100% - var(--container)) / 2) + var(--gutter)); }
+  .lp-hero__keynote-wrap { position: absolute; top: calc(var(--bar-h) + var(--space-md)); right: calc(max(0px, (100% - var(--container)) / 2) + var(--gutter)); }
   .lp-hero__socials { display: none; }
 }
 /* Bigger once there is room for it beside the buttons. */
@@ -180,6 +179,18 @@
 .lp-hero__keynote img { width: 48px; height: 48px; flex: none; border-radius: 50%; }
 .lp-hero__keynote svg { width: 18px; height: 18px; flex: none; }
 .lp-hero__keynote-tag { display: block; color: oklch(84% 0.145 82); font-size: var(--text-sm); }
+/* Scroll to learn more: there is a whole page under the first screen. The arrow nudges a few times, then rests. */
+.lp-hero__more button { display: inline-flex; align-items: center; gap: var(--space-2xs); min-height: 44px; padding: 0 var(--space-md); border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--color-night-ink); font: 500 1.0625rem/1.3 var(--font-display); cursor: pointer; }
+.lp-hero__more button:hover { background: rgb(2 12 9 / 0.55); }
+.lp-hero__more button:focus-visible { outline: 2px solid var(--color-night-accent); outline-offset: 2px; }
+.lp-hero__more svg { width: 20px; height: 20px; color: var(--color-night-accent); }
+@media (prefers-reduced-motion: no-preference) { .lp-hero__more svg { animation: lp-nudge 1.8s var(--ease-in-out) 2s 5; } }
+@keyframes lp-nudge { 0%, 100% { transform: none; } 50% { transform: translateY(6px); } }
+@media (min-width: 80rem) {
+  .lp-hero__more { position: absolute; inset: auto 0 var(--space-xs); width: fit-content; margin-inline: auto; }
+  /* Room for it under the buttons. */
+  .lp-hero__inner { padding-bottom: calc(44px + var(--space-xs) * 2); }
+}
 /* Follow us on wide screens (FollowUs.tsx): a card at the bottom right, once the reader scrolls a little. */
 .lp-follow-card { display: none; }
 @media (min-width: 80rem) {
@@ -214,6 +225,9 @@
 @media (max-width: 40rem) and (max-height: 44rem) { .lp-hero__actions { margin-top: var(--space-lg); } }
 /* Short laptops: the countdown takes the room the button's gap had. */
 @media (min-width: 40.01rem) and (max-height: 46rem) { .lp-hero__actions { margin-top: var(--space-xl); } }
+@media (min-width: 80rem) and (max-height: 46rem) { .lp-hero__actions { margin-top: var(--space-md); } }
+/* Shorter still: a smaller name too, so the scroll button stays on the first screen. */
+@media (min-width: 80rem) and (max-height: 43rem) { .lp-hero__title { font-size: max(3.5rem, 14svh); } }
 
 /* The arrival: the hero sits over the page while the sun crosses, with a ground below it the page fades in from. */
 .lp-hero--intro { z-index: var(--z-raised); }

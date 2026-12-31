@@ -19,10 +19,9 @@ import { KEYNOTE, KEYNOTE_PATH } from '../models/keynote';
 import { SIGN_IN_ROLES } from '../models/roles';
 import { dayParts, type DayPart } from '../landing/dayParts';
 import SunArc from '../landing/SunArc';
-import { ArrowRight, Mail } from '@/components/icons';
+import { ArrowRight, ChevronDown, Mail } from '@/components/icons';
 import { useIsTouchScreen } from '../lib/device';
 import '../landing/landing.css';
-import { PAST_SUMMITS_PATH } from '../models/pastSummits';
 import { SUMMIT_ABOUT, SUMMIT_DATE_LABEL, VENUE } from '../models/summitFacts';
 import { summitHours } from '../models/summitDay';
 import { useSummitContent } from '../services/summitContent';
@@ -431,13 +430,10 @@ export default function WelcomePage() {
                 <Link to={APP_PATH} className="lp-btn lp-btn--quiet">
                   Get the app
                 </Link>
-                <Link to={PAST_SUMMITS_PATH} className="lp-btn lp-btn--quiet">
-                  Experience EAF
-                </Link>
               </div>
             </motion.div>
 
-            {/* This year's keynote speaker: above EAF on computers, under the buttons on smaller screens. */}
+            {/* This year's keynote speaker: top right on computers; under the buttons on smaller screens. */}
             <motion.div className="lp-hero__keynote-wrap" variants={rise}>
               <Link to={KEYNOTE_PATH} className="lp-hero__keynote">
                 <img src={KEYNOTE.face} alt="" width={144} height={144} />
@@ -449,7 +445,7 @@ export default function WelcomePage() {
               </Link>
             </motion.div>
 
-            {/* In the hero's bottom right corner on computers, under the buttons on smaller screens. */}
+            {/* Bottom left on computers, under the keynote speaker on smaller screens. */}
             <motion.a className="lp-hero__eaf" href={EAF_HOME_URL} target="_blank" rel="noopener noreferrer" variants={rise}>
               <span className="lp-hero__seal"><EafLogo /></span>
               <span className="lp-hero__eaf-name">Emerald Academic Foundation</span>
@@ -461,6 +457,13 @@ export default function WelcomePage() {
               <FollowUs />
             </motion.div>
 
+            {/* The first screen looks finished, so this says there is more: at its foot on computers, the hero's last line on smaller screens. */}
+            <motion.div className="lp-hero__more" variants={rise}>
+              <button type="button" onClick={() => document.getElementById('about')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+                Scroll to learn more
+                <ChevronDown aria-hidden />
+              </button>
+            </motion.div>
           </motion.div>
         </section>
 
