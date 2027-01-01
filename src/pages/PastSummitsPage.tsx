@@ -8,21 +8,22 @@
 // (src/landing/skyTime.ts); the page's own cards stay on night colors. With reduced
 // motion, or without WebGL, the photos are on the page itself and nothing flies.
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { Link } from 'react-router-dom';
 import LandingNav from '../components/LandingNav';
 import LandingFooter from '../components/LandingFooter';
-import { ArrowRight } from '@/components/icons';
 import { reducedMotion } from '../components/verse/useCircleReveal';
 import { CHAPTERS, PAST_SUMMITS_PATH, PHOTO_CHAPTERS, STORIES, YEARS_TITLE, type Chapter } from '../models/pastSummits';
 import { SUMMIT_DATE_LABEL, VENUE } from '../models/summitFacts';
 import { usePageMeta } from '../lib/pageMeta';
+import { opened, settled, tellApp, useAppTicks, useInApp } from '../lib/inApp';
 import StoryViewer from '../landing/StoryViewer';
 import CampusCanvas, { MapCredit, type CampusStops } from '../landing/CampusCanvas';
 import type { Hung } from '../landing/campus/hang';
 import { TOUR, TOUR_STOPS } from '../landing/campus/tour';
 import type { CampusScene } from '../landing/campusScene';
 import '../landing/landing.css';
+import SpotButton from '../landing/SpotButton';
 import '../landing/pastSummits.css';
+import '../landing/inApp.css';
 
 /** What stands along the way, by stop. */
 const HUNG: Record<string, Hung[]> = Object.fromEntries(CHAPTERS.flatMap((c) => (c.photos || c.boards ? [[c.stop, c.photos ?? c.boards!]] : [])));
@@ -154,14 +155,34 @@ export default function PastSummitsPage() {
     return () => tag.remove();
   }, []);
 
+  const inApp = useInApp();
+  const [shown, setShown] = useState(false);
+  const onReady = useCallback(async () => {
+    if (!inApp) return;
+    await settled();
+    await opened();
+    setShown(true);
+  }, [inApp]);
+  useAppTicks(inApp != null, '[data-campus-stop]');
   const [flat, setFlat] = useState(reducedMotion);
   const [open, setOpen] = useState<{ story: number; slide: number } | null>(null);
   const page = useRef<HTMLDivElement>(null);
   const scene = useRef<CampusScene | null>(null);
+  const photoOpen = open != null;
+  useEffect(() => {
+    if (!photoOpen) return;
+    tellApp('covered');
+    return () => tellApp('uncovered');
+  }, [photoOpen]);
   const show = useCallback((stop: string, slide: number) => {
     const story = PHOTO_CHAPTERS.findIndex((c) => c.stop === stop);
     if (story >= 0) setOpen({ story, slide });
   }, []);
+
+  const onFail = useCallback(() => {
+    setFlat(true);
+    void onReady();
+  }, [onReady]);
 
   // The photos along the way are pictures inside the canvas behind the page, so clicks on them are found here.
   useEffect(() => {
@@ -196,9 +217,14 @@ export default function PastSummitsPage() {
   }, [flat, show]);
 
   return (
-    <div ref={page} className="lp lp-page lp-night ps">
-      <CampusCanvas className="ps-backdrop" progressAt={progressAt} photos={HUNG} scene={scene} onFail={() => setFlat(true)} />
-      <LandingNav overlay />
+    <div
+      ref={page}
+      className={`lp lp-page lp-night ps${inApp ? ' in-app' : ''}`}
+      data-shown={shown || undefined}
+      style={inApp ? ({ '--app-top': `${inApp.top}px`, '--app-bottom': `${inApp.bottom}px` } as CSSProperties) : undefined}
+    >
+      <CampusCanvas className="ps-backdrop" progressAt={progressAt} photos={HUNG} scene={scene} onReady={onReady} onFail={onFail} />
+      {!inApp && <LandingNav overlay />}
       <Years onJump={() => scene.current?.cut()} />
       <main id="main" className={flat ? undefined : 'ps-track'} style={{ '--long': TOUR.long } as CSSProperties}>
         <section className="ps-hero" data-campus-stop="start" aria-labelledby="past-title">
@@ -222,15 +248,13 @@ export default function PastSummitsPage() {
               <p className="ps-card__when">{SUMMIT_DATE_LABEL}</p>
               <h2 id="past-next">Emerald Summit ’27</h2>
               <p className="ps-card__text">{VENUE}. Free to attend.</p>
-              <Link to="/home" className="lp-btn">
-                Save your spot <ArrowRight aria-hidden />
-              </Link>
+              <SpotButton />
             </div>
             <MapCredit />
           </div>
         </section>
       </main>
-      <LandingFooter />
+      {!inApp && <LandingFooter />}
       {open && <StoryViewer stories={STORIES} start={open.story} slide={open.slide} title={YEARS_TITLE} onClose={() => setOpen(null)} />}
     </div>
   );

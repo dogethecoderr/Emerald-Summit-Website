@@ -4,14 +4,17 @@
 // can't load or throws while rendering it shows Reload and Home instead of
 // an empty screen. Stale files after a deploy are handled before this, by
 // reloading into the new build (src/lib/staleBuild.ts); this is the fallback.
-import { Component, Suspense, type ErrorInfo, type ReactNode } from 'react';
+import { Component, Suspense, useEffect, type ErrorInfo, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
+import { tellApp } from '@/lib/inApp';
 import { Button } from './ui/button';
 import FunFactLoader from './FunFactLoader';
 
 function PageFailed() {
   const { session } = useAuth();
+  // Inside the app, its own screen says so and offers another try.
+  useEffect(() => tellApp('failed'), []);
   return (
     <main className="flex min-h-screen items-center justify-center bg-background px-6 text-foreground">
       <div role="alert" className="max-w-md space-y-4 text-center">

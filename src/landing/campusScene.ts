@@ -623,6 +623,8 @@ export function createCampusScene(canvas: HTMLCanvasElement, reduced: boolean, s
   const ready = Promise.all([renderer.compileAsync(scene, camera), gym && renderer.compileAsync(gym.scene, camera)]).then(() => {
     if (disposed) return;
     started = true;
+    // The page opens where it stands, not gliding in from the start.
+    if (photos) at = want;
     drawnAt = -1;
     draw();
     if (!reduced) onVisible();

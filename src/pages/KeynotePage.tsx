@@ -2,23 +2,25 @@
 // Bridge (src/landing/bridgeScene.ts) that the page's scroll crosses.
 // Words and facts are in src/models/keynote.ts. The sky follows the theme button
 // and the clock (src/landing/skyTime.ts); the page's own panels stay navy.
-import { useEffect, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import LandingNav from '../components/LandingNav';
 import LandingFooter from '../components/LandingFooter';
-import { ArrowRight, ChevronDown } from '@/components/icons';
+import { ChevronDown } from '@/components/icons';
 import { KEYNOTE, KEYNOTE_PATH, KEYNOTE_STORY, KEYNOTE_WORK } from '../models/keynote';
 import { SUMMIT_DATE_LABEL, VENUE } from '../models/summitFacts';
 import { keynoteTime } from '../models/summitDay';
 import { useSummitContent } from '../services/summitContent';
 import { usePageMeta } from '../lib/pageMeta';
+import { opened, settled, useAppTicks, useInApp } from '../lib/inApp';
 import { reducedMotion } from '../components/verse/useCircleReveal';
 import type { BridgeScene } from '../landing/bridgeScene';
 import { useSkyTime } from '../landing/skyTime';
+import SpotButton from '../landing/SpotButton';
 import '../landing/landing.css';
 import '../landing/keynote.css';
+import '../landing/inApp.css';
 
-function BridgeBackdrop() {
+function BridgeBackdrop({ onShown }: { onShown: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<BridgeScene | null>(null);
   const skyTime = useSkyTime();
@@ -43,12 +45,14 @@ function BridgeBackdrop() {
       .then(({ createBridgeScene }) => {
         if (cancelled) return;
         scene = sceneRef.current = createBridgeScene(el, reducedMotion(), skyRef.current);
-        if (!scene) return;
+        if (!scene) return onShown();
         el.dataset.ready = '';
         onScroll();
+        onShown();
       })
       .catch(() => {
         // three.js failed to load: the still picture behind the canvas stays.
+        if (!cancelled) onShown();
       });
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
@@ -57,7 +61,7 @@ function BridgeBackdrop() {
       scene?.dispose();
       sceneRef.current = null;
     };
-  }, []);
+  }, [onShown]);
 
   return (
     <div className="kn-backdrop" aria-hidden>
@@ -68,6 +72,15 @@ function BridgeBackdrop() {
 
 export default function KeynotePage() {
   useSummitContent();
+  const inApp = useInApp();
+  const [shown, setShown] = useState(false);
+  const onShown = useCallback(async () => {
+    if (!inApp) return;
+    await settled(KEYNOTE.portrait);
+    await opened();
+    setShown(true);
+  }, [inApp]);
+  useAppTicks(inApp != null, '.kn-message, .kn-story li, .kn-panel');
   const time = keynoteTime().replace(' ', '\u00a0');
   const when = time ? `${SUMMIT_DATE_LABEL}, ${time}` : SUMMIT_DATE_LABEL;
   usePageMeta({
@@ -77,9 +90,13 @@ export default function KeynotePage() {
   });
 
   return (
-    <div className="lp lp-page lp-night kn">
-      <BridgeBackdrop />
-      <LandingNav overlay />
+    <div
+      className={`lp lp-page lp-night kn${inApp ? ' in-app' : ''}`}
+      data-shown={shown || undefined}
+      style={inApp ? ({ '--app-top': `${inApp.top}px`, '--app-bottom': `${inApp.bottom}px` } as CSSProperties) : undefined}
+    >
+      <BridgeBackdrop onShown={onShown} />
+      {!inApp && <LandingNav overlay />}
       <main id="main">
         <section id="keynote" className="kn-hero" aria-labelledby="keynote-name">
           <div className="container kn-hero__inner">
@@ -100,9 +117,7 @@ export default function KeynotePage() {
                 <br />
                 {VENUE}
               </p>
-              <Link to="/home" className="lp-btn">
-                Save your spot <ArrowRight aria-hidden />
-              </Link>
+              <SpotButton />
             </div>
             <img className="kn-arch" src={KEYNOTE.portrait} alt={`Portrait of ${KEYNOTE.name}`} width={412} height={470} />
             {/* The landing page's cue (landing.css): the first screen looks finished, so this says there is more. */}
@@ -180,9 +195,7 @@ export default function KeynotePage() {
                 </div>
               </dl>
               <div className="kn-actions">
-                <Link to="/home" className="lp-btn">
-                  Save your spot <ArrowRight aria-hidden />
-                </Link>
+                <SpotButton />
               </div>
             </div>
             <a className="kn-flyer" href={KEYNOTE.flyer} target="_blank" rel="noopener noreferrer" aria-label="Open the keynote flyer full size">
@@ -191,7 +204,7 @@ export default function KeynotePage() {
           </div>
         </section>
       </main>
-      <LandingFooter />
+      {!inApp && <LandingFooter />}
     </div>
   );
 }

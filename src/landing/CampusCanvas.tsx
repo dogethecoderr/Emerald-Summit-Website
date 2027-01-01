@@ -24,14 +24,16 @@ export function MapCredit() {
  * which stays if three.js can't run. `progressAt` says how far along it is, or
  * null to leave it; it is asked again on scroll, on resize and when it changes.
  * With `photos`, by stop, it is the whole walk through the rooms (campus/tour.ts).
- * `scene` is filled in once it runs, and `onFail` is called if it can't.
+ * `scene` is filled in once it runs, `onReady` is called with its first picture
+ * drawn, and `onFail` if it can't run.
  */
-export default function CampusCanvas({ className, progressAt, pace, photos, scene, onFail }: {
+export default function CampusCanvas({ className, progressAt, pace, photos, scene, onReady, onFail }: {
   className: string;
   progressAt: (stops: CampusStops) => number | null;
   pace?: number;
   photos?: Record<string, Hung[]>;
   scene?: MutableRefObject<CampusScene | null>;
+  onReady?: () => void;
   onFail?: () => void;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -39,6 +41,7 @@ export default function CampusCanvas({ className, progressAt, pace, photos, scen
   const updateRef = useRef<() => void>();
   const progressRef = useRef(progressAt);
   const failRef = useRef(onFail);
+  const readyRef = useRef(onReady);
   const skyTime = useSkyTime();
   const skyRef = useRef(skyTime);
   useEffect(() => {
@@ -70,7 +73,9 @@ export default function CampusCanvas({ className, progressAt, pace, photos, scen
         if (!sceneRef.current) failRef.current?.();
         update();
         return sceneRef.current?.ready.then(() => {
+          if (cancelled) return;
           el.dataset.ready = '';
+          readyRef.current?.();
         });
       })
       .catch(() => {

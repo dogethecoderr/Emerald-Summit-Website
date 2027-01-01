@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { X } from '@/components/icons';
 import { currentPlatform } from '@/lib/device';
 import { APP_STORE_URL, PLAY_STORE_URL, storeUrlFor } from '@/lib/appStores';
+import { useInApp } from '@/lib/inApp';
 import { APP_PATH } from '@/models/app';
 
 // The bar at the very top of the website that says the app is out. It's part
@@ -37,7 +38,8 @@ export default function AppTopBanner() {
   const { pathname } = useLocation();
   const [platform] = useState(currentPlatform);
   const [closed, setClosed] = useState(appBarClosed);
-  if (closed || pathname === APP_PATH || !(APP_STORE_URL || PLAY_STORE_URL)) return null;
+  const inApp = useInApp();
+  if (inApp || closed || pathname === APP_PATH || !(APP_STORE_URL || PLAY_STORE_URL)) return null;
 
   const store = storeUrlFor(platform);
   const button = 'shrink-0 rounded-full bg-white px-4 py-1.5 text-[13px] font-semibold text-emerald-deep transition-colors hover:bg-mist';

@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { X } from '@/components/icons';
 import { currentPlatform, type DevicePlatform } from '@/lib/device';
 import { storeNameFor, storeUrlFor } from '@/lib/appStores';
+import { readInApp } from '@/lib/inApp';
 import { appBarClosed } from './AppTopBanner';
 
 // A website-made "smart app banner": on an iPhone, iPad or Android device it
@@ -54,6 +55,8 @@ export function bannerPlatform(
   search: string,
   now: number = Date.now(),
 ): { platform: DevicePlatform; url: string | null } | null {
+  // Already in the app.
+  if (readInApp(search)) return null;
   const preview = previewPlatform(search);
   if (preview) return { platform: preview, url: storeUrlFor(preview) };
   if (platform === 'other') return null;

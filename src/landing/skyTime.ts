@@ -1,6 +1,7 @@
 // The time of day outside in the 3D backdrops (campusScene.ts, bridgeScene.ts).
 import { useEffect, useState } from 'react';
 import { DARK_FROM_HOUR, LIGHT_FROM_HOUR, useTheme, type ThemeSetting } from '../context/ThemeContext';
+import { useInApp } from '../lib/inApp';
 
 export type SkyTime = 'morning' | 'day' | 'evening' | 'night';
 
@@ -16,6 +17,8 @@ export function skyTimeFor(setting: ThemeSetting, date: Date): SkyTime {
 /** The current sky time, re-checked every minute and when the tab comes back. */
 export function useSkyTime(): SkyTime {
   const { setting } = useTheme();
+  // Inside the app, its own light or dark setting counts.
+  const inApp = useInApp();
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const update = () => setNow(new Date());
@@ -26,5 +29,5 @@ export function useSkyTime(): SkyTime {
       document.removeEventListener('visibilitychange', update);
     };
   }, []);
-  return skyTimeFor(setting, now);
+  return skyTimeFor(inApp?.theme ?? setting, now);
 }

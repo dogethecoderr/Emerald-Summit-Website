@@ -1,0 +1,52 @@
+/* The keynote and EAF over the years pages inside the iPhone and iPad app
+   (src/lib/inApp.ts). --app-top and --app-bottom are the room the phone keeps;
+   the app draws its own close button in the top left corner. */
+.in-app { --bar-h: calc(var(--app-top) + 48px); -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+html:has(.in-app) { -webkit-text-size-adjust: 100%; scrollbar-width: none; overscroll-behavior: none; }
+html:has(.in-app)::-webkit-scrollbar { display: none; }
+
+/* A phone on its side: nothing at the top, the camera at one end. */
+@media (max-width: 60rem) { .in-app { --gutter: max(24px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); } }
+@media (max-width: 40rem) { .in-app { --gutter: 16px; } }
+@media (orientation: landscape) and (max-height: 32rem) {
+  .in-app { --app-top: 0px !important; --app-bottom: 21px !important; }
+  .in-app .kn-roles { flex-wrap: nowrap; font-size: 1.0625rem; }
+}
+
+/* The app's opening picture is over the page until the 3D one is up, so that one needs no fade of its own. */
+.in-app :is(.ps-campus, .kn-backdrop) canvas { transition: none; }
+
+/* The year buttons share the close button's row. */
+@media (max-width: 56.24rem) { .in-app .ps-years { --under-bar: calc(var(--app-top) + 2px); margin-right: max(12px, env(safe-area-inset-right, 0px)); } }
+.in-app.ps .ps-next { padding-bottom: calc(var(--app-bottom) + 24px); }
+.in-app.kn .kn-hero { padding-bottom: calc(var(--app-bottom) * 0.5 + var(--space-xs)); }
+.in-app.kn .kn-panel--last { padding-bottom: calc(var(--app-bottom) + var(--space-2xl)); }
+
+/* The opening and each card fade out as they reach the row with the close button, instead of running under it. */
+@supports (animation-timeline: view()) {
+  .in-app :is(.ps-hero .container, .kn-hero__inner, .ps-track .ps-card, .kn-story__stop, .kn-message p) { animation: app-leave linear both; animation-timeline: view(block calc(var(--bar-h) + 12px) 0px); animation-range: exit-crossing 0% exit-crossing 34%; }
+  .in-app.ps .ps-next .ps-card { animation: none; }
+}
+@keyframes app-leave { from { opacity: 1; } to { opacity: 0; visibility: hidden; } }
+
+/* The opening, once the app's own picture starts to clear: the speaker comes up, then his name, line by line. */
+@media (prefers-reduced-motion: no-preference) {
+  .in-app .kn-arch { transform-origin: 50% 100%; }
+  .in-app[data-shown] .kn-arch { animation: app-rise 1100ms var(--ease-out) 120ms both; }
+  .in-app[data-shown] .kn-hero__welcome { animation: app-up 700ms var(--ease-out) 380ms both; }
+  .in-app[data-shown] .kn-hero h1 span { animation: app-name 900ms var(--ease-out) 460ms both; }
+  .in-app[data-shown] .kn-hero h1 span + span { animation-delay: 570ms; }
+  .in-app[data-shown] .kn-roles { animation: app-up 700ms var(--ease-out) 820ms both; }
+  .in-app[data-shown] .kn-hero__when { animation: app-up 700ms var(--ease-out) 910ms both; }
+  .in-app[data-shown] .kn-hero .lp-btn { animation: app-up 700ms var(--ease-out) 1000ms both; }
+  .in-app[data-shown] .kn-hero .lp-hero__more { animation: app-up 700ms var(--ease-out) 1300ms both; }
+  .in-app[data-shown] .ps-hero h1 { animation: app-name 900ms var(--ease-out) 260ms both; }
+  .in-app[data-shown] .ps-hero p { animation: app-up 700ms var(--ease-out) 560ms both; }
+  .in-app[data-shown] .ps-years { animation: app-fade 600ms ease-out 900ms both; }
+  .in-app:not([data-shown]) :is(.kn-hero__inner, .ps-hero .container, .ps-years) { visibility: hidden; }
+}
+@keyframes app-rise { from { opacity: 0; transform: translateY(18%) scale(0.92); } 35% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes app-up { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+/* The cut edge climbs as the line does, so each line comes up from behind its own baseline; past it at the end, for a y or a g. */
+@keyframes app-name { from { transform: translateY(110%); clip-path: inset(-20% -20% 110% -20%); } to { transform: none; clip-path: inset(-20% -20% -25% -20%); } }
+@keyframes app-fade { from { opacity: 0; } to { opacity: 1; } }
