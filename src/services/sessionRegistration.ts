@@ -41,6 +41,11 @@ function isRemovedFromTeam(message: string | undefined) {
   return (message ?? '').includes('removed_from_team');
 }
 
+/** Ten wrong team codes in 15 minutes (checkup_fixes.sql in the app's repo). */
+function isTooManyTries(message: string | undefined) {
+  return (message ?? '').includes('too_many_tries');
+}
+
 /** The server refuses every new sign-up while website_registration_open is off. */
 function isRegistrationClosed(message: string | undefined) {
   return (message ?? '').includes('registration_closed');
@@ -77,6 +82,9 @@ export async function toggleRegistration(
   if (error) {
     if (isRemovedFromTeam(error.message)) {
       return { outcome: 'invalid_project', message: projectProblemMessage('removed_from_team')! };
+    }
+    if (isTooManyTries(error.message)) {
+      return { outcome: 'invalid_project', message: projectProblemMessage('too_many_tries')! };
     }
     if (isRegistrationClosed(error.message)) {
       return { outcome: 'invalid_project', message: `${REGISTRATION_CLOSED_MESSAGE}.` };
@@ -138,6 +146,7 @@ export async function updateMyRegistration(
   const { data, error } = await client().rpc('update_my_registration', params);
   if (error) {
     if (isRemovedFromTeam(error.message)) throw new TeamCodeError(projectProblemMessage('removed_from_team')!);
+    if (isTooManyTries(error.message)) throw new TeamCodeError(projectProblemMessage('too_many_tries')!);
     throw new Error(error.message);
   }
   const row = (data ?? {}) as Record<string, unknown>;

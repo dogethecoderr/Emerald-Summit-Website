@@ -208,6 +208,7 @@ export function projectProblemMessage(outcome: string | null | undefined): strin
     case 'choose_new_owner': return 'You own this team. Choose a teammate to take over before you leave.';
     case 'invalid_new_owner': return "That person isn't on your team anymore. Pick someone else.";
     case 'expert_not_approved': return 'Only approved expert accounts can serve as an expert.';
+    case 'too_many_tries': return "That's a lot of codes that didn't match. Wait 15 minutes and try again.";
     default: return null;
   }
 }

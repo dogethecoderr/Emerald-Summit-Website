@@ -7,7 +7,8 @@ vi.mock('../../lib/supabase', () => ({
   isSupabaseConfigured: true,
 }));
 
-import { toggleRegistration } from '../sessionRegistration';
+import { toggleRegistration, updateMyRegistration } from '../sessionRegistration';
+import { projectProblemMessage } from '../../models/registration';
 import { REGISTRATION_CLOSED_MESSAGE } from '../siteSwitches';
 import { REMOVED_FROM_SESSION_MESSAGE } from '../sessionRemovals';
 
@@ -34,5 +35,22 @@ describe('register_for_session after an organizer removed you', () => {
     backend.error = { message: 'removed_from_session' };
     await expect(toggleRegistration('s1', { add: true }))
       .resolves.toEqual({ outcome: 'invalid_project', message: REMOVED_FROM_SESSION_MESSAGE });
+  });
+});
+
+describe('joining with a team code after ten wrong ones', () => {
+  const join = { action: 'joinTeam', teamCode: 'TVABC234' } as const;
+  const wait = projectProblemMessage('too_many_tries')!;
+
+  test('signing up says to wait', async () => {
+    backend.error = { message: 'too_many_tries' };
+    expect(wait).toContain('Wait 15 minutes');
+    await expect(toggleRegistration('s1', { add: true, project: join }))
+      .resolves.toEqual({ outcome: 'invalid_project', message: wait });
+  });
+
+  test('editing a sign-up says to wait', async () => {
+    backend.error = { message: 'too_many_tries' };
+    await expect(updateMyRegistration('s1', {}, join)).rejects.toThrow(wait);
   });
 });
