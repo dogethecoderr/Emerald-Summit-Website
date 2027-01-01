@@ -95,7 +95,7 @@ const QUICK_ACTIONS: Record<string, QuickAction[]> = {
     {
       to: '/announcements',
       label: 'Post an announcement',
-      sub: 'Share Summit announcements, files, and media with every profile',
+      sub: 'Post news, photos or files for everyone',
       icon: Megaphone,
     },
   ],

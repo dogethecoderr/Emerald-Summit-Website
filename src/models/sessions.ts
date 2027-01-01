@@ -98,7 +98,7 @@ type SessionDraft = Omit<Session, 'volunteerCapacity' | 'volunteersEnrolled'>;
 const SESSION_DRAFTS: SessionDraft[] = [
   {
     id: 's1',
-    title: 'Opening Keynote: Innovate, Imagine, Impact',
+    title: 'Opening keynote',
     speaker: 'Marcus Chen & Elena Rodriguez',
     time: '9:00 AM',
     location: 'Main Hall A',

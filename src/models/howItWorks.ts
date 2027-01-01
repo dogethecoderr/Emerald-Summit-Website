@@ -20,7 +20,7 @@ export interface HowStep {
 
 /** Participants, volunteers and organizers choose one of these for each track. */
 export const HOW_TO_JOIN: NonNullable<HowStep['joins']> = [
-  { type: 'participant', title: 'Participate', text: 'Take part in the activity, present your project, and engage.' },
+  { type: 'participant', title: 'Participate', text: 'Take part in the activity and present your project.' },
   { type: 'spectator', title: 'Spectate', text: 'Watch and follow along. No project needed.' },
 ];
 

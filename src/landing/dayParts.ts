@@ -26,8 +26,8 @@ export function dayParts(): DayPart[] {
     {
       name: 'Check-in',
       points: [
-        'One tap at the front desk',
-        'Your pass lives in the Emerald Summit app',
+        'Show your pass at the front desk',
+        'Your pass is in the Emerald Summit app',
         ...(hours ? [`The day runs ${hours.label}`] : []),
       ],
       photo: { n: 1, alt: 'The lit EHS letters at the Emerald High entrance' },

@@ -73,7 +73,7 @@ export default function LoginPage() {
 
   usePageMeta({
     title: 'Sign in | Emerald Summit 2027',
-    description: 'Sign in or join Emerald Summit 2027. One step, whether you are new or coming back.',
+    description: 'Sign in or create an account for Emerald Summit 2027.',
     path: '/login',
   });
 
@@ -181,7 +181,7 @@ export default function LoginPage() {
               {role ? `Sign up as ${roleWithArticle(role.name)}` : 'Welcome to the Summit'}
             </h1>
             <p className="auth-pop mt-2 text-center text-[15px] text-muted-foreground" style={{ animationDelay: '130ms' }}>
-              New or coming back? Pick one and you’re in.
+              {role ? 'Already have an account? Sign in the same way.' : 'Sign in or create an account.'}
             </p>
             {role?.name === 'volunteer' && (
               <p className="auth-pop mt-4 flex items-start gap-2.5 rounded-[16px] bg-primary/10 px-4 py-3 text-sm" style={{ animationDelay: '160ms' }}>

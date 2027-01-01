@@ -46,11 +46,10 @@ export function ExpertPending() {
     <section className="glass mx-auto max-w-xl rounded-3xl p-8">
       <h1 className="font-display text-2xl font-bold">Your expert account is pending approval</h1>
       <p className="mt-3 text-muted-foreground">
-        To help ensure a trusted and safe experience for our students, every expert registration
-        is reviewed by the Emerald Summit organizing team.
+        To keep students safe, the organizers check every expert who signs up.
       </p>
       <p className="mt-3 text-muted-foreground">
-        Once your account is approved, you'll be able to access the app and participate as an Expert.
+        Once your account is approved, you can use the app as an expert.
       </p>
       {profile?.name && (
         <div className="mt-5 rounded-xl border border-border bg-card px-4 py-3">

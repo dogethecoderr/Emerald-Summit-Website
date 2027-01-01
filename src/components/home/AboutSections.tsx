@@ -271,12 +271,11 @@ export function SupportEafCard({
           </span>
           <div className="max-w-3xl space-y-3 text-[14.5px] leading-relaxed">
             <p>
-              This Emerald Summit App is brought to you 100% built by students and free for all to use.
+              This app is 100% built by students and free for everyone to use.
             </p>
             <p>
-              Emerald Academic Foundation (EAF) supports student-initiated projects, like this app, along
-              with several others that bring opportunities to students across areas, ultimately
-              empowering leadership, student-initiative, and collaboration.
+              Emerald Academic Foundation (EAF) supports student-initiated projects like this app, along
+              with several others.
             </p>
             <p className="font-semibold">Please consider supporting EAF and its mission.</p>
           </div>

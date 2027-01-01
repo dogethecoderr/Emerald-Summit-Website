@@ -498,7 +498,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
               <circle cx="120" cy="40" r="80" />
             </svg>
             <div className="relative font-display text-[17px] font-bold leading-snug">
-              Your Summit pass, one tap away
+              Your check-in pass
             </div>
             <button
               type="button"

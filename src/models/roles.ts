@@ -25,14 +25,14 @@ export const USER_ROLES: RoleInfo[] = [
   {
     name: 'participant',
     label: 'Participant',
-    description: 'Build your schedule and follow your Summit day.',
+    description: 'Take part in tracks and get feedback from experts.',
     icon: GraduationCap, // school_outlined
     color: '#0EA5E9',
   },
   {
     name: 'attendee',
     label: 'Spectator',
-    description: 'Attend tracks and stay in the loop. Curious minds of all ages are welcome.',
+    description: 'Watch any track. Curious minds of all ages are welcome.',
     icon: Eye,
     color: '#2563EB',
   },
@@ -62,7 +62,7 @@ export const USER_ROLES: RoleInfo[] = [
   {
     name: 'expert',
     label: 'Expert',
-    description: 'Evaluate tracks and join panel discussions to share insights with attendees.',
+    description: 'Give students feedback and join panel discussions.',
     icon: Award, // workspace_premium_outlined
     color: '#7C3AED',
   },

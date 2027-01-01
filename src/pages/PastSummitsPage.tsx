@@ -142,7 +142,7 @@ function Stop({ c, flat, onPhoto }: { c: Chapter; flat: boolean; onPhoto: (stop:
 
 export default function PastSummitsPage() {
   usePageMeta({
-    title: `${YEARS_TITLE} — Emerald Summit`,
+    title: `${YEARS_TITLE} | Emerald Summit`,
     description: 'Fly around Emerald High in 3D as it is built, past the photos of Emerald Summit ’25 and ’26.',
     path: PAST_SUMMITS_PATH,
   });

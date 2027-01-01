@@ -64,7 +64,7 @@ export default function AppPage() {
           />
           <Range index={2} />
           <div className="container ap-hero__inner">
-            <h1 id="app-title">The whole Summit, in your pocket.</h1>
+            <h1 id="app-title">The Emerald Summit app</h1>
             <p className="lead">Your schedule, your check-in pass, and a buzz when something changes.</p>
             <GetTheApp />
           </div>
@@ -74,8 +74,8 @@ export default function AppPage() {
         <section id="video" className="lp-night ap-film" aria-labelledby="film-title">
           <div className="container lp-grid ap-film__grid">
             <div className="ap-film__text">
-              <h2 id="film-title">The Emerald Summit app.</h2>
-              <p className="lead">See it all in {APP_FILM.seconds} seconds. Sound on.</p>
+              <h2 id="film-title">See it all in {APP_FILM.seconds} seconds.</h2>
+              <p className="lead">Turn the sound on.</p>
             </div>
             <Film />
             <Photo className="ap-film__a" src="/gallery/photo-17.jpg" alt="Two students answer a question on the gym floor" />
@@ -87,10 +87,9 @@ export default function AppPage() {
         {/* Check-in: the pass, in front of the door it opens. */}
         <section id="check-in" className="lp-section ap-checkin" aria-labelledby="checkin-title">
           <div className="container lp-grid">
-            <h2 id="checkin-title">One scan and you’re in.</h2>
+            <h2 id="checkin-title">Check in with your QR pass.</h2>
             <p className="lead ap-checkin__text">
-              Your QR pass lives in the app. Hold it up at the front desk on Summit morning, a volunteer scans it, and
-              you walk in.
+              It’s in the app. Hold it up at the front desk on Summit morning and a volunteer scans it.
             </p>
             <Photo className="ap-checkin__photo" src="/app-media/letters.jpg" alt="Lit EHS letters and balloons at the Emerald High entrance" />
             <PhoneClip name="pass" className="ap-checkin__phone" label="A check-in pass opening full screen, then changing to checked in" />
@@ -102,7 +101,7 @@ export default function AppPage() {
           <img className="ap-buzz__photo" src="/app-media/crowd.jpg" alt="" width={2000} height={1330} loading="lazy" decoding="async" />
           <div className="container lp-grid ap-buzz__grid">
             <div className="ap-buzz__text">
-              <h2 id="buzz-title">Plans change. Your phone tells you.</h2>
+              <h2 id="buzz-title">Your phone tells you when plans change.</h2>
               <p className="lead">
                 Organizers post an update and it lands on your lock screen. On Summit day you also get a reminder before
                 each of your tracks.
@@ -117,11 +116,11 @@ export default function AppPage() {
           <div className="container lp-grid">
             <PhoneClip name="day" className="ap-day__phone" label="Five tracks being added to My Day, one after another" />
             <div className="ap-day__text">
-              <h2 id="day-title">Build your day, track by track.</h2>
+              <h2 id="day-title">Build your schedule.</h2>
               <dl className="ap-rows">
                 <div>
                   <dt>Pick a track</dt>
-                  <dd>Your seat is saved, and it drops into your schedule with its time and room.</dd>
+                  <dd>Your seat is saved, and the track goes on your schedule with its time and room.</dd>
                 </div>
                 <div>
                   <dt>Bring your team</dt>
@@ -141,9 +140,9 @@ export default function AppPage() {
         <section id="who" className="lp-section" aria-labelledby="who-title">
           <div className="container lp-grid ap-who">
             <div className="ap-who__head">
-              <h2 id="who-title">Made for everyone who’s coming.</h2>
+              <h2 id="who-title">For everyone who’s coming.</h2>
               <p className="lead">
-                Already signed up on the website? Sign in with the same email and your day is there waiting.
+                Already signed up on the website? Sign in with the same email and your schedule is already there.
               </p>
             </div>
             <dl className="ap-rows ap-who__rows">

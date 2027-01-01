@@ -84,7 +84,7 @@ export default function KeynotePage() {
   const time = keynoteTime().replace(' ', '\u00a0');
   const when = time ? `${SUMMIT_DATE_LABEL}, ${time}` : SUMMIT_DATE_LABEL;
   usePageMeta({
-    title: `${KEYNOTE.name}, Keynote Speaker — Emerald Summit 2027`,
+    title: `${KEYNOTE.name}, Keynote Speaker | Emerald Summit 2027`,
     description: `${KEYNOTE.name}, 2015 NBA champion, philanthropist and mentor, opens Emerald Summit on ${SUMMIT_DATE_LABEL} at ${VENUE}. Free to attend.`,
     path: KEYNOTE_PATH,
   });

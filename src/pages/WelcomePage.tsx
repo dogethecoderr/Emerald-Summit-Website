@@ -37,7 +37,7 @@ const CONTACT_EMAIL = 'contact@ehsacademics.org';
 const ABOUT_STATS = [
   { value: '1', label: 'Day', note: 'One campus, Emerald High' },
   { value: '6', label: 'Disciplines', note: 'TechVerse to CivicVerse' },
-  { value: '20+', label: 'Tracks', note: 'From Robothon to Mock Trial' },
+  { value: '20+', label: 'Tracks', note: 'From CADathon to Mock Trial' },
   { value: '30+', label: 'Visiting experts', note: 'Giving feedback and leading the talks' },
 ];
 
@@ -476,9 +476,8 @@ export default function WelcomePage() {
             <div className="lp-about__text">
               <h2 id="about-title">What is Emerald Summit?</h2>
               <p>
-                {SUMMIT_ABOUT} The Summit values collaboration over competition. Students present work in progress, learn from
-                their peers, and receive guidance from professionals, leaving with a clearer path forward for their
-                ideas.
+                {SUMMIT_ABOUT} The Summit values collaboration over competition. Students bring work in progress and
+                leave knowing what to do next.
               </p>
               {/* The Summit's vision in one line, instead of a page of its own. */}
               <blockquote className="lp-about__quote">
@@ -594,7 +593,7 @@ export default function WelcomePage() {
         <div className="container lp-cta__inner">
           <h2 id="contact-title">Start the trek.</h2>
           <p className="lp-cta__lede">
-            Let’s create, learn and grow, together. Free to attend. Questions? Email us.
+            The Summit is free to attend. Questions? Email us.
           </p>
           <div className="lp-cta__actions">
             <a href={`mailto:${CONTACT_EMAIL}`} className="lp-btn lp-btn--quiet">

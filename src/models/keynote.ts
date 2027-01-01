@@ -32,7 +32,7 @@ export const KEYNOTE_STORY: { mark: string; title: string; text: string; photos?
     ],
   },
   { mark: 'Crucible moment', title: 'When the game stopped', text: 'Knee injuries took him off the court and ended the career he’d worked for.' },
-  { mark: 'The turnaround', title: 'He started over', text: 'He built a life of purpose: schools, stories and a voice that helps others rise after a fall.', photos: [{ src: '/keynote/speaking.jpg', alt: 'Festus Ezeli smiling on stage with a microphone' }] },
+  { mark: 'The turnaround', title: 'He started over', text: 'He opened two schools, started a podcast and now mentors athletes.', photos: [{ src: '/keynote/speaking.jpg', alt: 'Festus Ezeli smiling on stage with a microphone' }] },
 ];
 
 export const KEYNOTE_WORK = [

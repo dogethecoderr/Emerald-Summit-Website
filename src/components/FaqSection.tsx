@@ -32,11 +32,11 @@ const FAQ_ITEMS: FaqItem[] = [
   },
   {
     q: 'Why doesn’t the Summit give out awards?',
-    a: 'Awards would only tell you who won. You’d lose the raw feedback: what you did well, where you can improve, and whether your roadmap needs a pivot. The Summit is about learning, picking up knowledge, and meeting experts and peers, so collaborate, share ideas, and grow. Every participant does receive a certificate of participation.',
+    a: 'Awards would only tell you who won. You’d lose the raw feedback: what you did well, where you can improve, and whether your roadmap needs a pivot. The Summit is about learning and meeting experts and peers. Every participant gets a certificate of participation.',
   },
   {
     q: 'What will I take away from the Summit?',
-    a: 'Personal feedback from industry professionals, educators, and mentors on what you did well and where to go next, new connections across schools and disciplines, and a clearer sense of direction for your project. Families and guests get to see interdisciplinary learning in action.',
+    a: 'Feedback from industry professionals, educators, and mentors on what you did well and where to go next. You’ll also meet students from other schools and disciplines. Families and guests get to see what students have been working on.',
   },
   {
     q: 'What are the six disciplines?',
@@ -76,7 +76,7 @@ const FAQ_ITEMS: FaqItem[] = [
         <Link className="lp-link" to={EXPERT_SIGN_UP_PATH}>
           Sign up as an Expert
         </Link>{' '}
-        right here on this site to lead a track, share your knowledge, and give students feedback.
+        on this site to lead a track and give students feedback.
       </>,
       <>
         Questions about any of these? Email{' '}
@@ -85,7 +85,7 @@ const FAQ_ITEMS: FaqItem[] = [
         </a>
         .
       </>,
-      'Everyone who wants to help make the Summit a good day of learning is welcome.',
+      'Everyone who wants to help is welcome.',
     ],
   },
 ];
