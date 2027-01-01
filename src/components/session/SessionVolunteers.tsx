@@ -205,7 +205,7 @@ export default function SessionVolunteers({ session, canAssign }: { session: Ses
       </div>
       {canAssign && (
         <p className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
-          Managers can see everyone signed up for this session (participants, spectators and experts) with their
+          Managers can see everyone signed up for this track (participants, spectators and experts) with their
           contact details, mark attendance, and remove someone from the track. They can't edit the track's
           details, like its description, time, room or photos.
         </p>
@@ -241,7 +241,7 @@ export default function SessionVolunteers({ session, canAssign }: { session: Ses
         <section aria-labelledby="signed-up-volunteers" className="space-y-2 pt-2">
           <h3 id="signed-up-volunteers" className="text-sm font-semibold">Volunteers signed up for this track</h3>
           <p className="text-sm text-muted-foreground">
-            They're on the roster. Assigning one to be a manager takes them off the roster so they can run the session instead.
+            They're on the roster. Assigning one to be a manager takes them off the roster so they can run the track instead.
           </p>
           <ul className="divide-y divide-border rounded-2xl border border-border px-4">
             {convertible.map((r) => (

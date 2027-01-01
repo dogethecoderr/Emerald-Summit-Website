@@ -235,9 +235,21 @@ export default function AnnouncementComposer({
     }
   };
 
+  // A click outside or Escape is easily a slip, so with something written only Cancel and the X close it.
+  const started = editing ? changed : draft.title.trim() !== '' || draft.body.trim() !== '' || draft.attachments.length > 0 || uploading > 0;
+  const keep = (e: Event) => {
+    if (started || saving) e.preventDefault();
+  };
+  const close = (next: boolean) => {
+    if (next || saving) return;
+    // Files uploaded for a post that is given up don't stay in storage.
+    draft.attachments.filter((a) => !editing?.attachments?.some((x) => x.id === a.id)).forEach((a) => void removeAttachmentFile(a).catch(() => {}));
+    onOpenChange(false);
+  };
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+    <Dialog open={open} onOpenChange={close}>
+      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto" onInteractOutside={keep} onEscapeKeyDown={keep}>
         <DialogHeader>
           <DialogTitle className="font-display">
             {editing ? 'Edit announcement' : reviewing ? 'Review announcement' : 'New announcement'}
@@ -526,7 +538,7 @@ export default function AnnouncementComposer({
               Keep editing
             </Button>
           ) : (
-            <Button variant="outline" onClick={() => onOpenChange(false)}>
+            <Button variant="outline" disabled={saving} onClick={() => close(false)}>
               Cancel
             </Button>
           )}

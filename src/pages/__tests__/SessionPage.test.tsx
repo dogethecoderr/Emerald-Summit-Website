@@ -482,7 +482,7 @@ describe('session page', () => {
   test('admins see Participants, Experts, Volunteers and Metrics', () => {
     state.role = 'admin';
     page();
-    for (const name of ['Session', 'Participants', 'Experts', 'Volunteers', 'Metrics']) {
+    for (const name of ['Track', 'Participants', 'Experts', 'Volunteers', 'Metrics']) {
       expect(screen.getByRole('tab', { name })).toBeInTheDocument();
     }
   });

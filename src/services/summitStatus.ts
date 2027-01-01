@@ -85,9 +85,18 @@ export function formatDay(date: string, now: Date = new Date()): string {
 export function summitStart(date: string, startMinutes: number[]): Date {
   const starts = startMinutes.filter((m) => Number.isFinite(m) && m >= 6 * 60);
   const first = starts.length ? Math.min(...starts) : 8 * 60;
-  const day = localDay(date);
-  day.setMinutes(first);
-  return day;
+  const two = (n: number) => String(n).padStart(2, '0');
+  // Pacific, wherever the viewer is, like summitHours() (January is never on daylight time).
+  return new Date(`${date}T${two(Math.floor(first / 60))}:${two(first % 60)}:00-08:00`);
+}
+
+/** Today's date ('YYYY-MM-DD') and the minutes into it at the school, wherever the viewer is. */
+export function pacificNow(now: Date = new Date()): { date: string; minutes: number } {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Los_Angeles', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+  }).formatToParts(now);
+  const get = (type: string) => parts.find((p) => p.type === type)!.value;
+  return { date: `${get('year')}-${get('month')}-${get('day')}`, minutes: Number(get('hour')) * 60 + Number(get('minute')) };
 }
 
 export interface CountdownParts {

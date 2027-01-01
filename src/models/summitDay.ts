@@ -43,9 +43,9 @@ export function keynoteTime(): string {
 export interface SummitHours {
   /** "8:30 AM", when the first part of the day (check-in) starts. */
   start: string;
-  /** "4:30 PM", when the last part of the day (closing) ends. */
+  /** "4:45 PM", when the last part of the day (closing) ends. */
   end: string;
-  /** "8:30 AM to 4:30 PM". */
+  /** "8:30 AM to 4:45 PM". */
   label: string;
   /** The same two as moments in Dublin's time, with the offset, wherever the visitor is. */
   startsAt: string;

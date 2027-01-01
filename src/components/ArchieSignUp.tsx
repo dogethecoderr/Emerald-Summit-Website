@@ -221,6 +221,7 @@ export default function ArchieSignUp({
       }
     } catch {
       setError('Could not save your profile. Please try again.');
+    } finally {
       setBusy(false);
     }
   };

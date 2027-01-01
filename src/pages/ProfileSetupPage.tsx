@@ -53,6 +53,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 
+const CONNECTION_LOST = 'That was saved, but the connection dropped. Check it and try again.';
+
 const FIELD_CLASS = 'h-12 rounded-xl bg-secondary/40 text-[15px]';
 
 /** Router state from Change role and BeAMentor: where Back goes. */
@@ -165,7 +167,8 @@ export default function ProfileSetupPage() {
   const pickRole = async (picked: string) => {
     if (picked !== profile?.role) {
       await changeRole(picked);
-      await refreshProfile();
+      // Without the new role on the account, the next questions would be the old role's.
+      if ((await refreshProfile()) === false) throw new Error(CONNECTION_LOST);
     }
     setRoleHint(null);
   };
@@ -277,7 +280,7 @@ export default function ProfileSetupPage() {
               await saveProfileDetails(n, out, true);
               setSigningUp(true);
               // Now the Code of Conduct shows on its own, or the site opens.
-              await refreshProfile();
+              if ((await refreshProfile()) === false) throw new Error(CONNECTION_LOST);
             }}
           />
         )}

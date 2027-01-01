@@ -42,7 +42,7 @@ export default function SectionGuide() {
             <button
               type="button"
               aria-current={here === s.id || undefined}
-              onClick={() => document.getElementById(s.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+              onClick={() => document.getElementById(s.id)?.scrollIntoView({ block: 'start' })}
             >
               <span>{s.label}</span>
             </button>

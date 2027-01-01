@@ -1,3 +1,5 @@
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import {
@@ -23,6 +25,7 @@ import {
   EVENT_VENUE,
   countdownParts,
   formatDay,
+  pacificNow,
   summitStart,
   useSummitStatus,
 } from '../services/summitStatus';
@@ -238,7 +241,7 @@ export default function HomePage() {
   const { showTimes } = useSiteSwitches();
   const { session, profile, loadingProfile } = useAuth();
   const navigate = useNavigate();
-  const { listFor, spectating } = useSchedule();
+  const { listFor, spectating, loading: scheduleLoading, scheduleError, reload } = useSchedule();
   const { announcements, canPost, isUnread, markRead } = useAnnouncements();
   // Picked once per visit to Home, like the app, so it doesn't change on every re-render.
   const [greeting] = useState(() => pickGreeting(new Date()));
@@ -303,6 +306,8 @@ export default function HomePage() {
     return kind ? [{ id: s.id, title: s.title, time: s.time, duration: s.duration, place: sessionPlace(s), kind }] : [];
   })
     .sort((a, b) => toMinutes(a.time) - toMinutes(b.time));
+  // Nothing definite is said about their tracks until they have loaded.
+  const scheduleUnknown = tracks.length === 0 && (scheduleLoading || scheduleError != null);
   // The keynote is on everyone's day. It isn't a track, so counts leave it out.
   const required = requiredParts().map((p): AgendaItem => ({
     id: p.id, title: p.title, time: p.time, duration: p.duration, place: p.speaker, kind: 'Required',
@@ -310,11 +315,9 @@ export default function HomePage() {
   const agenda = withRequired(tracks, required);
   // The next session that hasn't started: on Summit day that goes by the clock;
   // before it (or while times are hidden) it's simply the first one of the day.
-  const now = new Date();
-  const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  const nowMinutes = now.getHours() * 60 + now.getMinutes();
-  const upcoming = showTimes && summitDate === todayIso
-    ? agenda.filter((a) => toMinutes(a.time) >= nowMinutes)
+  const now = pacificNow();
+  const upcoming = showTimes && summitDate === now.date
+    ? agenda.filter((a) => toMinutes(a.time) >= now.minutes)
     : agenda;
   const next = upcoming[0];
   const daySlots = [...new Set([...required, ...MOCK_SESSIONS].map((s) => s.time))].sort((a, b) => toMinutes(a) - toMinutes(b));
@@ -423,7 +426,7 @@ export default function HomePage() {
                     Time slot {slotIndex + 1} of {daySlots.length}
                   </div>
                 </>
-              ) : (
+              ) : scheduleUnknown ? null : (
                 <>
                   <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-emerald-300">
                     Up next
@@ -455,7 +458,7 @@ export default function HomePage() {
                 <div className="min-w-0 flex-1">
                   <h2 className="flex items-center gap-2.5 font-display text-2xl font-bold tracking-tight sm:text-[28px]">
                     Your day
-                    {canSchedule && <CountChip count={tracks.length} />}
+                    {canSchedule && !scheduleUnknown && <CountChip count={tracks.length} />}
                   </h2>
                 </div>
                 {canSchedule && (
@@ -468,7 +471,17 @@ export default function HomePage() {
                   </button>
                 )}
               </div>
-              {canSchedule && tracks.length === 0 ? (
+              {canSchedule && scheduleUnknown ? (
+                <div className="space-y-3">
+                  {required.map((item) => <AgendaRow key={item.id} item={item} first={item === next} />)}
+                  {scheduleError ? (
+                    <div className="space-y-3 rounded-2xl border border-dashed border-border px-6 py-10 text-center">
+                      <p role="alert">We couldn't load your tracks. Check your connection and try again.</p>
+                      <Button variant="outline" onClick={() => void reload()}>Try again</Button>
+                    </div>
+                  ) : <Skeleton className="h-32 w-full rounded-2xl" />}
+                </div>
+              ) : canSchedule && tracks.length === 0 ? (
                 <div className="space-y-3">
                   {required.map((item) => <AgendaRow key={item.id} item={item} first={item === next} />)}
                   <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border px-6 py-10 text-center">

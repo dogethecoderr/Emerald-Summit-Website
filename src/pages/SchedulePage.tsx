@@ -75,7 +75,7 @@ export default function SchedulePage() {
 
   useEffect(() => {
     if (!justAdded) return;
-    requestAnimationFrame(() => document.getElementById(`my-schedule-${justAdded}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+    requestAnimationFrame(() => document.getElementById(`my-schedule-${justAdded}`)?.scrollIntoView({ block: 'center' }));
     const timer = window.setTimeout(() => setJustAdded(null), 4000);
     return () => window.clearTimeout(timer);
   }, [justAdded]);

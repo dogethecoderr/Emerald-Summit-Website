@@ -18,7 +18,8 @@ import { EXHIBIT_NOTE } from '../../models/exhibitTeams';
 import { scheduleGroups } from '../../models/trackOrder';
 import { SUMMIT_DAY_BLOCKS } from '../../models/dayBlocks';
 import { rgba, vibeFor, type VerseVibe } from '../../models/verseVibes';
-import { toMinutes, useSummitContent } from '../../services/summitContent';
+import LoadFailed from '../LoadFailed';
+import { contentFailed, toMinutes, useSummitContent } from '../../services/summitContent';
 import { useSiteSwitches } from '../../services/siteSwitches';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { EASE_OUT } from '@/lib/motion';
@@ -124,6 +125,7 @@ export default function TrackCalendar({ mine }: { mine: Set<string> }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showTimes, ready, phone ? pickedColumn?.id : null]);
 
+  if (contentFailed()) return <LoadFailed />;
   // Times stay hidden until the backend says to show them.
   if (!loaded || (showTimes && !ready)) return <div className="animate-pulse rounded-[22px] bg-muted" style={{ height: VIEW_H }} />;
   if (!showTimes) {

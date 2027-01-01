@@ -18,11 +18,13 @@ export default function LandingFooter() {
 
   const goTo = (anchor: string | null, to: string) => {
     if (!anchor) {
-      navigate(to);
+      // Already there: the address doesn't change, so nothing would happen.
+      if (to === location.pathname) window.scrollTo({ top: 0 });
+      else navigate(to);
       return;
     }
     if (location.pathname === '/') {
-      document.getElementById(anchor)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      document.getElementById(anchor)?.scrollIntoView({ block: 'start' });
     } else {
       navigate('/', { state: { scrollTo: anchor } });
     }

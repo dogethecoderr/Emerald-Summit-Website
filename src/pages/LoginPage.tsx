@@ -80,8 +80,9 @@ export default function LoginPage() {
   const signedIn = session != null;
   // Also for someone signed in who left sign-up unfinished and now picked another role.
   useEffect(() => {
-    if (role || !signedIn) setRoleHint(role?.name ?? null);
-  }, [role?.name, signedIn]);
+    // Back from a sign-in that failed, the role they picked before it still counts.
+    if (role || (!signedIn && !signInError)) setRoleHint(role?.name ?? null);
+  }, [role?.name, signedIn]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (step !== 'choose') field.current?.focus();

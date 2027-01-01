@@ -32,7 +32,7 @@ describe("Tracks I'm managing", () => {
   test('says how assignments work when there are none, like the app', () => {
     renderPage();
     expect(screen.getByRole('heading', { name: "Tracks I'm managing" })).toBeInTheDocument();
-    expect(screen.getByText(/not assigned to any sessions yet/)).toBeInTheDocument();
+    expect(screen.getByText(/not assigned to any tracks yet/)).toBeInTheDocument();
   });
 
   test('lists assigned sessions, each linking to its session page for attendance', () => {

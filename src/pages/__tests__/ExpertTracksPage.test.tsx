@@ -164,7 +164,7 @@ test('while registration is closed it says so and lets them continue', async () 
   setSiteSwitchesForTests({ registrationOpen: false, loaded: true });
   const user = userEvent.setup();
   renderPage();
-  expect(screen.getByText(/Track sign-up is not open yet/)).toBeInTheDocument();
+  expect(screen.getByText(/Track sign-up is closed right now/)).toBeInTheDocument();
   expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Continue to the app' }));
   expect(screen.getByText('Home page')).toBeInTheDocument();

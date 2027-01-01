@@ -1,6 +1,8 @@
 import { KEYNOTE } from '../models/keynote';
+import { SUMMIT_DAY_BLOCKS } from '../models/dayBlocks';
 import { summitHours } from '../models/summitDay';
 import { FORMAT_NOTES } from '../models/tracks';
+import { displayTime } from '../services/summitContent';
 
 /**
  * The Summit day from the peak down: one terrace of the Summit figure
@@ -19,6 +21,7 @@ export interface DayPart {
 /** Built when it's shown, because the hours come from the database; a line about them waits until they load. */
 export function dayParts(): DayPart[] {
   const hours = summitHours();
+  const lunch = SUMMIT_DAY_BLOCKS.find((b) => b.id === 'lunch');
   return [
     {
       name: 'Check-in',
@@ -58,8 +61,8 @@ export function dayParts(): DayPart[] {
     },
     {
       name: 'Lunch',
-      points: [],
-      pending: 'Time and menu to be announced',
+      points: lunch ? [`${displayTime(lunch.start)} to ${displayTime(lunch.end)}`] : [],
+      pending: 'Menu to be announced',
     },
     {
       name: 'Landing',

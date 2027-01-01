@@ -83,6 +83,11 @@ function loadFigure(name: string): Promise<Figure> {
     return next;
   });
   reg.figures.set(name, p);
+  // A figure that didn't load is asked for again next time.
+  p.catch(() => {
+    reg.figures.delete(name);
+    if (!window.HL) reg.kernel = null;
+  });
   return p;
 }
 

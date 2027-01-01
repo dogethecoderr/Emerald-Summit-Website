@@ -89,17 +89,23 @@ export default function ExpertApprovalsPage() {
   const [declining, setDeclining] = useState<ExpertDashboardRow | null>(null);
   const [editing, setEditing] = useState<ExpertDashboardRow | null>(null);
   const [editingTracks, setEditingTracks] = useState<ExpertDashboardRow | null>(null);
-  // Each expert's tracks; null until loaded, or before expert_tracks_admin.sql runs.
+  // Each expert's tracks; null until loaded. Saving the tracks dialog replaces an
+  // expert's whole list, so it can't be opened without knowing what is on it.
   const [tracks, setTracks] = useState<Record<string, ExpertTrackRef[]> | null>(null);
+  const [tracksError, setTracksError] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   useSummitContent();
 
+  const loadTracks = useCallback(() => {
+    setTracksError(false);
+    fetchExpertTracks().then(setTracks).catch(() => setTracksError(true));
+  }, []);
   const load = useCallback(() => {
     setError(null);
     loadExperts().then(setExperts).catch(() => setError("Couldn't load the experts."));
     fetchExpertRequests().then(setPending).catch(() => setPending([]));
-    fetchExpertTracks().then(setTracks).catch(() => setTracks(null));
-  }, []);
+    loadTracks();
+  }, [loadTracks]);
   useEffect(() => {
     if (!ready) return;
     load();
@@ -212,6 +218,9 @@ export default function ExpertApprovalsPage() {
           ))}
         </div>
 
+        {tracksError && !error && (
+          <div className="space-y-2 text-sm"><p role="alert" className="text-destructive">Couldn't load the experts' tracks, so they can't be edited yet.</p><Button variant="outline" size="sm" onClick={loadTracks}>Try again</Button></div>
+        )}
         {error ? (
           <div className="space-y-2 text-sm"><p role="alert" className="text-destructive">{error}</p><Button variant="outline" size="sm" onClick={load}>Try again</Button></div>
         ) : experts == null ? (
@@ -222,9 +231,9 @@ export default function ExpertApprovalsPage() {
           <article key={r.userId} className="rounded-2xl border border-border p-4">
             <div className="flex gap-4">
               <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-secondary/60">
-                {r.photoUrl
-                  ? <img src={r.photoUrl} alt="" className="h-full w-full object-cover" />
-                  : <UserRound className="h-6 w-6 text-muted-foreground" />}
+                <UserRound className="h-6 w-6 text-muted-foreground [&:not(:only-child)]:hidden" />
+                {/* A photo that is gone leaves the icon. */}
+                {r.photoUrl && <img src={r.photoUrl} alt="" className="h-full w-full object-cover" onError={(e) => e.currentTarget.remove()} />}
               </div>
               <div className="min-w-0 flex-1">
                 <h2 className="font-semibold">{r.fullName || 'No name given'}</h2>
@@ -252,7 +261,7 @@ export default function ExpertApprovalsPage() {
               <Button variant="ghost" disabled={busy === r.userId} onClick={() => setEditing(r)} className="gap-1.5">
                 <Pencil className="h-4 w-4" /> Edit profile
               </Button>
-              <Button variant="ghost" disabled={busy === r.userId} onClick={() => setEditingTracks(r)} className="mr-auto gap-1.5">
+              <Button variant="ghost" disabled={busy === r.userId || tracks == null} onClick={() => setEditingTracks(r)} className="mr-auto gap-1.5">
                 <CalendarDays className="h-4 w-4" /> Edit tracks
               </Button>
               {r.stage !== 'verified' && (
@@ -268,11 +277,11 @@ export default function ExpertApprovalsPage() {
         {noBeamentor.length > 0 && <NoBeamentorYet experts={noBeamentor} />}
       </div>
       {editing && <EditExpertDialog row={editing} onClose={() => setEditing(null)} onSaved={saved} />}
-      {editingTracks && (
+      {editingTracks && tracks && (
         <ExpertTracksDialog
           userId={editingTracks.userId}
           name={editingTracks.fullName || editingTracks.email}
-          trackIds={(tracks?.[editingTracks.userId] ?? []).map((t) => t.id)}
+          trackIds={(tracks[editingTracks.userId] ?? []).map((t) => t.id)}
           onClose={() => setEditingTracks(null)}
           onSaved={(ids) => {
             const userId = editingTracks.userId;
@@ -289,7 +298,7 @@ export default function ExpertApprovalsPage() {
           <DialogHeader>
             <DialogTitle>Decline {declining?.fullName || declining?.email}?</DialogTitle>
             <DialogDescription>
-              Their account becomes a participant account, and any sessions they signed up for as an expert are removed. They'll see a note saying their expert request was not approved.
+              Their account becomes a participant account, and any tracks they signed up for as an expert are removed. They'll see a note saying their expert request was not approved.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

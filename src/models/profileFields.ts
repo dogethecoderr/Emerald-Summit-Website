@@ -159,7 +159,7 @@ export function missingGateField(profile: DetailsProfile): 'phone' | 'grade' | '
 }
 
 // Answers people type in the "Other" box to get past it.
-const NOT_A_SCHOOL = new Set(['none', 'na', 'n/a', 'no', 'nope', 'idk', 'null', 'nil', 'school', 'other', 'test', 'asdf']);
+const NOT_A_SCHOOL = new Set(['none', 'na', 'n/a', 'no', 'nope', 'noschool', 'nothing', 'idk', 'null', 'nil', 'school', 'other', 'test', 'asdf']);
 
 /**
  * Whether a school answer names a school: a listed one, or a typed name with

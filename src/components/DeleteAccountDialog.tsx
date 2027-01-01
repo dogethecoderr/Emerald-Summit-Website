@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { isAppleRelayEmail } from '../models/roles';
 import { FUTURE_PROGRAMS_LABEL } from '../models/privacy';
 
 export default function DeleteAccountDialog({ open, onOpenChange, email, askFuturePrograms = false, onDelete }: {
@@ -25,7 +26,10 @@ export default function DeleteAccountDialog({ open, onOpenChange, email, askFutu
   const [futurePrograms, setFuturePrograms] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const matches = typed.trim().toLowerCase() === email.trim().toLowerCase() && email.trim() !== '';
+  // Their email, or DELETE when Apple made up a long one to hide it (as in the app).
+  const hidden = isAppleRelayEmail(email);
+  const toType = hidden ? 'DELETE' : email.trim();
+  const matches = typed.trim().toLowerCase() === toType.toLowerCase() && toType !== '';
 
   const close = (next: boolean) => {
     if (deleting) return;
@@ -93,11 +97,11 @@ export default function DeleteAccountDialog({ open, onOpenChange, email, askFutu
           >
             <div className="space-y-2">
               <Label htmlFor="delete-confirm-email" className="text-sm">
-                To confirm, type your email: <span className="font-semibold">{email}</span>
+                To confirm, type {hidden ? '' : 'your email: '}<span className="font-semibold">{toType}</span>
               </Label>
               <Input
                 id="delete-confirm-email"
-                type="email"
+                type={hidden ? 'text' : 'email'}
                 autoComplete="off"
                 autoFocus
                 value={typed}

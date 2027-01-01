@@ -16,7 +16,8 @@ export default function ScrollToTop() {
   const { pathname } = useLocation();
 
   useLayoutEffect(() => {
-    window.scrollTo(0, 0);
+    // At once: the stylesheet's smooth scrolling would open the page partway down and glide up.
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     // Bug reports list the pages visited before Report was opened.
     noteRoute(pathname);
   }, [pathname]);

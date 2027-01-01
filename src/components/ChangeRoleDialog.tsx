@@ -33,13 +33,15 @@ export default function ChangeRoleDialog({
 
   const pickedRole = picked ? roleByName(picked) : undefined;
 
+  const roleNow = roleLabelFor(currentRole ?? undefined, profile?.volunteer_subtype);
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="font-display text-xl">Change your role</DialogTitle>
           <DialogDescription>
-            You're a {roleLabelFor(currentRole ?? undefined, profile?.volunteer_subtype)}. Pick the
+            You're {/^[aeiou]/i.test(roleNow) ? 'an' : 'a'} {roleNow}. Pick the
             role you want instead. You'll see what changes before anything is switched.
           </DialogDescription>
         </DialogHeader>

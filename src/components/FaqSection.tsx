@@ -56,7 +56,7 @@ const FAQ_ITEMS: FaqItem[] = [
   },
   {
     q: 'What’s the difference between participating and spectating?',
-    a: 'Participants book a seat in a track to share their work and get feedback. Spectators sit in and watch. Both book seats in the schedule builder.',
+    a: 'Participants book a seat in a track to share their work and get feedback. Spectators sit in and watch. Both add tracks to their day from the disciplines.',
   },
   {
     q: 'How can I get involved with Emerald Summit?',

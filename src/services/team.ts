@@ -35,11 +35,17 @@ export function teamMemberFromRow(r: Record<string, unknown>): TeamMember {
     role: text(r.role),
     section,
     leadsSection: r.leads_section === true || undefined,
-    photo: text(r.photo_url) || undefined,
+    photo: teamPhoto(text(r.photo_url)),
     bio: text(r.bio),
     affiliations,
     mentions: teamMentions(id, affiliations, TEAM_MEMBERS),
   };
+}
+
+/** The site's own pictures or our storage; a member types theirs, so nothing else is loaded. */
+function teamPhoto(url: string): string | undefined {
+  const base = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.replace(/\/$/, '');
+  return url.startsWith('/team/') || (base && url.startsWith(`${base}/storage/v1/object/public/team_photos/`)) ? url : undefined;
 }
 
 export async function fetchPublicTeam(): Promise<TeamMember[]> {

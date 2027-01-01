@@ -123,7 +123,7 @@ export default function SummitFollowupPage() {
       <PageHeader label="After the Summit" title="Summit feedback" />
       <div className="mx-auto max-w-3xl space-y-5">
         <p className="text-sm text-muted-foreground">
-          Thank you for serving as an expert. Rate each one from 1 to 5 and add a comment if you like. Your feedback on your session goes on the volunteer hours record of the students who ran it.
+          Thank you for serving as an expert. Rate each one from 1 to 5 and add a comment if you like. Your feedback on your track goes on the volunteer hours record of the students who ran it.
         </p>
         {items == null ? <Skeleton className="h-40 w-full" /> : items.map((item, idx) => (
           <section key={`${item.kind}-${item.sessionId ?? ''}`} className="space-y-3 rounded-2xl border border-border p-4">

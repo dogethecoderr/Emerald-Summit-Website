@@ -17,7 +17,7 @@ beforeEach(() => {
 });
 
 describe('register_for_session while registration is closed', () => {
-  test("the server's registration_closed refusal reads as the November 21st message", async () => {
+  test("the server's registration_closed refusal reads as the closed message", async () => {
     backend.error = { message: 'registration_closed' };
     await expect(toggleRegistration('s1', { add: true, type: 'spectator' }))
       .resolves.toEqual({ outcome: 'invalid_project', message: `${REGISTRATION_CLOSED_MESSAGE}.` });

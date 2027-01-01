@@ -25,11 +25,11 @@ export interface DayBlock {
 export const SUMMIT_DAY_BLOCKS: DayBlock[] = [
   { id: 'check-in', title: 'Check-in and Setup', start: '08:30', end: '09:30', isBreak: true, required: false, speaker: '', about: '' },
   {
-    id: 'keynote', title: 'Welcome and keynote', start: '09:30', end: '10:15', isBreak: false, required: true,
+    id: 'keynote', title: 'Welcome and keynote', start: '09:30', end: '10:30', isBreak: false, required: true,
     speaker: 'Festus Ezeli', about: 'The whole Summit together before the tracks begin. Everyone attends.',
   },
-  { id: 'lunch', title: 'Lunch', start: '13:00', end: '13:45', isBreak: true, required: false, speaker: '', about: '' },
-  { id: 'closing', title: 'Closing', start: '16:00', end: '16:30', isBreak: false, required: false, speaker: '', about: '' },
+  { id: 'lunch', title: 'Lunch', start: '13:15', end: '14:00', isBreak: true, required: false, speaker: '', about: '' },
+  { id: 'closing', title: 'Closing', start: '16:15', end: '16:45', isBreak: false, required: false, speaker: '', about: '' },
 ];
 
 export interface DayBlockRow {

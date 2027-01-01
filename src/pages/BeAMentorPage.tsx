@@ -35,7 +35,7 @@ export default function BeAMentorPage() {
 
   // Past experts who already applied go straight to the box.
   const skipToBox = () => {
-    doneRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    doneRef.current?.scrollIntoView?.({ block: 'start' });
     boxRef.current?.focus({ preventScroll: true });
   };
 

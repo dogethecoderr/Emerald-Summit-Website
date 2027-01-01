@@ -6,6 +6,7 @@
 // them, and link each profile to the person's account. A linked member edits
 // their own bio and photo from Edit profile; only admins set the rest, so
 // nobody can give themselves a lead title.
+import { roleLabelFor } from '../models/roles';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -104,7 +105,7 @@ export default function TeamProfilesPage() {
       <div className="mx-auto max-w-3xl space-y-6">
         <p className="text-sm text-muted-foreground">
           These are the cards on the Team page and on each discipline page's Team tab. Link a profile to the person's account
-          so they can change their own bio and photo from Edit profile. Only admins change names, role titles, sections and
+          so they can change their own bio and photo from Edit profile. Only organizers change names, role titles, sections and
           the disciplines and tracks someone leads.
         </p>
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -374,7 +375,7 @@ function LinkAccountDialog({ member, busy, onClose, onLink }: {
               <li key={a.id} className="flex items-center gap-3 rounded-xl border border-border p-3">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{a.name || 'No name'}</p>
-                  <p className="truncate text-[12px] text-muted-foreground">{a.email}{a.role ? ` · ${a.role}` : ''}</p>
+                  <p className="truncate text-[12px] text-muted-foreground">{a.email}{a.role ? ` · ${roleLabelFor(a.role)}` : ''}</p>
                   {elsewhere && <p className="text-[12px] text-muted-foreground">Already linked to another Team profile.</p>}
                 </div>
                 <Button size="sm" disabled={busy || elsewhere || current} onClick={() => onLink(a)}>

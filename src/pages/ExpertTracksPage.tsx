@@ -75,12 +75,16 @@ export default function ExpertTracksPage() {
     if (!showHow && el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: 'start', behavior: 'instant' });
   }, [showHow, discipline, choosing]);
   const filled = useRef(false);
+  // The tracks they had when the ticks were filled in. Comparing with this, not
+  // the live list, keeps one an organizer adds meanwhile.
+  const before = useRef<string[]>([]);
 
   // Tick their current expert tracks and fill their last LinkedIn answer once,
   // when the schedule has loaded; later profile re-reads (a tab refocus) must not wipe picks.
   useEffect(() => {
-    if (filled.current || schedule.loading || profile == null) return;
+    if (filled.current || schedule.loading || schedule.scheduleError || profile == null) return;
     filled.current = true;
+    before.current = [...schedule.expertSchedule];
     setPicked(new Set(schedule.expertSchedule));
     const d = (profile.details ?? {}) as Record<string, unknown>;
     setAnswers({
@@ -103,7 +107,7 @@ export default function ExpertTracksPage() {
       setDiscipline(m.disciplineId);
       setWhy(matchReason(m, answered));
     }
-  }, [schedule.loading, schedule.expertSchedule, profile]);
+  }, [schedule.loading, schedule.scheduleError, schedule.expertSchedule, profile]);
 
   const sessions = MOCK_SESSIONS;
   // /pick-tracks sends experts here, so a remembered visit to it is done with.
@@ -130,7 +134,7 @@ export default function ExpertTracksPage() {
   const attached = changeLinkedIn ? null : attachedLinkedIn(details);
   const verified = profile.beamentor_verified_at != null;
   const closed = switches.loaded && !switches.registrationOpen;
-  const { added, removed } = trackChanges(schedule.expertSchedule, [...picked]);
+  const { added, removed } = trackChanges(before.current, [...picked]);
   const open = USER_DISCIPLINES.find((x) => x.name === discipline) ?? null;
   const titleOf = (id: string) => sessions.find((s) => s.id === id)?.title ?? 'That track';
 
@@ -172,6 +176,7 @@ export default function ExpertTracksPage() {
       if (failed.length > 0) {
         // Show what was actually saved, with the reasons for the rest.
         setProblems(failed);
+        before.current = [...now];
         setPicked(now);
         return;
       }
@@ -214,7 +219,7 @@ export default function ExpertTracksPage() {
         {closed ? (
           <p className="flex max-w-2xl gap-3 rounded-xl border border-border bg-secondary/40 px-4 py-3.5 text-[15px]">
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-emerald" />
-            Track sign-up is not open yet. Come back once it opens, or a Summit organizer can add your tracks for you.
+            Track sign-up is closed right now. Come back once it opens, or a Summit organizer can add your tracks for you.
           </p>
         ) : (
           <div ref={pickerRef} className="space-y-8 border-t border-border pt-8">

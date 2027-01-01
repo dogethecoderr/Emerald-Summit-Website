@@ -98,7 +98,7 @@ export default function LandingNav({
     setOpen(false);
     setSummitOpen(false);
     if (location.pathname === path) {
-      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      document.getElementById(id)?.scrollIntoView({ block: 'start' });
     } else {
       navigate(path, { state: { scrollTo: id } });
     }

@@ -58,7 +58,7 @@ export default function ProjectCard({
             <div className="space-y-1.5">
               <TeamCodeChip code={p.teamCode} />
               <p className="text-xs text-muted-foreground">
-                Share this code with teammates so they can join when they register for this session.
+                Share this code with teammates so they can join when they register for this track.
               </p>
             </div>
           )}

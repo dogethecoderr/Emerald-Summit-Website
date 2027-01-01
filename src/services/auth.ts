@@ -634,6 +634,8 @@ export async function saveProfileDetails(
   const { data, error } = await client.from('profiles').update(payload)
     .eq('id', session.user.id).select('id').single();
   if (error || !data) throw error ?? new Error(LOAD_FAILED_MESSAGE);
+  // The photo before this one goes only now that the new one is saved.
+  if ('photo_url' in answers) void removeOtherExpertPhotos(session.user.id, answers.photo_url || null);
 }
 
 /**
@@ -720,12 +722,12 @@ export function expertPhotoProblem(file: File): string | null {
  * Uploads the expert's photo to expert_photos/<user id>/ and returns its public
  * URL. The photo is redrawn as a JPEG up to 1200 px first, so a large phone
  * photo or a HEIC one (in browsers that open HEIC) still fits the bucket.
- * Older photos in the folder are removed afterwards. The caller saves the URL
- * as details.photo_url.
+ * The caller saves the URL as details.photo_url; saveProfileDetails then clears
+ * the older photos, so leaving without saving keeps the one on the profile.
  */
 export async function uploadExpertPhoto(file: File): Promise<string> {
   const session = await requireRealSession();
-  return uploadExpertPhotoTo(file, session.user.id, true);
+  return uploadExpertPhotoTo(file, session.user.id);
 }
 
 /**
@@ -735,7 +737,7 @@ export async function uploadExpertPhoto(file: File): Promise<string> {
  */
 export async function uploadExpertPhotoFor(file: File, expertId: string): Promise<string> {
   await requireRealSession();
-  return uploadExpertPhotoTo(file, expertId, false);
+  return uploadExpertPhotoTo(file, expertId);
 }
 
 /** After an admin saves: every file in the expert's folder but `keepUrl` goes. Best effort. */
@@ -763,12 +765,12 @@ export async function removeOtherPhotos(bucketName: string, folder: string, keep
  */
 export async function uploadTeamPhoto(file: File, folder: string): Promise<string> {
   await requireRealSession();
-  return uploadExpertPhotoTo(file, folder, false, TEAM_PHOTO_BUCKET);
+  return uploadExpertPhotoTo(file, folder, TEAM_PHOTO_BUCKET);
 }
 
 export const TEAM_PHOTO_BUCKET = 'team_photos';
 
-async function uploadExpertPhotoTo(file: File, folder: string, removeOld: boolean, bucketName = EXPERT_PHOTO_BUCKET): Promise<string> {
+async function uploadExpertPhotoTo(file: File, folder: string, bucketName = EXPERT_PHOTO_BUCKET): Promise<string> {
   const problem = expertPhotoProblem(file);
   if (problem) throw new Error(problem);
   const small = await shrinkToJpeg(file, EXPERT_PHOTO_MAX_EDGE);
@@ -787,16 +789,6 @@ async function uploadExpertPhotoTo(file: File, folder: string, removeOld: boolea
   const path = `${folder}/${name}`;
   const { error } = await bucket.upload(path, body, { contentType: type, upsert: false });
   if (error) throw new Error("Couldn't upload that photo. Try again.");
-  // Best effort: an old photo left behind does no harm.
-  if (removeOld) {
-    try {
-      const { data: old } = await bucket.list(folder);
-      const stale = (old ?? []).map((o) => o.name).filter((n) => n !== name);
-      if (stale.length > 0) await bucket.remove(stale.map((n) => `${folder}/${n}`));
-    } catch {
-      // ignore
-    }
-  }
   return bucket.getPublicUrl(path).data.publicUrl;
 }
 
@@ -844,7 +836,8 @@ export async function deleteMyAccount(futurePrograms = false): Promise<void> {
 export async function signOut(): Promise<void> {
   setRoleHint(null);
   // With no client configured there is nothing else to clear.
-  await supabase?.auth.signOut();
+  // This browser only: the default would also sign them out of the app.
+  await supabase?.auth.signOut({ scope: 'local' });
 }
 
 function settingsFromProfile(profile: Profile | null | undefined): ProfileSettings {

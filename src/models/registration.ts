@@ -233,7 +233,8 @@ export function conflictKindFrom(raw: unknown): ConflictKind {
  * register_for_session enforces it (app repo, supabase/participation_cap.sql).
  */
 export function participationLimitMessage(cap: number | null): string {
-  return `You can participate in up to ${cap ?? 'a limited number of'} tracks for now. You can still spectate as many as you like.`;
+  const limit = cap ? `You can participate in up to ${cap} tracks for now.` : 'You have reached the most tracks you can participate in for now.';
+  return `${limit} You can still spectate as many as you like.`;
 }
 
 /** The server's refusal when the person already participates in the cap. */

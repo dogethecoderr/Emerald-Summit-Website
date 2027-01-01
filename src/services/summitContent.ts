@@ -183,6 +183,16 @@ const sessionFromRow = (r: SessionRow): Session => ({
 
 /** Read the same disciplines and session view as the mobile app. */
 let loadSeq = 0;
+/** The last read failed and there are no tracks to show. */
+let failed = false;
+export const contentFailed = () => failed;
+/** Seconds until each next try while there is nothing to show. */
+const RETRY_S = [2, 6, 15, 30, 60];
+let retries = 0;
+let retryTimer = 0;
+if (typeof window !== 'undefined') window.addEventListener('online', () => {
+  if (failed) void loadSummitContent();
+});
 
 export async function loadSummitContent(): Promise<void> {
   if (!supabase) return;
@@ -213,12 +223,20 @@ export async function loadSummitContent(): Promise<void> {
     // them left a track page as a skeleton forever after one network blip.
     // A configured shared backend still never presents sample seats as live data.
     if (MOCK_SESSIONS.length > 0) return;
+    failed = true;
+    if (retries < RETRY_S.length) {
+      window.clearTimeout(retryTimer);
+      retryTimer = window.setTimeout(() => void loadSummitContent(), RETRY_S[retries++] * 1000);
+    }
     replaceTracks([]);
     replaceSessions([]);
     source = 'database';
     changed();
     return;
   }
+  failed = false;
+  retries = 0;
+  window.clearTimeout(retryTimer);
   const rows = (sessions.data ?? []) as SessionRow[];
   if (rows.length > 0) {
     eighthGradeColumn = 'allow_eighth_graders' in rows[0];

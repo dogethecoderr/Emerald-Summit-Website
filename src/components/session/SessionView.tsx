@@ -15,7 +15,8 @@ import { useAuth } from '../../context/AuthContext';
 import { useSchedule } from '../../context/ScheduleContext';
 import { useTheme } from '../../context/ThemeContext';
 import { needsProfileSetup, saveExpertLinkedIn } from '../../services/auth';
-import { canEditVerse, useSummitContent, loadSummitContent } from '../../services/summitContent';
+import LoadFailed from '../LoadFailed';
+import { canEditVerse, contentFailed, useSummitContent, loadSummitContent } from '../../services/summitContent';
 import { MOCK_SESSIONS, SESSION_ROOMS_ENABLED, type Session } from '../../models/sessions';
 import { disciplineByName } from '../../models/disciplines';
 import { rgba, vibeFor } from '../../models/verseVibes';
@@ -225,7 +226,9 @@ export default function SessionView({
 
   if (!session) {
     // The catalog may still be loading from the database.
-    return MOCK_SESSIONS.length === 0
+    return contentFailed()
+      ? <LoadFailed />
+      : MOCK_SESSIONS.length === 0
       ? <div className="mx-auto max-w-3xl space-y-4 px-6 py-16"><Skeleton className="h-10 w-64" /><Skeleton className="h-64 w-full rounded-2xl" /></div>
       : <p className="py-16 text-center text-muted-foreground">This track isn't available anymore.</p>;
   }
@@ -778,7 +781,7 @@ export default function SessionView({
       {canSeeRoster ? (
         <Tabs defaultValue="session">
           <TabsList className="mb-4 flex h-auto w-full flex-wrap justify-start gap-1">
-            <TabsTrigger value="session">Session</TabsTrigger>
+            <TabsTrigger value="session">Track</TabsTrigger>
             <TabsTrigger value="participants">Participants</TabsTrigger>
             <TabsTrigger value="experts">Experts</TabsTrigger>
             <TabsTrigger value="volunteers">Volunteers</TabsTrigger>
@@ -851,7 +854,7 @@ export default function SessionView({
             {role === 'volunteer' && (
               <p className="flex gap-2 pt-1 text-xs text-muted-foreground">
                 <Info className="h-4 w-4 shrink-0" />
-                To manage this session, an organizer has to assign you. You'll be notified if they do.
+                To manage this track, an organizer has to assign you. You'll be notified if they do.
               </p>
             )}
           </div>
@@ -900,7 +903,7 @@ export default function SessionView({
           </DialogHeader>
           {newTeamCode && <div className="flex justify-center"><TeamCodeChip code={newTeamCode.code} /></div>}
           <p className="text-sm text-muted-foreground">
-            Share this code with your teammates. They enter it when they register for this session to join your team. You can always find it again on this page.
+            Share this code with your teammates. They enter it when they register for this track to join your team. You can always find it again on this page.
           </p>
           <DialogFooter><Button onClick={() => setNewTeamCode(null)}>Done</Button></DialogFooter>
         </DialogContent>

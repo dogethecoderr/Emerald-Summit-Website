@@ -116,7 +116,7 @@ describe("Summit '27 page", () => {
   test('subtabs (keynote, sponsors, experts, team) switch, with Donate on each', async () => {
     renderAt('/summit-27/keynote');
     expect(screen.getByRole('link', { name: /Meet Festus/ })).toHaveAttribute('href', '/keynote');
-    expect(screen.getByText('Saturday, January 23, 2027 · 8:30 AM to 4:30 PM · Emerald High School, Dublin, CA')).toBeInTheDocument();
+    expect(screen.getByText('Saturday, January 23, 2027 · 8:30 AM to 4:45 PM · Emerald High School, Dublin, CA')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Donate/ })).toBeInTheDocument();
 
     const tabs = screen.getByRole('navigation', { name: "Summit '27" });

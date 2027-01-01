@@ -5,6 +5,8 @@ import { supabase } from '../lib/supabase';
 import { conflictKindFrom, parseStringMap, type ConflictKind, type ParticipationType } from '../models/registration';
 import { summitMetricsFrom, type SummitMetrics } from '../models/metrics';
 import { expertTracksResultFrom, type ExpertTracksResult } from '../models/expertTracks';
+import { normalizeLinkedInUrl } from '../models/expertLinkedIn';
+import { expertPhotoUrl } from './sessionRegistration';
 
 function client() {
   if (!supabase) throw new Error('This needs the Summit database.');
@@ -299,9 +301,10 @@ export async function fetchExpertDashboard(): Promise<ExpertDashboardRow[]> {
       phone: text(d.phone),
       title: text(d.title),
       company: text(d.company),
-      photoUrl: text(d.photo_url),
+      // Written by the expert, so only our own photos and real LinkedIn pages.
+      photoUrl: expertPhotoUrl(d.photo_url),
       linkedInVisible: text(d.linkedin_visible),
-      linkedInUrl: text(d.linkedin_url),
+      linkedInUrl: normalizeLinkedInUrl(text(d.linkedin_url) ?? ''),
       requestedAt: text(r.requested_at),
       beamentorSubmittedAt: submittedAt,
       verifiedAt,

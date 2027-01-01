@@ -5,8 +5,8 @@ import { supabase } from '../lib/supabase';
 import { draftBody, recordFrom, type BroadcastDraft, type BroadcastRecord, type BroadcastStatus } from '../models/broadcast';
 
 const MESSAGES: Record<string, string> = {
-  admins_only: 'Only admins can send this.',
-  not_signed_in: 'Only admins can send this.',
+  admins_only: 'Only organizers can send this.',
+  not_signed_in: 'Only organizers can send this.',
   test_account: 'Test accounts can’t send this. Use your own.',
   push_off: 'Push notifications are off for now.',
   bad_subject: 'The subject is missing or too long.',

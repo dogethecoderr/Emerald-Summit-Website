@@ -31,25 +31,25 @@ export function howSteps(audience: HowAudience, disciplines = USER_DISCIPLINES.l
     case 'expert':
       return [
         { title: 'Choose a discipline', text: `The Summit has ${count}, each covering a different field. Start with the one closest to your work.` },
-        { title: 'Choose some tracks', text: "Each discipline has its own tracks. A track is a session on one topic. Pick the ones you'd like to serve in." },
+        { title: 'Choose some tracks', text: "Each discipline has its own tracks, each on one topic. Pick the ones you'd like to serve in." },
         { title: 'Make your own schedule', text: 'Your tracks go on your schedule for the day. You can add others to watch, from any discipline.' },
       ];
     case 'participant':
       return [
         { title: 'Choose a discipline', text: `The Summit has ${count}, each covering a different field. Start with the one you like most.` },
-        { title: 'Choose some tracks', text: 'Each discipline has its own tracks. A track is a session on one topic. For each one you pick, choose how to join:', joins: HOW_TO_JOIN },
+        { title: 'Choose some tracks', text: 'Each discipline has its own tracks, each on one topic. For each one you pick, choose how to join:', joins: HOW_TO_JOIN },
         { title: 'Make your own schedule', text: 'Your tracks go on your schedule for the day. You can mix tracks from any discipline.' },
       ];
     case 'spectator':
       return [
         { title: 'Choose a discipline', text: `The Summit has ${count}, each covering a different field. Start with the one you like most.` },
-        { title: 'Choose some tracks', text: "Each discipline has its own tracks. A track is a session on one topic. Pick the ones you'd like to watch." },
+        { title: 'Choose some tracks', text: "Each discipline has its own tracks, each on one topic. Pick the ones you'd like to watch." },
         { title: 'Make your own schedule', text: 'Your tracks go on your schedule for the day. You can mix tracks from any discipline.' },
       ];
     default:
       return [
         { title: "Choose a discipline you're interested in", text: `There are ${count}, each covering a different field.` },
-        { title: 'Choose some tracks you like', text: 'Each discipline has its own tracks. A track is a session on one topic. For each one, choose how to join:', joins: HOW_TO_JOIN },
+        { title: 'Choose some tracks you like', text: 'Each discipline has its own tracks, each on one topic. For each one, choose how to join:', joins: HOW_TO_JOIN },
         { title: 'Make your own schedule', text: 'The tracks you add make up your Summit day. You can mix tracks from any discipline.' },
       ];
   }

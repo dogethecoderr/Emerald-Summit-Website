@@ -21,7 +21,7 @@ import { APP_PATH } from '../models/app';
 import { FUTURE_PROGRAMS_CHOICE } from '../models/privacy';
 import { deleteMyAccount, saveProfileDetails, signOut, type Profile } from '../services/auth';
 import { saveEmailUpdates } from '../services/emailUpdates';
-import { answersToSave, askedFields, formFields, parentProblem } from '../models/profileFields';
+import { answersToSave, askedFields, formFields, isRealSchoolName, parentProblem } from '../models/profileFields';
 import ProfileFieldInput from '../components/ProfileFieldInput';
 import ExpertPhotoInput from '../components/ExpertPhotoInput';
 import ExpertLinkedInChoice from '../components/ExpertLinkedInChoice';
@@ -73,7 +73,7 @@ function AppOnlyRow({ icon: Icon, title, subtitle }: { icon: typeof UserRound; t
   );
 }
 
-function ProfileSettings({ profile, onSaved }: { profile: Profile; onSaved: () => Promise<void> }) {
+function ProfileSettings({ profile, onSaved }: { profile: Profile; onSaved: () => Promise<unknown> }) {
   const navigate = useNavigate();
   // The same questions the account answered at sign-up, like the app's Edit profile.
   const detailsOf = (p: Profile) => Object.fromEntries(
@@ -127,6 +127,10 @@ function ProfileSettings({ profile, onSaved }: { profile: Profile; onSaved: () =
     const missing = fields.find((f) => f.required && !(answers[f.key] ?? '').trim());
     if (missing) {
       toast.error(missing.key === 'phone' ? 'Mobile number is required.' : `Please answer "${missing.label}".`);
+      return;
+    }
+    if (fields.some((f) => f.schoolPicker && (answers[f.key] ?? '').trim() && !isRealSchoolName(answers[f.key]))) {
+      toast.error("Type your school's full name.");
       return;
     }
     const badParent = fields.map((f) => parentProblem(f, answers[f.key])).find(Boolean);

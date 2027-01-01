@@ -220,7 +220,7 @@ export default function SessionRoster({
       </p>
       {!canMarkAttendance && (
         <p className="rounded-lg bg-muted/60 px-3 py-2 text-sm text-muted-foreground">
-          View only. Attendance is marked by the volunteers assigned to this session.
+          View only. Attendance is marked by the volunteers assigned to this track.
         </p>
       )}
       {roster.length === 0 ? (

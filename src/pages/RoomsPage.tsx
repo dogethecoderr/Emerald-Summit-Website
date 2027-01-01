@@ -95,7 +95,7 @@ export default function RoomsPage() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Delete room?</DialogTitle>
-            <DialogDescription>"{deleting?.name}" will be removed. Sessions in it become "Unassigned". They are not deleted.</DialogDescription>
+            <DialogDescription>"{deleting?.name}" will be removed. Tracks in it become "Unassigned". They are not deleted.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDeleting(null)}>Cancel</Button>

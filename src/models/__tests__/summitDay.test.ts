@@ -124,8 +124,8 @@ describe('the shared parts of the day', () => {
   });
   it('set the hours: the start of check-in to the end of the last part', () => {
     expect(summitHours()).toEqual({
-      start: '8:30 AM', end: '4:30 PM', label: '8:30 AM to 4:30 PM',
-      startsAt: '2027-01-23T08:30:00-08:00', endsAt: '2027-01-23T16:30:00-08:00',
+      start: '8:30 AM', end: '4:45 PM', label: '8:30 AM to 4:45 PM',
+      startsAt: '2027-01-23T08:30:00-08:00', endsAt: '2027-01-23T16:45:00-08:00',
     });
     replaceDayBlocks(sample.map((b) => (b.id === 'closing' ? { ...b, end: '17:00' } : b)));
     expect(summitHours()?.label).toBe('8:30 AM to 5:00 PM');

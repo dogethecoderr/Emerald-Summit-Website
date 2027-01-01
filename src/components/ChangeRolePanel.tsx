@@ -93,8 +93,8 @@ export default function ChangeRolePanel({
             <p className="mt-2">Next you answer the {role.label} questions. Nothing changes until you finish that page.</p>
             {role.name === 'expert' && (
               <p className="mt-2">
-                Expert accounts need an organizer to approve them. Until then, you'll only see a screen
-                saying your account is pending approval.
+                Then you agree to the Guest Expert Policy and apply on BeAMentor. Once you tick that you applied,
+                you can pick your tracks.
               </p>
             )}
             {changes.length > 0 && (
@@ -105,7 +105,7 @@ export default function ChangeRolePanel({
                 </ul>
                 {changes.some((c) => c.from === 'managing') && (
                   <p className="mt-2">
-                    The organizers will be told you're no longer managing these sessions, so they can find someone else.
+                    The organizers will be told you're no longer managing these tracks, so they can find someone else.
                   </p>
                 )}
               </>

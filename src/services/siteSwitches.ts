@@ -40,13 +40,18 @@ export const SWITCHES_OFF: SiteSwitches = {
 };
 
 /** Shown on the greyed-out "Add to my day" buttons while registration is closed. */
-export const REGISTRATION_CLOSED_MESSAGE = 'Registration will open on November 21st';
+export const REGISTRATION_CLOSED_MESSAGE = 'Registration is closed right now';
 
 /** What a hidden time, length or deadline reads as. */
 export const TBD = 'TBD';
 
 /** Never throws: anything but an explicit true reads as off. */
 export async function fetchSiteSwitches(): Promise<SiteSwitches> {
+  return (await readSwitches()) ?? { ...SWITCHES_OFF, loaded: true };
+}
+
+/** What the database says, or null when it couldn't be read. */
+async function readSwitches(): Promise<SiteSwitches | null> {
   const off = { ...SWITCHES_OFF, loaded: true };
   if (!supabase) return off;
   try {
@@ -55,7 +60,8 @@ export async function fetchSiteSwitches(): Promise<SiteSwitches> {
       .select('website_registration_open, website_show_session_times')
       .limit(1)
       .maybeSingle();
-    if (error || !data) return off;
+    if (error) return null;
+    if (!data) return off;
     const row = data as { website_registration_open?: unknown; website_show_session_times?: unknown };
     return {
       ...off,
@@ -64,13 +70,13 @@ export async function fetchSiteSwitches(): Promise<SiteSwitches> {
       showTimes: row.website_show_session_times === true,
     };
   } catch {
-    return off;
+    return null;
   }
 }
 
-/** max_participating and schedule_conflicts_on; defaults when unreadable. */
+/** max_participating and schedule_conflicts_on. Unreadable, overlaps are refused: the database refuses them unless told not to, and the app reads it the same way. */
 async function fetchRegistrationRules(): Promise<Pick<SiteSwitches, 'maxParticipating' | 'scheduleConflictsOn'>> {
-  const fallback = { maxParticipating: null, scheduleConflictsOn: false };
+  const fallback = { maxParticipating: null, scheduleConflictsOn: true };
   try {
     const { data, error } = await supabase!
       .from('summit_settings')
@@ -107,9 +113,22 @@ const STALE_MS = 2 * 60 * 1000;
 let readAt = 0;
 let watching = false;
 
+/** Seconds until each next try, after a read that failed. */
+const RETRY_S = [3, 10, 30, 60];
+let retries = 0;
+
 function read() {
   readAt = Date.now();
-  pending = fetchSiteSwitches().then(publish);
+  pending = readSwitches().then((next) => {
+    if (next) {
+      retries = 0;
+      publish(next);
+      return;
+    }
+    // A dropped request doesn't close registration for someone who already has an answer.
+    if (!current.loaded) publish({ ...SWITCHES_OFF, loaded: true });
+    if (retries < RETRY_S.length) window.setTimeout(read, RETRY_S[retries++] * 1000);
+  });
 }
 
 /** The switches, shared by every caller: read on first use, and again when a tab left open comes back. */

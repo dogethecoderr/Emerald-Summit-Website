@@ -22,7 +22,8 @@ interface AuthContextValue {
   session: Session | null;
   profile: Profile | null;
   loadingProfile: boolean;
-  refreshProfile: () => Promise<void>;
+  /** False when the account couldn't be read, so what is on screen may be out of date. */
+  refreshProfile: () => Promise<boolean>;
   /** Why the last sign-in ended or didn't finish. Shown on the sign-in page until the next try. */
   signInError: string | null;
   clearSignInError: () => void;
@@ -47,29 +48,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const profileRef = useRef<Profile | null>(null);
   profileRef.current = profile;
 
-  const refreshProfile = async (currentSession?: Session | null) => {
+  const refreshProfile = async (currentSession?: Session | null): Promise<boolean> => {
     const s = currentSession !== undefined ? currentSession : session;
     const mine = ++epoch.current;
     if (!s?.user) {
       setProfile(null);
       setLoadingProfile(false);
-      return;
+      return true;
     }
 
     // Re-reading the same account keeps the page up instead of a skeleton.
     if (profileRef.current?.id !== s.user.id) setLoadingProfile(true);
     try {
       const next = await getCurrentProfile(s.user);
-      if (mine !== epoch.current) return;
+      if (mine !== epoch.current) return true;
       setProfile(next);
       const notice = takeTestAccountNotice();
       if (notice) toast.info(notice);
+      return true;
     } catch (err) {
-      if (mine !== epoch.current) return;
+      if (mine !== epoch.current) return true;
       // A brief failure re-reading an account that's already loaded keeps it.
       if (!(err instanceof SignInRefusedError) && profileRef.current?.id === s.user.id) {
         console.warn(err);
-        return;
+        return false;
       }
       // An account that can't be read ends the session outright.
       console.error(err);
@@ -81,6 +83,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           : "We couldn't load your account. Try signing in again.",
       );
       await signOut().catch(() => {});
+      return false;
     } finally {
       if (mine === epoch.current) setLoadingProfile(false);
     }

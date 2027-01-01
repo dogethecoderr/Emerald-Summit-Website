@@ -136,6 +136,7 @@ export default function WelcomePage() {
         name: 'Emerald Academic Foundation',
         url: 'https://www.ehsacademics.org',
       },
+      performer: { '@type': 'Person', name: KEYNOTE.name, url: `https://emerald-summit.vercel.app${KEYNOTE_PATH}` },
       offers: {
         '@type': 'Offer',
         // The homepage, not /login: robots.txt keeps Google out of /login.
@@ -355,7 +356,7 @@ export default function WelcomePage() {
     const frame = requestAnimationFrame(() => {
       document
         .getElementById(scrollTo)
-        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        ?.scrollIntoView({ block: 'start' });
     });
     window.history.replaceState({}, '');
     return () => cancelAnimationFrame(frame);
@@ -461,7 +462,7 @@ export default function WelcomePage() {
 
             {/* The first screen looks finished, so this says there is more: at its foot on computers, the hero's last line on smaller screens. */}
             <motion.div className="lp-hero__more" variants={rise}>
-              <button type="button" onClick={() => document.getElementById('about')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+              <button type="button" onClick={() => document.getElementById('about')?.scrollIntoView({ block: 'start' })}>
                 Scroll to learn more
                 <ChevronDown aria-hidden />
               </button>
