@@ -7,9 +7,13 @@
 import { useEffect, useId, useRef, useState, type MutableRefObject } from 'react';
 import { ArrowRight, HeartHandshake, Loader2, X, type AppIcon } from '@/components/icons';
 import { useIsPhoneScreen } from '@/lib/device';
+import { useTeamMembers } from '../../services/team';
+import type { TeamMember } from '../../models/team';
+import ClampedText from '../ClampedText';
 import SummitLogo from '../SummitLogo';
 import { EAF_VOLUNTEER_URL } from '../EafLogo';
 import { EAF_LOGO_ATTR } from '../Summit27Intro';
+import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { cn } from '@/lib/utils';
 
 /**
@@ -289,14 +293,46 @@ export function SupportEafCard({
   );
 }
 
-const LEAD_DEVELOPERS = ['Arjun Mahajan', 'Akhil Muthyala'];
+/** Their photos and bios are their Team profiles (services/team.ts), so an edit there shows here too. */
+const LEAD_DEVELOPERS = [
+  { id: 'arjun-mahajan', name: 'Arjun Mahajan' },
+  { id: 'akhil-muthyala', name: 'Akhil Muthyala' },
+];
 const DEVELOPERS_AND_TESTERS = ['Nihtahli Anand', 'Arush Singh', 'Guhan Bala', 'Deep Shah'];
 
 function joinNames(names: string[]) {
   return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
 
+/** A lead developer: small photo, name and bio. Just the initials and name if they have no Team profile. */
+function LeadDeveloper({ name, member }: { name: string; member?: TeamMember }) {
+  return (
+    <li className="flex min-w-0 gap-3">
+      <Avatar className="h-11 w-11 ring-1 ring-border">
+        {member?.photo && <AvatarImage src={member.photo} alt="" className="object-cover" />}
+        <AvatarFallback aria-hidden className="bg-emerald/15 text-[13px] font-bold text-emerald">
+          {name.split(' ').map((w) => w[0]).join('')}
+        </AvatarFallback>
+      </Avatar>
+      <div className="min-w-0 flex-1">
+        <p className="font-semibold leading-snug">{name}</p>
+        {member?.bio && (
+          <ClampedText
+            text={member.bio}
+            name={name}
+            clamp="line-clamp-3 sm:line-clamp-5"
+            className="mt-0.5 break-words text-[13px] leading-normal text-muted-foreground"
+            buttonClassName="mt-0.5 text-emerald dark:text-primary"
+          />
+        )}
+      </div>
+    </li>
+  );
+}
+
 export function AboutAppCard() {
+  const team = useTeamMembers();
+  const label = 'text-[12px] font-semibold uppercase tracking-wide text-muted-foreground';
   return (
     <section aria-labelledby="about-app">
       <SectionTitle id="about-app">About the app</SectionTitle>
@@ -304,13 +340,19 @@ export function AboutAppCard() {
         <p className="text-[14.5px] leading-relaxed">
           This app has been 100% built by Emerald High School students.
         </p>
-        <dl className="mt-4 grid gap-3 text-[14px] sm:grid-cols-2">
+        <dl className="mt-4 space-y-4 text-[14px]">
           <div>
-            <dt className="text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">Lead developers</dt>
-            <dd className="mt-1 font-semibold">{joinNames(LEAD_DEVELOPERS)}</dd>
+            <dt className={label}>Lead developers</dt>
+            <dd className="mt-2">
+              <ul className="grid gap-x-8 gap-y-4 xl:grid-cols-2">
+                {LEAD_DEVELOPERS.map((d) => (
+                  <LeadDeveloper key={d.id} name={d.name} member={team.find((m) => m.id === d.id)} />
+                ))}
+              </ul>
+            </dd>
           </div>
           <div>
-            <dt className="text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">Developers and testers</dt>
+            <dt className={label}>Developers and testers</dt>
             <dd className="mt-1 font-semibold">{joinNames(DEVELOPERS_AND_TESTERS)}</dd>
           </div>
         </dl>

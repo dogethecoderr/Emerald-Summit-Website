@@ -6,13 +6,14 @@
 // shows all of their public profile. Used on a track page (SessionExperts),
 // discipline pages (verse/DisciplinePeople.tsx) and the Experts page
 // (components/ExpertsDirectory.tsx).
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight } from '@/components/icons';
 import { useTheme } from '../../context/ThemeContext';
 import { disciplineByName } from '../../models/disciplines';
 import { rgba, vibeFor } from '../../models/verseVibes';
 import type { ExpertTrack, SessionExpert } from '../../services/sessionRegistration';
+import ClampedText from '../ClampedText';
 import LinkedInIcon from '../LinkedInIcon';
 
 type Expert = SessionExpert;
@@ -71,33 +72,10 @@ export function ExpertTracks({ tracks }: { tracks: ExpertTrack[] }) {
 
 /** The About text: six lines, with See more / See less only when it is cut off. */
 function ExpertAbout({ bio, accent }: { bio: string; accent: string }) {
-  const ref = useRef<HTMLParagraphElement>(null);
-  const [expanded, setExpanded] = useState(false);
-  const [cut, setCut] = useState(false);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const measure = () => { if (!expanded) setCut(el.scrollHeight > el.clientHeight + 1); };
-    measure();
-    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
-    ro?.observe(el);
-    return () => ro?.disconnect();
-  }, [bio, expanded]);
   return (
     <div>
       <h3 className="mb-1 text-[13px] font-semibold">About</h3>
-      <p ref={ref} className={`whitespace-pre-line text-[14px] leading-relaxed ${expanded ? '' : 'line-clamp-6'}`}>{bio}</p>
-      {(cut || expanded) && (
-        <button
-          type="button"
-          onClick={() => setExpanded((v) => !v)}
-          aria-expanded={expanded}
-          className="mt-1 text-[13px] font-semibold underline-offset-4 hover:underline"
-          style={{ color: accent }}
-        >
-          {expanded ? 'See less' : 'See more'}
-        </button>
-      )}
+      <ClampedText text={bio} clamp="line-clamp-6" className="text-[14px] leading-relaxed" buttonStyle={{ color: accent }} />
     </div>
   );
 }

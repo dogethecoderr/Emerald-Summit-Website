@@ -27,6 +27,7 @@ import {
 import SponsorTiers from '../SponsorTiers';
 import SupportSection from '../../landing/SupportSection';
 import { SPONSOR_FORM_EMBED_URL, SPONSOR_FORM_URL } from '../../models/sponsors';
+import { TEAM_MEMBERS } from '../../models/team';
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -157,7 +158,17 @@ describe('About, Support EAF and Sponsors', () => {
     render(<AboutAppCard />);
     const about = screen.getByRole('region', { name: 'About the app' });
     expect(about).toHaveTextContent('100% built by Emerald High School students');
-    expect(about).toHaveTextContent('Arjun Mahajan and Akhil Muthyala');
     expect(about).toHaveTextContent('Nihtahli Anand, Arush Singh, Guhan Bala and Deep Shah');
+  });
+
+  test('About the app shows each lead developer with the bio from their Team profile', () => {
+    render(<AboutAppCard />);
+    const leads = within(screen.getByRole('region', { name: 'About the app' })).getAllByRole('listitem');
+    expect(leads).toHaveLength(2);
+    ['arjun-mahajan', 'akhil-muthyala'].forEach((id, i) => {
+      const member = TEAM_MEMBERS.find((m) => m.id === id)!;
+      expect(leads[i]).toHaveTextContent(member.name);
+      expect(leads[i]).toHaveTextContent(member.bio);
+    });
   });
 });
