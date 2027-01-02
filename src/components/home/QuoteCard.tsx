@@ -5,8 +5,8 @@ import { cn } from '@/lib/utils';
 
 export const QUOTES: { quote: string; author: string }[] = [
   { quote: 'The science of today is the technology of tomorrow.', author: 'Edward Teller' },
-  { quote: 'Creativity is intelligence having fun.', author: 'Albert Einstein' },
-  { quote: 'Somewhere, something incredible is waiting to be known.', author: 'Carl Sagan' },
+  { quote: 'Perhaps imagination is only intelligence having fun.', author: 'George Scialabba' },
+  { quote: 'Somewhere, something incredible is waiting to be known.', author: 'Sharon Begley' },
   { quote: 'The best way to predict the future is to invent it.', author: 'Alan Kay' },
   { quote: 'Design is not just what it looks like. Design is how it works.', author: 'Steve Jobs' },
   { quote: 'Pure mathematics is, in its way, the poetry of logical ideas.', author: 'Albert Einstein' },
